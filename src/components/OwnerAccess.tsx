@@ -19,7 +19,8 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!supabase) { setChecking(false); setError('Supabase is not configured for this deployment.'); return; }
+    const client = supabase;
+    if (!client) { setChecking(false); setError('Supabase is not configured for this deployment.'); return; }
     let alive = true;
     const check = async (id: string | null) => {
       if (!alive) return;
@@ -33,8 +34,8 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       setError(membershipError ? membershipError.message : (!data ? 'This account is not an owner or manager for this salon.' : ''));
       setChecking(false);
     };
-    void supabase.auth.getSession().then(({ data }) => check(data.session?.user.id ?? null));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    void client.auth.getSession().then(({ data }) => check(data.session?.user.id ?? null));
+    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       void check(session?.user.id ?? null);
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
