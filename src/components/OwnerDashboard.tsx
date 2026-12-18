@@ -10,7 +10,7 @@ import {
 import { PaymentBadge, StatusBadge } from './Badges';
 import { Drawer } from './Drawer';
 import { WalkInDrawer } from './WalkInDrawer';
-import { ServicesManager, StaffManager } from './ManageTabs';
+import { SupabaseServicesManager, SupabaseStaffManager } from './SupabaseManagement';
 import { SettingsPanel } from './SettingsPanel';
 import { useBrand } from '../brand';
 import { Settings } from '../brand';
@@ -21,7 +21,7 @@ type PayFilter = 'All' | 'Paid' | 'Unpaid';
 
 const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
 
-export function OwnerDashboard() {
+export function OwnerDashboard({ salonId }: { salonId: string }) {
   const { bookings, services, specialists, togglePayment, setBookingStatus, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings } = useBrand();
@@ -124,8 +124,8 @@ export function OwnerDashboard() {
           ))}
         </div>
 
-        {tab === 'services' && <div className="mt-6"><ServicesManager /></div>}
-        {tab === 'staff' && <div className="mt-6"><StaffManager /></div>}
+        {tab === 'services' && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
+        {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} /></div>}
         {tab === 'settings' && <div className="mt-6"><SettingsPanel /></div>}
 
         {tab === 'bookings' && (<>
