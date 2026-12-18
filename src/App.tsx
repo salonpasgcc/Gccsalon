@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarDays, LayoutDashboard } from 'lucide-react';
 import { CustomerPortal } from './components/CustomerPortal';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { ToastStack } from './Toast';
 import { StoreProvider, useStore } from './store';
 import { BrandProvider, useBrand } from './brand';
+import { OwnerAccess } from './components/OwnerAccess';
+import { resolveSalonTenant } from './lib/tenant';
 
 type View = 'portal' | 'dashboard';
 
@@ -88,12 +90,24 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
 
 function Shell() {
   const [view, setView] = useState<View>('portal');
+  const [tenant, setTenant] = useState<Awaited<ReturnType<typeof resolveSalonTenant>>>(null);
+  const [tenantLoading, setTenantLoading] = useState(true);
+  const [tenantError, setTenantError] = useState('');
   const { toastApi } = useStore();
+
+  useEffect(() => {
+    let active = true;
+    void resolveSalonTenant()
+      .then((value) => { if (active) setTenant(value); })
+      .catch((error: unknown) => { if (active) setTenantError(error instanceof Error ? error.message : 'Unable to load salon.'); })
+      .finally(() => { if (active) setTenantLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   return (
     <div className="min-h-screen bg-obsidian">
       <TopBar view={view} setView={setView} />
-      {view === 'portal' ? <CustomerPortal /> : <OwnerDashboard />}
+      {view === 'portal' ? <CustomerPortal /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
       <ToastStack api={toastApi} />
     </div>
   );
