@@ -1,0 +1,566 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft, ArrowRight, Calendar, Check, CheckCircle2, Clock, CreditCard,
+  NotebookPen, PartyPopper, Phone, Mail, User, Users, Wallet,
+} from 'lucide-react';
+import { Drawer } from './Drawer';
+import { useStore } from '../store';
+import {
+  Category, Specialist, bookingDuration, bookingTotal, formatDateLabel,
+  formatPrice, formatTime, serviceById, shortId, todayISO, toISODate,
+} from '../data';
+import { Settings, useBrand, timeToMinutes, withTax } from '../brand';
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  preselectedSpecialistId?: string;
+  preselectedServiceIds?: string[];
+  slotTimes?: string[];
+};
+
+type PayOption = 'Online' | 'At Salon';
+
+const STEPS = ['Services', 'Specialist', 'Date & Time', 'Details', 'Confirmed'];
+
+export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselectedServiceIds, slotTimes }: Props) {
+  const { services, specialists, addBooking, isSlotTaken, toastApi } = useStore();
+  const { toast } = toastApi;
+  const { settings, logoSrc } = useBrand();
+  const cur = settings.currency;
+  const slots = slotTimes ?? [
+    '09:00', '10:00', '11:00', '12:00', '13:00',
+    '14:00', '15:00', '16:00', '17:00', '18:00',
+  ].filter((t) => {
+    const m = timeToMinutes(t);
+    return m >= timeToMinutes(settings.openTime) && m + 60 <= timeToMinutes(settings.closeTime);
+  });
+
+  const [step, setStep] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [specialistId, setSpecialistId] = useState<string | null>(preselectedSpecialistId ?? null);
+  const [date, setDate] = useState(todayISO());
+  const [time, setTime] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [notes, setNotes] = useState('');
+  const [pay, setPay] = useState<PayOption>('At Salon');
+  const [confirmed, setConfirmed] = useState<{ id: string; specialist: string } | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    if (preselectedSpecialistId) setSpecialistId(preselectedSpecialistId);
+    if (preselectedServiceIds?.length) {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...preselectedServiceIds])));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const total = useMemo(
+    () => withTax(bookingTotal({ serviceIds: selectedIds }, services), settings),
+    [selectedIds, services, settings],
+  );
+  const subtotal = useMemo(
+    () => bookingTotal({ serviceIds: selectedIds }, services),
+    [selectedIds, services],
+  );
+  const taxAmount = total - subtotal;
+  const duration = useMemo(
+    () => bookingDuration({ serviceIds: selectedIds }, services),
+    [selectedIds, services],
+  );
+
+  const eligible = useMemo(() => {
+    const cats = new Set<Category>(
+      selectedIds
+        .map((id) => serviceById(id, services)?.category)
+        .filter(Boolean) as Category[],
+    );
+    const matching = specialists.filter((s) =>
+      selectedIds.length === 0
+        ? true
+        : [...cats].some((c) => s.specialties.some((sp) => sp.toLowerCase() === c.toLowerCase()) || s.role.toLowerCase().includes(c.split(' ')[0].toLowerCase())),
+    );
+    return matching.length > 0 ? matching : specialists;
+  }, [selectedIds, services, specialists]);
+
+  const reset = () => {
+    setStep(0);
+    setSelectedIds([]);
+    setSpecialistId(null);
+    setDate(todayISO());
+    setTime(null);
+    setName('');
+    setPhone('');
+    setEmail('');
+    setNotes('');
+    setPay('At Salon');
+    setConfirmed(null);
+  };
+
+  const close = () => {
+    onClose();
+    if (confirmed) reset();
+  };
+
+  const toggleService = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const pickSpecialist = (id: string | null) => setSpecialistId(id);
+
+  const confirm = () => {
+    const specialist = specialistId
+      ? specialists.find((s) => s.id === specialistId)
+      : undefined;
+    const assigned = specialist?.name ?? 'Any Available Specialist';
+    const booking = addBooking({
+      serviceIds: selectedIds,
+      specialistId: specialistId ?? 'any',
+      date,
+      time: time!,
+      customerName: name.trim(),
+      customerPhone: phone.trim(),
+      customerEmail: email.trim(),
+      notes: notes.trim() || undefined,
+      paymentMethod: pay,
+      payment: pay === 'Online' ? 'Paid' : 'Unpaid',
+      source: 'Online',
+    });
+    setConfirmed({ id: booking.id, specialist: assigned });
+    setStep(4);
+    toast('Booking confirmed!');
+  };
+
+  const payChoices: { key: PayOption; title: string; desc: string; icon: React.ReactNode; enabled: boolean }[] = [
+    {
+      key: 'Online',
+      title: settings.payCard ? 'Pay Now (Online)' : 'Card / Apple Pay (unavailable)',
+      desc: 'Secure instant payment. Reserved instantly.',
+      icon: <CreditCard size={16} />,
+      enabled: settings.payCard,
+    },
+    {
+      key: 'At Salon',
+      title: 'Pay at Salon',
+      desc: 'Settle in person on the day of your visit.',
+      icon: <Wallet size={16} />,
+      enabled: settings.paySalon,
+    },
+  ];
+
+  const canNext =
+    step === 0
+      ? selectedIds.length > 0
+      : step === 1
+        ? true
+        : step === 2
+          ? !!time
+          : step === 3
+            ? name.trim().length > 0 && phone.trim().length > 0 && email.trim().length > 0
+            : true;
+
+  const goNext = () => {
+    if (step < 4) setStep(step + 1);
+    if (step === 3) confirm();
+  };
+  const goBack = () => setStep((s) => Math.max(0, s - 1));
+
+  const dates = useMemo(() => {
+    return Array.from({ length: 14 }, (_, i) => toISODate(new Date(Date.now() + i * 86400_000)));
+  }, []);
+
+  useEffect(() => {
+    if (pay === 'Online' && !settings.payCard) setPay('At Salon');
+    if (pay === 'At Salon' && !settings.paySalon && settings.payCard) setPay('Online');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.payCard, settings.paySalon]);
+
+  return (
+    <Drawer
+      open={open}
+      onClose={close}
+      title={confirmed ? 'Appointment Pass' : 'Reserve Your Ritual'}
+      subtitle={`Step ${step + 1} of 5 — ${STEPS[step]}`}
+      wide
+      footer={
+        confirmed ? (
+          <div className="flex justify-end">
+            <button onClick={close} className="btn-gold px-6 py-3 text-sm">
+              Done
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-sm">
+              <span className="text-pearl-400">Total</span>{' '}
+              <span className="font-semibold text-gold-300">{formatPrice(total, cur)}</span>{' '}
+              <span className="text-pearl-400">· {duration} min</span>
+            </div>
+            <div className="flex gap-3">
+              {step > 0 && (
+                <button onClick={goBack} className="btn-ghost flex items-center gap-2 px-5 py-3 text-sm">
+                  <ArrowLeft size={15} /> Back
+                </button>
+              )}
+              <button
+                onClick={goNext}
+                disabled={!canNext}
+                className="btn-gold flex items-center gap-2 px-6 py-3 text-sm"
+              >
+                {step === 3 ? 'Confirm Booking' : 'Continue'}{' '}
+                {step === 3 ? <Check size={15} /> : <ArrowRight size={15} />}
+              </button>
+            </div>
+          </div>
+        )
+      }
+    >
+      {/* progress dots */}
+      {!confirmed && (
+        <div className="mb-8 flex items-center gap-2">
+          {STEPS.slice(0, 4).map((label, i) => (
+            <div key={label} className="flex flex-1 flex-col gap-2">
+              <div
+                className={`h-1 rounded-full transition-all duration-500 ${
+                  i < step ? 'bg-gold-400' : i === step ? 'bg-gold-300' : 'bg-white/10'
+                }`}
+              />
+              <span className={`micro-label ${i <= step ? 'text-gold-300' : ''}`}>{label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {step === 0 && (
+        <div className="space-y-3">
+          {services.filter((s) => s.active).map((svc) => {
+            const picked = selectedIds.includes(svc.id);
+            return (
+              <button
+                key={svc.id}
+                onClick={() => toggleService(svc.id)}
+                className={`flex w-full items-start gap-4 rounded-2xl border p-4 text-left transition-all duration-300 ${
+                  picked
+                    ? 'border-gold-400/60 bg-gold-400/10'
+                    : 'border-white/10 bg-white/5 hover:border-white/25'
+                }`}
+              >
+                <div
+                  className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                    picked ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/30'
+                  }`}
+                >
+                  {picked && <Check size={12} />}
+                </div>
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="font-medium text-pearl-50">{svc.name}</h4>
+                    <span className="text-sm font-semibold text-gold-300">{formatPrice(svc.price, cur)}</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-pearl-300">{svc.description}</p>
+                  <div className="mt-2 flex items-center gap-3 text-[11px] text-pearl-400">
+                    <span className="flex items-center gap-1">
+                      <Clock size={11} /> {svc.durationMin} min
+                    </span>
+                    <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5">
+                      {svc.category}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {step === 1 && (
+        <div className="space-y-3">
+          <button
+            onClick={() => pickSpecialist(null)}
+            className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-all ${
+              specialistId === null
+                ? 'border-gold-400/60 bg-gold-400/10'
+                : 'border-white/10 bg-white/5 hover:border-white/25'
+            }`}
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-gold-400/40 bg-gold-400/10">
+              <Users size={20} className="text-gold-300" />
+            </div>
+            <div>
+              <h4 className="font-medium text-pearl-50">Any Available Specialist</h4>
+              <p className="text-xs text-pearl-300">Fastest option — we assign the best match.</p>
+            </div>
+          </button>
+          {specialists
+            .filter((s) => eligible.some((e) => e.id === s.id))
+            .map((sp) => {
+              const picked = specialistId === sp.id;
+              return (
+                <button
+                  key={sp.id}
+                  onClick={() => pickSpecialist(sp.id)}
+                  disabled={!sp.onDuty}
+                  className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-all disabled:opacity-40 ${
+                    picked
+                      ? 'border-gold-400/60 bg-gold-400/10'
+                      : 'border-white/10 bg-white/5 hover:border-white/25'
+                  }`}
+                >
+                  <img src={sp.photo} alt={sp.name} className="h-12 w-12 rounded-full object-cover" />
+                  <div className="flex-1">
+                    <h4 className="font-medium text-pearl-50">{sp.name}</h4>
+                    <p className="text-xs text-pearl-300">
+                      {sp.role} · ★ {sp.rating.toFixed(1)}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full border px-2.5 py-1 text-[10px] font-medium ${
+                      sp.onDuty
+                        ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300'
+                        : 'border-zinc-400/30 bg-zinc-400/10 text-zinc-300'
+                    }`}
+                  >
+                    {sp.onDuty ? 'Available' : 'Off'}
+                  </span>
+                </button>
+              );
+            })}
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="space-y-8">
+          <div>
+            <p className="micro-label mb-3 flex items-center gap-2">
+              <Calendar size={12} /> Choose a date
+            </p>
+            <div className="flex gap-2 overflow-x-auto pb-2">
+              {dates.map((d) => {
+                const label = formatDateLabel(d);
+                const [w, , day] = label.split(' ');
+                const isSel = d === date;
+                return (
+                  <button
+                    key={d}
+                    onClick={() => setDate(d)}
+                    className={`flex min-w-[72px] flex-col items-center rounded-2xl border px-3 py-3 transition-all ${
+                      isSel
+                        ? 'border-gold-400 bg-gold-400 text-obsidian-900'
+                        : 'border-white/10 bg-white/5 text-pearl-100 hover:border-white/25'
+                    }`}
+                  >
+                    <span className="text-[10px] uppercase tracking-wider opacity-70">{w}</span>
+                    <span className="mt-1 text-lg font-semibold">{day}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <p className="micro-label mb-3 flex items-center gap-2">
+              <Clock size={12} /> Choose a time
+            </p>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+              {slots.map((t) => {
+                const taken = specialistId ? isSlotTaken(date, t, specialistId) : false;
+                const sel = time === t;
+                return (
+                  <button
+                    key={t}
+                    disabled={taken}
+                    onClick={() => setTime(t)}
+                    className={`rounded-xl border px-2 py-2.5 text-xs font-medium transition-all ${
+                      taken
+                        ? 'cursor-not-allowed border-white/5 bg-white/[0.02] text-pearl-400/40 line-through'
+                        : sel
+                          ? 'border-gold-400 bg-gold-400 text-obsidian-900'
+                          : 'border-white/10 bg-white/5 text-pearl-100 hover:border-gold-400/50 hover:text-gold-300'
+                    }`}
+                  >
+                    {formatTime(t)}
+                  </button>
+                );
+              })}
+            </div>
+            {specialistId && (
+              <p className="mt-3 text-xs text-pearl-400">
+                Slots are filtered for the selected specialist. Choose “Any Available Specialist” to see all
+                openings.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Full name" icon={<User size={14} />}>
+              <input
+                className="field"
+                placeholder="Jane Appleseed"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Field>
+            <Field label="Phone" icon={<Phone size={14} />}>
+              <input
+                className="field"
+                placeholder="+1 555 000 0000"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </Field>
+          </div>
+          <Field label="Email" icon={<Mail size={14} />}>
+            <input
+              className="field"
+              type="email"
+              placeholder="jane@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
+          <Field label="Notes (optional)" icon={<NotebookPen size={14} />}>
+            <textarea
+              className="field min-h-[84px] resize-none"
+              placeholder="Allergies, style references, accessibility needs…"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </Field>
+          <div>
+            <p className="micro-label mb-3">Payment option</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {payChoices
+                .filter((opt) => opt.enabled)
+                .map((opt) => (
+                  <button
+                    key={opt.key}
+                    onClick={() => setPay(opt.key)}
+                    className={`rounded-2xl border p-4 text-left transition-all ${
+                      pay === opt.key
+                        ? 'border-gold-400/60 bg-gold-400/10'
+                        : 'border-white/10 bg-white/5 hover:border-white/25'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 text-pearl-50">
+                      <span className="text-gold-300">{opt.icon}</span>
+                      <span className="text-sm font-medium">{opt.title}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-pearl-300">{opt.desc}</p>
+                  </button>
+                ))}
+            </div>
+            {settings.payInstallment && (
+              <p className="text-xs text-pearl-400">
+                Tabby / Tamara installments and bank transfer accepted — arrange at the salon.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {step === 4 && confirmed && (
+        <div className="animate-fade-up space-y-6 text-center">
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-gold-400/40 bg-gold-400/10 shadow-glow-gold">
+            <PartyPopper size={32} className="text-gold-300" />
+          </div>
+          <div>
+            <h3 className="font-display text-3xl text-pearl-50">You're booked, {name.split(' ')[0]}.</h3>
+            <p className="mt-1 text-sm text-pearl-300">A confirmation was sent to {email}.</p>
+          </div>
+          <div className="mx-auto max-w-sm rounded-2xl border border-gold-400/30 bg-gradient-to-br from-gold-400/10 to-transparent p-6 text-left">
+            <div className="flex items-center gap-3">
+              {logoSrc ? (
+                <img src={logoSrc} alt="" className="h-8 w-auto rounded object-contain" />
+              ) : (
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-gold-400/40 text-xs font-display text-gold-300">
+                  {settings.salonName.trim().charAt(0).toUpperCase() || 'L'}
+                </span>
+              )}
+              <div>
+                <p className="micro-label text-gold-300">{settings.salonName}</p>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-pearl-400">Digital Appointment Pass</p>
+              </div>
+            </div>
+            <p className="mt-2 font-mono text-2xl tracking-widest text-pearl-50">
+              LM-{shortId(confirmed.id)}
+            </p>
+            <div className="mt-4 space-y-2 border-t border-white/10 pt-4 text-sm">
+              {selectedIds.map((id) => {
+                const svc = serviceById(id, services);
+                return svc ? (
+                  <div key={id} className="flex justify-between text-pearl-100">
+                    <span>{svc.name}</span>
+                    <span className="text-pearl-300">{svc.durationMin} min</span>
+                  </div>
+                ) : null;
+              })}
+              {settings.taxEnabled && (
+                <div className="flex justify-between text-pearl-300">
+                  <span>Subtotal</span>
+                  <span>{formatPrice(subtotal, cur)}</span>
+                </div>
+              )}
+              {settings.taxEnabled && (
+                <div className="flex justify-between text-pearl-300">
+                  <span>VAT ({settings.taxPercent}%)</span>
+                  <span>{formatPrice(taxAmount, cur)}</span>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-white/10 pt-2 font-medium text-pearl-50">
+                <span>Total</span>
+                <span className="text-gold-300">{formatPrice(total, cur)}</span>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4 text-left text-xs">
+              <div>
+                <p className="micro-label">Specialist</p>
+                <p className="mt-1 text-pearl-100">{confirmed.specialist}</p>
+              </div>
+              <div>
+                <p className="micro-label">When</p>
+                <p className="mt-1 text-pearl-100">
+                  {formatDateLabel(date)} · {formatTime(time!)}
+                </p>
+              </div>
+              <div>
+                <p className="micro-label">Payment</p>
+                <p className="mt-1 flex items-center gap-1 text-pearl-100">
+                  <CheckCircle2 size={12} className="text-emerald-300" />
+                  {pay === 'Online' ? 'Paid Online' : 'Due at Salon'}
+                </p>
+              </div>
+              <div>
+                <p className="micro-label">Status</p>
+                <p className="mt-1 text-pearl-100">Confirmed</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </Drawer>
+  );
+}
+
+function Field({
+  label,
+  icon,
+  children,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="micro-label mb-2 flex items-center gap-2">
+        {icon} {label}
+      </span>
+      {children}
+    </label>
+  );
+}

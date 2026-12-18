@@ -1,0 +1,148 @@
+import { ReactNode, createContext, useContext, useEffect } from 'react';
+import { useLocalStorage } from './hooks';
+
+export type AccentPreset = 'Champagne Gold' | 'Rose Quartz' | 'Emerald Luxe' | 'Sapphire Ice';
+
+export type Settings = {
+  logoDataUrl: string;
+  logoUrl: string;
+  logoSize: 'Small' | 'Medium' | 'Large';
+  salonName: string;
+  tagline: string;
+  accentPreset: AccentPreset;
+  accentCustom: string;
+  useCustomAccent: boolean;
+  address: string;
+  cityCountry: string;
+  phone: string;
+  whatsapp: string;
+  email: string;
+  instagram: string;
+  currency: 'AED' | 'SAR' | 'QAR' | 'KWD' | 'BHD' | 'OMR' | 'USD';
+  taxPercent: number;
+  taxEnabled: boolean;
+  openTime: string;
+  closeTime: string;
+  paySalon: boolean;
+  payCard: boolean;
+  payInstallment: boolean;
+};
+
+export const ACCENT_HEX: Record<AccentPreset, string> = {
+  'Champagne Gold': '#D4AF37',
+  'Rose Quartz': '#E0A3A3',
+  'Emerald Luxe': '#3FB98F',
+  'Sapphire Ice': '#6FA8DC',
+};
+
+export const DEFAULT_SETTINGS: Settings = {
+  logoDataUrl: '',
+  logoUrl: '',
+  logoSize: 'Medium',
+  salonName: 'LUMIÈRE Atelier',
+  tagline: 'Where beauty is sculpted, not rushed.',
+  accentPreset: 'Champagne Gold',
+  accentCustom: '#D4AF37',
+  useCustomAccent: false,
+  address: '128 Rue de Lumière, Suite 400',
+  cityCountry: 'Downtown Atelier District',
+  phone: '+1 555 000 0000',
+  whatsapp: '',
+  email: 'hello@lumiere-atelier.com',
+  instagram: '@lumiere.atelier',
+  currency: 'USD',
+  taxPercent: 0,
+  taxEnabled: false,
+  openTime: '09:00',
+  closeTime: '19:00',
+  paySalon: true,
+  payCard: true,
+  payInstallment: false,
+};
+
+export function accentHex(s: Settings): string {
+  return s.useCustomAccent ? s.accentCustom : ACCENT_HEX[s.accentPreset];
+}
+
+export const CURRENCY_INFO: Record<Settings['currency'], { symbol: string; decimals: number }> = {
+  AED: { symbol: 'AED', decimals: 2 },
+  SAR: { symbol: 'SAR', decimals: 2 },
+  QAR: { symbol: 'QAR', decimals: 2 },
+  KWD: { symbol: 'KWD', decimals: 3 },
+  BHD: { symbol: 'BHD', decimals: 3 },
+  OMR: { symbol: 'OMR', decimals: 3 },
+  USD: { symbol: '$', decimals: 2 },
+};
+
+export function formatMoney(amount: number, currency: Settings['currency']): string {
+  const { symbol, decimals } = CURRENCY_INFO[currency];
+  const formatted = amount.toLocaleString('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+  return symbol === '$' ? `$${formatted}` : `${symbol} ${formatted}`;
+}
+
+export function withTax(amount: number, s: Settings): number {
+  return s.taxEnabled ? amount * (1 + s.taxPercent / 100) : amount;
+}
+
+export function timeToMinutes(t: string): number {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + (m || 0);
+}
+
+type BrandCtx = {
+  settings: Settings;
+  update: (patch: Partial<Settings>) => void;
+  reset: () => void;
+  logoSrc: string;
+  logoPx: number;
+  accent: string;
+};
+
+const Ctx = createContext<BrandCtx | null>(null);
+
+export function hexToRgb(hex: string): [number, number, number] {
+  const m = hex.replace('#', '');
+  const v = m.length === 3 ? m.split('').map((c) => c + c).join('') : m;
+  const n = parseInt(v || 'd4af37', 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+const LOGO_SIZES = { Small: 36, Medium: 48, Large: 64 };
+
+export function BrandProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useLocalStorage<Settings>('lumiere.settings.v1', () => DEFAULT_SETTINGS);
+
+  const update = (patch: Partial<Settings>) => setSettings((prev) => ({ ...prev, ...patch }));
+
+  const reset = () => setSettings({ ...DEFAULT_SETTINGS });
+
+  const logoSrc = settings.logoDataUrl || settings.logoUrl;
+  const logoPx = LOGO_SIZES[settings.logoSize];
+  const accent = accentHex(settings);
+
+  useEffect(() => {
+    document.title = `${settings.salonName} — Salon & Spa`;
+  }, [settings.salonName]);
+
+  useEffect(() => {
+    const [r, g, b] = hexToRgb(accent);
+    const root = document.documentElement;
+    root.style.setProperty('--accent', accent);
+    root.style.setProperty('--accent-rgb', `${r}, ${g}, ${b}`);
+  }, [accent]);
+
+  return (
+    <Ctx.Provider value={{ settings, update, reset, logoSrc, logoPx, accent }}>
+      {children}
+    </Ctx.Provider>
+  );
+}
+
+export function useBrand(): BrandCtx {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('useBrand must be used within BrandProvider');
+  return c;
+}

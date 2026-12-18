@@ -1,0 +1,110 @@
+import { useState } from 'react';
+import { CalendarDays, LayoutDashboard } from 'lucide-react';
+import { CustomerPortal } from './components/CustomerPortal';
+import { OwnerDashboard } from './components/OwnerDashboard';
+import { ToastStack } from './Toast';
+import { StoreProvider, useStore } from './store';
+import { BrandProvider, useBrand } from './brand';
+
+type View = 'portal' | 'dashboard';
+
+function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
+  const { bookings } = useStore();
+  const { settings, logoSrc, logoPx } = useBrand();
+  const upcoming = bookings.filter((b) => b.status === 'Confirmed').length;
+  const words = settings.salonName.trim().split(/\s+/);
+
+  const tabs: { key: View; label: string; icon: React.ReactNode }[] = [
+    { key: 'portal', label: 'Customer Portal', icon: <CalendarDays size={14} /> },
+    { key: 'dashboard', label: 'Owner Dashboard', icon: <LayoutDashboard size={14} /> },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-obsidian-900/80 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-4">
+        <button onClick={() => setView('portal')} className="flex items-center gap-3 text-left">
+          {logoSrc ? (
+            <img
+              src={logoSrc}
+              alt={settings.salonName}
+              style={{ height: logoPx, width: 'auto' }}
+              className="rounded-xl object-contain"
+            />
+          ) : (
+            <span
+              style={{ height: logoPx, width: logoPx }}
+              className="flex items-center justify-center rounded-xl border border-gold-400/40 bg-gold-400/10 text-gold-300"
+            >
+              <span style={{ fontSize: logoPx * 0.42 }} className="font-display leading-none">
+                {(words[words.length - 1] || 'L').charAt(0).toUpperCase()}
+              </span>
+            </span>
+          )}
+          <span>
+            <span className="block font-display text-xl leading-tight tracking-wide text-pearl-50">
+              {words.length > 1 ? (
+                <>
+                  {words.slice(0, -1).join(' ')}{' '}
+                  <span className="text-gold-300">{words[words.length - 1]}</span>
+                </>
+              ) : (
+                settings.salonName
+              )}
+            </span>
+            <span className="block text-[9px] uppercase tracking-[0.3em] text-pearl-400">
+              Salon &amp; Spa
+            </span>
+          </span>
+        </button>
+        <nav className="flex items-center gap-2">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              onClick={() => setView(t.key)}
+              className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium transition-all duration-300 ${
+                view === t.key
+                  ? 'bg-gold-400 text-obsidian-900 shadow-glow-gold'
+                  : 'border border-white/10 bg-white/5 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300'
+              }`}
+            >
+              {t.icon}
+              <span className="hidden sm:inline">{t.label}</span>
+              {t.key === 'dashboard' && upcoming > 0 && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                    view === t.key ? 'bg-obsidian-900/20 text-obsidian-900' : 'bg-gold-400/20 text-gold-300'
+                  }`}
+                >
+                  {upcoming}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function Shell() {
+  const [view, setView] = useState<View>('portal');
+  const { toastApi } = useStore();
+
+  return (
+    <div className="min-h-screen bg-obsidian">
+      <TopBar view={view} setView={setView} />
+      {view === 'portal' ? <CustomerPortal /> : <OwnerDashboard />}
+      <ToastStack api={toastApi} />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <StoreProvider>
+      <BrandProvider>
+        <Shell />
+      </BrandProvider>
+    </StoreProvider>
+  );
+}

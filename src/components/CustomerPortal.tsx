@@ -1,0 +1,279 @@
+import { useMemo, useState } from 'react';
+import {
+  CalendarPlus, Clock, DollarSign, Instagram, Mail, MapPin, MessageCircle, Phone, Plus, Sparkles, Star, Users,
+} from 'lucide-react';
+import { useStore } from '../store';
+import {
+  CATEGORIES, Category, Service, TIME_SLOTS, formatPrice,
+} from '../data';
+import { useBrand, timeToMinutes } from '../brand';
+import { BookingDrawer } from './BookingDrawer';
+import { MyBookings } from './MyBookings';
+
+type Filter = 'All' | Category;
+
+export function CustomerPortal() {
+  const { services, specialists, toastApi } = useStore();
+  const { toast } = toastApi;
+  const { settings } = useBrand();
+  const [filter, setFilter] = useState<Filter>('All');
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [preselect, setPreselect] = useState<string | undefined>(undefined);
+  const [myBookingsOpen, setMyBookingsOpen] = useState(false);
+
+  const visible = useMemo(
+    () => services.filter((s) => s.active && (filter === 'All' || s.category === filter)),
+    [services, filter],
+  );
+
+  const [pendingIds, setPendingIds] = useState<string[]>([]);
+
+  const quickAdd = (svc: Service) => {
+    setPendingIds((p) => [...p, svc.id]);
+    toast(`${svc.name} added to your booking`, 'info');
+  };
+
+  const openBooking = (specialistId?: string) => {
+    setPreselect(specialistId);
+    setBookingOpen(true);
+  };
+
+  const openWithPending = () => {
+    setPreselect(undefined);
+    setBookingOpen(true);
+  };
+
+  const rating = 4.9;
+
+  const slotTimes = useMemo(() => {
+    const open = timeToMinutes(settings.openTime);
+    const close = timeToMinutes(settings.closeTime);
+    const list = TIME_SLOTS.filter((t) => {
+      const m = timeToMinutes(t);
+      return m >= open && m + 60 <= close;
+    });
+    return list.length > 0 ? list : TIME_SLOTS;
+  }, [settings.openTime, settings.closeTime]);
+
+  const waNumber = settings.whatsapp.replace(/\D/g, '');
+
+  return (
+    <div className="ambient-glow">
+      {/* HERO */}
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0">
+          <img
+            src="https://images.pexels.com/photos/7195803/pexels-photo-7195803.jpeg?auto=compress&cs=tinysrgb&w=1600"
+            alt="LUMIÈRE Atelier interior"
+            className="h-full w-full object-cover opacity-25"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-obsidian/80 to-obsidian" />
+        </div>
+        <div className="relative mx-auto max-w-7xl px-6 pb-20 pt-24 sm:pt-32">
+          <div className="max-w-2xl animate-fade-up">
+            <p className="micro-label text-gold-300">{settings.cityCountry || settings.address}</p>
+            <h1 className="mt-4 font-display text-5xl leading-[1.1] text-pearl-50 sm:text-6xl md:text-7xl">
+              {settings.salonName}
+            </h1>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-pearl-300 sm:text-lg">
+              {settings.tagline}
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <button
+                onClick={() => openWithPending()}
+                className="btn-gold flex items-center gap-2 px-8 py-4 text-sm"
+              >
+                <CalendarPlus size={16} /> Book Appointment
+              </button>
+              <button
+                onClick={() => setMyBookingsOpen(true)}
+                className="btn-ghost px-6 py-4 text-sm"
+              >
+                My Bookings
+              </button>
+            </div>
+          </div>
+          <div className="mt-14 grid max-w-2xl grid-cols-3 gap-4 animate-fade-up" style={{ animationDelay: '120ms' }}>
+            {[
+              { icon: <Star size={16} />, stat: `${rating} / 5`, label: 'Client Rating' },
+              { icon: <Users size={16} />, stat: String(specialists.length), label: 'Specialists' },
+              { icon: <Sparkles size={16} />, stat: '60 sec', label: 'Instant Booking' },
+            ].map((s) => (
+              <div key={s.label} className="glass rounded-2xl p-4 sm:p-5">
+                <div className="text-gold-300">{s.icon}</div>
+                <p className="mt-2 text-xl font-semibold text-pearl-50 sm:text-2xl">{s.stat}</p>
+                <p className="micro-label mt-1">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SERVICES */}
+      <section className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="micro-label text-gold-300">The Menu</p>
+            <h2 className="mt-2 font-display text-4xl text-pearl-50">Services</h2>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {(['All', ...CATEGORIES] as Filter[]).map((c) => (
+              <button
+                key={c}
+                onClick={() => setFilter(c)}
+                className={`rounded-full border px-4 py-2 text-xs font-medium transition-all duration-300 ${
+                  filter === c
+                    ? 'border-gold-400 bg-gold-400 text-obsidian-900'
+                    : 'border-white/10 bg-white/5 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300'
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {visible.map((svc) => (
+            <article
+              key={svc.id}
+              className="glass group flex flex-col rounded-2xl p-6 transition-all duration-300 hover:border-gold-400/40 hover:shadow-glow-gold"
+            >
+              <span className="micro-label text-gold-300">{svc.category}</span>
+              <h3 className="mt-3 text-lg font-medium text-pearl-50">{svc.name}</h3>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-pearl-300">{svc.description}</p>
+              <div className="mt-5 flex items-center justify-between">
+                <div className="flex items-center gap-3 text-xs text-pearl-300">
+                  <span className="flex items-center gap-1">
+                    <Clock size={12} /> {svc.durationMin} min
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <DollarSign size={12} /> {formatPrice(svc.price, settings.currency)}
+                  </span>
+                </div>
+                <button
+                  onClick={() => quickAdd(svc)}
+                  className="btn-ghost flex items-center gap-1 px-3 py-1.5 text-xs"
+                >
+                  <Plus size={13} /> Add
+                </button>
+              </div>
+            </article>
+          ))}
+          {visible.length === 0 && (
+            <p className="col-span-full py-12 text-center text-sm text-pearl-400">
+              No services in this category yet.
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* SPECIALISTS */}
+      <section className="mx-auto max-w-7xl px-6 pb-16 sm:pb-24">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="micro-label text-gold-300">The Artists</p>
+            <h2 className="mt-2 font-display text-4xl text-pearl-50">Meet Our Specialists</h2>
+          </div>
+        </div>
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {specialists.map((sp) => (
+            <article key={sp.id} className="glass overflow-hidden rounded-2xl transition-all duration-300 hover:border-gold-400/40">
+              <div className="relative h-56 overflow-hidden">
+                <img
+                  src={sp.photo}
+                  alt={sp.name}
+                  className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                />
+                <span
+                  className={`absolute right-3 top-3 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium backdrop-blur-md ${
+                    sp.onDuty
+                      ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-300'
+                      : 'border-zinc-400/40 bg-zinc-400/15 text-zinc-300'
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full bg-current ${sp.onDuty ? 'animate-pulse-soft' : ''}`} />
+                  {sp.onDuty ? 'Available Today' : 'Off Duty'}
+                </span>
+              </div>
+              <div className="p-5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-medium text-pearl-50">{sp.name}</h3>
+                  <span className="flex items-center gap-1 text-sm text-gold-300">
+                    <Star size={13} fill="currentColor" /> {sp.rating.toFixed(1)}
+                  </span>
+                </div>
+                <p className="text-xs text-pearl-300">{sp.role}</p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {sp.specialties.map((s) => (
+                    <span key={s} className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] text-pearl-300">
+                      {s}
+                    </span>
+                  ))}
+                </div>
+                <button
+                  onClick={() => openBooking(sp.id)}
+                  className="btn-gold mt-5 w-full py-2.5 text-sm"
+                >
+                  Book with {sp.name.split(' ')[0]}
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* FOOTER */}
+      <footer className="border-t border-white/10 py-10">
+        <div className="mx-auto max-w-7xl space-y-4 px-6 text-xs text-pearl-400">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="flex items-center gap-2">
+              <MapPin size={13} /> {settings.address} · Open Tue–Sun, {settings.openTime} – {settings.closeTime}
+            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              <a href={`tel:${settings.phone}`} className="flex items-center gap-1.5 transition-colors hover:text-gold-300">
+                <Phone size={13} /> {settings.phone}
+              </a>
+              {waNumber && (
+                <a
+                  href={`https://wa.me/${waNumber}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1.5 text-emerald-300 transition-colors hover:text-emerald-200"
+                >
+                  <MessageCircle size={13} /> Chat on WhatsApp
+                </a>
+              )}
+              <a href={`mailto:${settings.email}`} className="flex items-center gap-1.5 transition-colors hover:text-gold-300">
+                <Mail size={13} /> {settings.email}
+              </a>
+              {settings.instagram && (
+                <a
+                  href={`https://instagram.com/${settings.instagram.replace('@', '')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1.5 transition-colors hover:text-gold-300"
+                >
+                  <Instagram size={13} /> {settings.instagram}
+                </a>
+              )}
+            </div>
+          </div>
+          <p>© {new Date().getFullYear()} {settings.salonName}. All rights reserved.</p>
+        </div>
+      </footer>
+
+      <BookingDrawer
+        open={bookingOpen}
+        onClose={() => {
+          setBookingOpen(false);
+          setPendingIds([]);
+        }}
+        preselectedSpecialistId={preselect}
+        preselectedServiceIds={pendingIds}
+        slotTimes={slotTimes}
+      />
+      <MyBookings open={myBookingsOpen} onClose={() => setMyBookingsOpen(false)} />
+    </div>
+  );
+}

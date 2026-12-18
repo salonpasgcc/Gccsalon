@@ -1,0 +1,444 @@
+import { useMemo, useState } from 'react';
+import {
+  BadgeDollarSign, CalendarCheck, DollarSign, Plus, Search, Users,
+} from 'lucide-react';
+import { useStore } from '../store';
+import {
+  Booking, BookingStatus, Service, Specialist, bookingTotal, formatDateLabel, formatPrice, formatTime,
+  serviceById, todayISO,
+} from '../data';
+import { PaymentBadge, StatusBadge } from './Badges';
+import { Drawer } from './Drawer';
+import { WalkInDrawer } from './WalkInDrawer';
+import { ServicesManager, StaffManager } from './ManageTabs';
+import { SettingsPanel } from './SettingsPanel';
+import { useBrand } from '../brand';
+import { Settings } from '../brand';
+
+type ViewMode = 'list' | 'timeline';
+type StatusFilter = 'All' | BookingStatus;
+type PayFilter = 'All' | 'Paid' | 'Unpaid';
+
+const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
+
+export function OwnerDashboard() {
+  const { bookings, services, specialists, togglePayment, setBookingStatus, toastApi } = useStore();
+  const { toast } = toastApi;
+  const { settings } = useBrand();
+  const cur = settings.currency;
+
+  const [view, setView] = useState<ViewMode>('list');
+  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'settings'>('bookings');
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
+  const [payFilter, setPayFilter] = useState<PayFilter>('All');
+  const [staffFilter, setStaffFilter] = useState('All');
+  const [dateFilter, setDateFilter] = useState(todayISO());
+  const [detail, setDetail] = useState<Booking | null>(null);
+  const [walkInOpen, setWalkInOpen] = useState(false);
+
+  const today = todayISO();
+
+  const todays = bookings.filter((b) => b.date === today);
+  const activeSpecialists = specialists.filter((s) => s.onDuty).length;
+  const pendingPayments = bookings.filter(
+    (b) => b.payment === 'Unpaid' && b.status !== 'Cancelled' && b.status !== 'No-Show',
+  );
+  const revenuePaid = bookings
+    .filter((b) => b.payment === 'Paid')
+    .reduce((sum, b) => sum + bookingTotal(b, services), 0);
+  const revenueUnpaid = pendingPayments.reduce((sum, b) => sum + bookingTotal(b, services), 0);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return bookings
+      .filter((b) => {
+        if (b.date !== dateFilter) return false;
+        if (statusFilter !== 'All' && b.status !== statusFilter) return false;
+        if (payFilter !== 'All' && b.payment !== payFilter) return false;
+        if (staffFilter !== 'All') {
+          if (staffFilter === 'any') {
+            if (b.specialistId !== 'any') return false;
+          } else if (b.specialistId !== staffFilter) return false;
+        }
+        if (q) {
+          const names = b.serviceIds.map((id) => serviceById(id, services)?.name ?? '').join(' ');
+          const hay = `${b.customerName} ${b.customerPhone} ${b.customerEmail} ${names}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.time.localeCompare(b.time));
+  }, [bookings, dateFilter, statusFilter, payFilter, staffFilter, query, services]);
+
+  const handleTogglePayment = (b: Booking) => {
+    togglePayment(b.id);
+    toast(b.payment === 'Paid' ? 'Marked as Unpaid' : 'Marked as Paid');
+  };
+
+  const kpis = [
+    { icon: <CalendarCheck size={16} />, label: "Today's Bookings", value: String(todays.length), sub: `${todays.filter((b) => b.status === 'Confirmed').length} confirmed` },
+    { icon: <DollarSign size={16} />, label: "Today's Revenue", value: formatPrice(revenuePaid + revenueUnpaid, cur), sub: `${formatPrice(revenuePaid, cur)} paid · ${formatPrice(revenueUnpaid, cur)} unpaid` },
+    { icon: <Users size={16} />, label: 'Active Specialists', value: `${activeSpecialists}/${specialists.length}`, sub: 'on duty now' },
+    { icon: <BadgeDollarSign size={16} />, label: 'Pending Payments', value: String(pendingPayments.length), sub: formatPrice(revenueUnpaid, cur) + ' outstanding' },
+  ];
+
+  return (
+    <div className="ambient-glow min-h-screen">
+      <div className="mx-auto max-w-7xl px-6 py-10">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="micro-label text-gold-300">Operations Center</p>
+            <h1 className="mt-2 font-display text-4xl text-pearl-50">Owner Dashboard</h1>
+          </div>
+          <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm">
+            <Plus size={15} /> Add Walk-in
+          </button>
+        </div>
+
+        {/* KPIs */}
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {kpis.map((k) => (
+            <div key={k.label} className="glass rounded-2xl p-5 transition-all duration-300 hover:border-gold-400/40">
+              <div className="flex items-center justify-between">
+                <p className="micro-label">{k.label}</p>
+                <span className="text-gold-300">{k.icon}</span>
+              </div>
+              <p className="mt-3 text-2xl font-semibold text-pearl-50">{k.value}</p>
+              <p className="mt-1 text-xs text-pearl-400">{k.sub}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-8 flex flex-wrap gap-2">
+          {(['bookings', 'services', 'staff', 'settings'] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`rounded-full border px-4 py-2 text-xs font-medium capitalize transition-all ${
+                tab === t ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
+              }`}
+            >
+              {t === 'settings' ? 'Settings' : t}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'services' && <div className="mt-6"><ServicesManager /></div>}
+        {tab === 'staff' && <div className="mt-6"><StaffManager /></div>}
+        {tab === 'settings' && <div className="mt-6"><SettingsPanel /></div>}
+
+        {tab === 'bookings' && (<>
+        {/* Filters + view toggle */}
+        <div className="glass mt-6 rounded-2xl p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-[200px] flex-1">
+              <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-pearl-400" />
+              <input
+                className="field pl-10"
+                placeholder="Search customer, service, phone…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+            <select className="field w-auto" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)}>
+              {Array.from({ length: 7 }, (_, i) => {
+                const iso = new Date(Date.now() + i * 86400_000);
+                const y = iso.getFullYear();
+                const m = String(iso.getMonth() + 1).padStart(2, '0');
+                const d = String(iso.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+              }).map((iso) => (
+                <option key={iso} value={iso} className="bg-obsidian-800">
+                  {formatDateLabel(iso)}
+                </option>
+              ))}
+            </select>
+            <select className="field w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}>
+              <option value="All" className="bg-obsidian-800">All Statuses</option>
+              {STATUS_OPTIONS.map((s) => (
+                <option key={s} value={s} className="bg-obsidian-800">{s}</option>
+              ))}
+            </select>
+            <select className="field w-auto" value={payFilter} onChange={(e) => setPayFilter(e.target.value as PayFilter)}>
+              <option value="All" className="bg-obsidian-800">All Payments</option>
+              <option value="Paid" className="bg-obsidian-800">Paid</option>
+              <option value="Unpaid" className="bg-obsidian-800">Unpaid</option>
+            </select>
+            <select className="field w-auto" value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)}>
+              <option value="All" className="bg-obsidian-800">All Staff</option>
+              <option value="any" className="bg-obsidian-800">Any Specialist</option>
+              {specialists.map((s) => (
+                <option key={s.id} value={s.id} className="bg-obsidian-800">{s.name}</option>
+              ))}
+            </select>
+            <div className="flex overflow-hidden rounded-xl border border-white/10">
+              {(['list', 'timeline'] as ViewMode[]).map((v) => (
+                <button
+                  key={v}
+                  onClick={() => setView(v)}
+                  className={`px-4 py-2.5 text-xs font-medium capitalize transition-all ${
+                    view === v ? 'bg-gold-400 text-obsidian-900' : 'bg-white/5 text-pearl-300 hover:text-pearl-50'
+                  }`}
+                >
+                  {v} view
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Content */}
+        {view === 'list' ? (
+          <ListView
+            bookings={filtered}
+            services={services}
+            specialists={specialists}
+            cur={cur}
+            onTogglePayment={handleTogglePayment}
+            onStatus={(b, s) => {
+              setBookingStatus(b.id, s);
+              toast(`Status set to ${s}`);
+            }}
+            onOpen={setDetail}
+          />
+        ) : (
+          <TimelineView bookings={filtered} specialists={specialists} onOpen={setDetail} />
+        )}
+
+        {filtered.length === 0 && (
+          <p className="py-16 text-center text-sm text-pearl-400">
+            No bookings match these filters on {formatDateLabel(dateFilter)}.
+          </p>
+        )}
+        </>)}
+      </div>
+
+      {/* Detail drawer */}
+      <Drawer open={!!detail} onClose={() => setDetail(null)} title={detail?.customerName ?? ''} subtitle="Booking detail">
+        {detail && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap gap-2">
+              <StatusBadge status={detail.status} />
+              <PaymentBadge payment={detail.payment} />
+              <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-pearl-300">
+                {detail.source}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <Info label="Date" value={formatDateLabel(detail.date)} />
+              <Info label="Time" value={formatTime(detail.time)} />
+              <Info label="Phone" value={detail.customerPhone} />
+              <Info label="Email" value={detail.customerEmail} />
+              <Info label="Specialist" value={specialists.find((s) => s.id === detail.specialistId)?.name ?? 'Any Available'} />
+              <Info label="Payment method" value={detail.paymentMethod === 'Online' ? 'Paid Online' : 'At Salon'} />
+            </div>
+            <div>
+              <p className="micro-label mb-2">Services</p>
+              <div className="space-y-2">
+                {detail.serviceIds.map((id) => {
+                  const svc = serviceById(id, services);
+                  return svc ? (
+                    <div key={id} className="flex justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm">
+                      <span className="text-pearl-100">{svc.name}</span>
+                      <span className="text-gold-300">{formatPrice(svc.price, cur)}</span>
+                    </div>
+                  ) : null;
+                })}
+                <div className="flex justify-between px-3 pt-1 text-sm font-medium text-pearl-50">
+                  <span>Total</span>
+                  <span className="text-gold-300">{formatPrice(bookingTotal(detail, services))}</span>
+                </div>
+              </div>
+            </div>
+            {detail.notes && (
+              <div>
+                <p className="micro-label mb-2">Notes</p>
+                <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-pearl-200">{detail.notes}</p>
+              </div>
+            )}
+            <div>
+              <p className="micro-label mb-2">Update status</p>
+              <div className="flex flex-wrap gap-2">
+                {STATUS_OPTIONS.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => {
+                      setBookingStatus(detail.id, s);
+                      setDetail({ ...detail, status: s });
+                      toast(`Status set to ${s}`);
+                    }}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                      detail.status === s
+                        ? 'border-gold-400 bg-gold-400 text-obsidian-900'
+                        : 'border-white/15 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300'
+                    }`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                handleTogglePayment(detail);
+                setDetail({ ...detail, payment: detail.payment === 'Paid' ? 'Unpaid' : 'Paid' });
+              }}
+              className="btn-gold w-full py-3 text-sm"
+            >
+              Mark as {detail.payment === 'Paid' ? 'Unpaid' : 'Paid'}
+            </button>
+          </div>
+        )}
+      </Drawer>
+
+      <WalkInDrawer open={walkInOpen} onClose={() => setWalkInOpen(false)} />
+    </div>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="micro-label">{label}</p>
+      <p className="mt-1 text-pearl-100">{value}</p>
+    </div>
+  );
+}
+
+function ListView({
+  bookings, services, specialists, cur, onTogglePayment, onStatus, onOpen,
+}: {
+  bookings: Booking[];
+  services: Service[];
+  specialists: Specialist[];
+  cur: Settings['currency'];
+  onTogglePayment: (b: Booking) => void;
+  onStatus: (b: Booking, s: BookingStatus) => void;
+  onOpen: (b: Booking) => void;
+}) {
+  return (
+    <div className="glass mt-6 overflow-x-auto rounded-2xl">
+      <table className="w-full min-w-[860px] text-left text-sm">
+        <thead>
+          <tr className="border-b border-white/10 text-[10px] uppercase tracking-[0.18em] text-pearl-400">
+            <th className="px-5 py-4 font-semibold">Time</th>
+            <th className="px-5 py-4 font-semibold">Customer</th>
+            <th className="px-5 py-4 font-semibold">Services</th>
+            <th className="px-5 py-4 font-semibold">Specialist</th>
+            <th className="px-5 py-4 font-semibold">Total</th>
+            <th className="px-5 py-4 font-semibold">Status</th>
+            <th className="px-5 py-4 font-semibold">Payment</th>
+            <th className="px-5 py-4" />
+          </tr>
+        </thead>
+        <tbody>
+          {bookings.map((b) => (
+            <tr key={b.id} className="border-b border-white/5 transition-colors hover:bg-white/[0.03]">
+              <td className="px-5 py-4 text-pearl-100">{formatTime(b.time)}</td>
+              <td className="px-5 py-4">
+                <button onClick={() => onOpen(b)} className="font-medium text-pearl-50 transition-colors hover:text-gold-300">
+                  {b.customerName}
+                </button>
+              </td>
+              <td className="max-w-[220px] px-5 py-4 text-pearl-300">
+                {b.serviceIds.map((id) => serviceById(id, services)?.name).filter(Boolean).join(', ')}
+              </td>
+              <td className="px-5 py-4 text-pearl-300">
+                {specialists.find((s) => s.id === b.specialistId)?.name ?? 'Any Available'}
+              </td>
+              <td className="px-5 py-4 font-medium text-gold-300">{formatPrice(bookingTotal(b, services), cur)}</td>
+              <td className="px-5 py-4">
+                <select
+                  value={b.status}
+                  onChange={(e) => onStatus(b, e.target.value as BookingStatus)}
+                  className="rounded-lg border border-white/10 bg-obsidian-800 px-2 py-1 text-xs text-pearl-100 outline-none focus:border-gold-400/60"
+                >
+                  {STATUS_OPTIONS.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </td>
+              <td className="px-5 py-4">
+                <button
+                  onClick={() => onTogglePayment(b)}
+                  className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-all ${
+                    b.payment === 'Paid'
+                      ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300 hover:border-emerald-400/60'
+                      : 'border-amber-400/30 bg-amber-400/10 text-amber-300 hover:border-amber-400/60'
+                  }`}
+                >
+                  {b.payment === 'Paid' ? 'Paid' : 'Unpaid'}
+                </button>
+              </td>
+              <td className="px-5 py-4 text-right">
+                <button onClick={() => onOpen(b)} className="text-xs text-pearl-300 underline-offset-4 hover:text-gold-300 hover:underline">
+                  Details
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function TimelineView({
+  bookings, specialists, onOpen,
+}: {
+  bookings: Booking[];
+  specialists: { id: string; name: string; onDuty: boolean }[];
+  onOpen: (b: Booking) => void;
+}) {
+  const hours = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
+
+  return (
+    <div className="glass mt-6 overflow-x-auto rounded-2xl p-4">
+      <table className="w-full min-w-[900px] border-collapse">
+        <thead>
+          <tr>
+            <th className="w-20 px-3 py-3 text-left text-[10px] uppercase tracking-[0.18em] text-pearl-400">Time</th>
+            {specialists.map((s) => (
+              <th key={s.id} className="px-3 py-3 text-left">
+                <div className="flex items-center gap-2 text-sm font-medium text-pearl-50">
+                  <span
+                    className={`h-2 w-2 rounded-full ${s.onDuty ? 'bg-emerald-400 animate-pulse-soft' : 'bg-zinc-500'}`}
+                  />
+                  {s.name}
+                </div>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {hours.map((h) => (
+            <tr key={h} className="border-t border-white/5">
+              <td className="px-3 py-3 text-xs text-pearl-400">{formatTime(h)}</td>
+              {specialists.map((s) => {
+                const b = bookings.find((x) => x.specialistId === s.id && x.time === h);
+                return (
+                  <td key={s.id} className="px-2 py-1.5">
+                    {b ? (
+                      <button
+                        onClick={() => onOpen(b)}
+                        className="w-full rounded-xl border border-gold-400/30 bg-gold-400/10 px-3 py-2 text-left text-xs transition-all hover:border-gold-400/70"
+                      >
+                        <p className="font-medium text-pearl-50">{b.customerName}</p>
+                        <p className="mt-0.5 text-[10px] text-pearl-300">
+                          {b.serviceIds.length} svc · {b.payment}
+                        </p>
+                      </button>
+                    ) : (
+                      <div className="h-10 rounded-xl border border-dashed border-white/5" />
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
