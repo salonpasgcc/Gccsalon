@@ -26,7 +26,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       if (!alive) return;
       setUserId(id);
       if (!id) { setAuthorized(false); setChecking(false); return; }
-      const { data, error: membershipError } = await supabase
+      const { data, error: membershipError } = await client
         .from('salon_members').select('role,is_active')
         .eq('salon_id', salonId).eq('user_id', id).maybeSingle();
       if (!alive) return;
