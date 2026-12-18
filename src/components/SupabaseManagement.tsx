@@ -1,0 +1,70 @@
+import { FormEvent, useEffect, useState } from 'react';
+import { Pencil, Plus, Power, Save, X } from 'lucide-react';
+import {
+  listManagedServices, saveManagedService, setManagedServiceActive,
+  listManagedStaff, saveManagedStaff, setManagedStaffActive,
+  type ManagedService, type ManagedStaff,
+} from '../lib/admin-data';
+
+const categories = ['Hair Studio', 'Spa & Massage', 'Nails', 'Facial & Glow'];
+
+export function SupabaseServicesManager({ salonId }: { salonId: string }) {
+  const [items, setItems] = useState<ManagedService[]>([]);
+  const [editing, setEditing] = useState<ManagedService | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const reload = async () => { setLoading(true); try { setItems(await listManagedServices(salonId)); setError(''); } catch(e) { setError(e instanceof Error?e.message:'Unable to load services.'); } finally { setLoading(false); } };
+  useEffect(() => { void reload(); }, [salonId]);
+  const startNew = () => setEditing({ id:'', salon_id:salonId, name:'', description:'', category:categories[0], duration_minutes:60, price:100, is_active:true, sort_order:items.length });
+  const submit = async (event: FormEvent) => {
+    event.preventDefault(); if(!editing) return;
+    setBusy(true); setError('');
+    try { await saveManagedService(salonId, editing); setEditing(null); await reload(); }
+    catch(e) { setError(e instanceof Error?e.message:'Unable to save service.'); }
+    finally { setBusy(false); }
+  };
+  const toggle = async (item: ManagedService) => {
+    setBusy(true); setError('');
+    try { await setManagedServiceActive(salonId,item.id,!item.is_active); await reload(); }
+    catch(e) { setError(e instanceof Error?e.message:'Unable to update service.'); }
+    finally { setBusy(false); }
+  };
+  return <div className="space-y-4">
+    <div className="flex items-center justify-between"><p className="text-sm text-pearl-300">{items.length} services from Supabase</p><button onClick={startNew} className="btn-gold flex items-center gap-2 px-4 py-2.5 text-sm"><Plus size={14}/> New Service</button></div>
+    {error && <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
+    {editing && <form onSubmit={submit} className="glass rounded-2xl p-5"><div className="grid gap-4 sm:grid-cols-2">
+      <label><span className="micro-label mb-2 block">Service name</span><input required className="field" value={editing.name} onChange={e=>setEditing({...editing,name:e.target.value})}/></label>
+      <label><span className="micro-label mb-2 block">Category</span><select className="field" value={editing.category} onChange={e=>setEditing({...editing,category:e.target.value})}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
+      <label><span className="micro-label mb-2 block">Price</span><input required type="number" min="0" step="0.001" className="field" value={editing.price} onChange={e=>setEditing({...editing,price:Number(e.target.value)})}/></label>
+      <label><span className="micro-label mb-2 block">Duration (minutes)</span><input required type="number" min="5" max="1440" className="field" value={editing.duration_minutes} onChange={e=>setEditing({...editing,duration_minutes:Number(e.target.value)})}/></label>
+      <label className="sm:col-span-2"><span className="micro-label mb-2 block">Description</span><textarea className="field min-h-20" value={editing.description??''} onChange={e=>setEditing({...editing,description:e.target.value})}/></label>
+    </div><div className="mt-4 flex gap-3"><button disabled={busy} className="btn-gold flex items-center gap-2 px-5 py-2.5 text-sm"><Save size={14}/> Save to database</button><button type="button" onClick={()=>setEditing(null)} className="btn-ghost flex items-center gap-2 px-5 py-2.5 text-sm"><X size={14}/> Cancel</button></div></form>}
+    <div className="glass overflow-x-auto rounded-2xl"><table className="w-full min-w-[680px] text-left text-sm"><thead><tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-pearl-400"><th className="px-5 py-4">Service</th><th className="px-5 py-4">Category</th><th className="px-5 py-4">Duration</th><th className="px-5 py-4">Price</th><th className="px-5 py-4">Visibility</th><th className="px-5 py-4"/></tr></thead><tbody>{items.map(s=><tr key={s.id} className="border-b border-white/5"><td className="px-5 py-4"><p className="font-medium text-pearl-50">{s.name}</p><p className="text-xs text-pearl-400">{s.description}</p></td><td className="px-5 py-4 text-pearl-300">{s.category}</td><td className="px-5 py-4 text-pearl-300">{s.duration_minutes} min</td><td className="px-5 py-4 text-gold-300">{Number(s.price).toFixed(2)}</td><td className="px-5 py-4"><button disabled={busy} onClick={()=>void toggle(s)} className="flex items-center gap-1 rounded-full border border-white/10 px-3 py-1 text-xs"><Power size={11}/>{s.is_active?'Active':'Hidden'}</button></td><td className="px-5 py-4 text-right"><button onClick={()=>setEditing({...s})} className="text-xs text-pearl-300 hover:text-gold-300"><Pencil size={12}/></button></td></tr>)}</tbody></table>{loading&&<p className="p-5 text-sm text-pearl-400">Loading services…</p>}{!loading&&!items.length&&<p className="p-5 text-sm text-pearl-400">No services found.</p>}</div>
+  </div>;
+}
+
+export function SupabaseStaffManager({ salonId }: { salonId: string }) {
+  const [items,setItems]=useState<ManagedStaff[]>([]);
+  const [editing,setEditing]=useState<ManagedStaff|null>(null);
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const reload=async()=>{setLoading(true);try{setItems(await listManagedStaff(salonId));setError('');}catch(e){setError(e instanceof Error?e.message:'Unable to load staff.');}finally{setLoading(false);}};
+  useEffect(()=>{void reload();},[salonId]);
+  const startNew=()=>setEditing({id:'',salon_id:salonId,display_name:'',role_title:'Specialist',avatar_url:null,rating:5,is_active:true});
+  const submit=async(event:FormEvent)=>{event.preventDefault();if(!editing)return;setBusy(true);setError('');try{await saveManagedStaff(salonId,editing);setEditing(null);await reload();}catch(e){setError(e instanceof Error?e.message:'Unable to save staff.');}finally{setBusy(false);}};
+  const toggle=async(s:ManagedStaff)=>{setBusy(true);setError('');try{await setManagedStaffActive(salonId,s.id,!s.is_active);await reload();}catch(e){setError(e instanceof Error?e.message:'Unable to update staff.');}finally{setBusy(false);}};
+  return <div className="space-y-4">
+    <div className="flex items-center justify-between"><p className="text-sm text-pearl-300">{items.filter(s=>s.is_active).length} active of {items.length} staff · Supabase</p><button onClick={startNew} className="btn-gold flex items-center gap-2 px-4 py-2.5 text-sm"><Plus size={14}/> Add Staff</button></div>
+    {error&&<p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
+    {editing&&<form onSubmit={submit} className="glass rounded-2xl p-5"><div className="grid gap-4 sm:grid-cols-2">
+      <label><span className="micro-label mb-2 block">Full name</span><input required className="field" value={editing.display_name} onChange={e=>setEditing({...editing,display_name:e.target.value})}/></label>
+      <label><span className="micro-label mb-2 block">Job title</span><input className="field" value={editing.role_title??''} onChange={e=>setEditing({...editing,role_title:e.target.value})}/></label>
+      <label><span className="micro-label mb-2 block">Photo URL</span><input type="url" className="field" value={editing.avatar_url??''} onChange={e=>setEditing({...editing,avatar_url:e.target.value||null})}/></label>
+      <label><span className="micro-label mb-2 block">Rating</span><input type="number" min="0" max="5" step="0.1" className="field" value={editing.rating} onChange={e=>setEditing({...editing,rating:Number(e.target.value)})}/></label>
+    </div><div className="mt-4 flex gap-3"><button disabled={busy} className="btn-gold flex items-center gap-2 px-5 py-2.5 text-sm"><Save size={14}/> Save to database</button><button type="button" onClick={()=>setEditing(null)} className="btn-ghost flex items-center gap-2 px-5 py-2.5 text-sm"><X size={14}/> Cancel</button></div></form>}
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map(s=><article key={s.id} className="glass flex items-center gap-4 rounded-2xl p-4"><img src={s.avatar_url||'https://placehold.co/96x96?text=Staff'} alt={s.display_name} className="h-14 w-14 rounded-full object-cover" /><div className="min-w-0 flex-1"><p className="truncate font-medium text-pearl-50">{s.display_name}</p><p className="text-xs text-pearl-300">{s.role_title||'Specialist'}</p><p className="mt-1 text-[11px] text-gold-300">★ {Number(s.rating).toFixed(1)}</p></div><div className="flex flex-col gap-2"><button onClick={()=>setEditing({...s})} className="text-xs text-pearl-300 hover:text-gold-300">Edit</button><button disabled={busy} onClick={()=>void toggle(s)} className="text-xs text-pearl-300 hover:text-gold-300">{s.is_active?'Deactivate':'Activate'}</button></div></article>)}</div>
+    {loading&&<p className="text-sm text-pearl-400">Loading staff…</p>}{!loading&&!items.length&&<p className="text-sm text-pearl-400">No staff found.</p>}
+  </div>;
+}
