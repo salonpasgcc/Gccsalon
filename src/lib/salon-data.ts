@@ -90,10 +90,11 @@ export async function createPublicBooking(input: {
   customerEmail?: string;
   notes?: string;
 }): Promise<string> {
-  if (!supabase) throw new Error('Supabase is not configured for this deployment.');
+  const db = supabase;
+  if (!db) throw new Error('Supabase is not configured for this deployment.');
 
   const attempt = async (staffId: string | null) => {
-    const { data, error } = await supabase.rpc('create_public_booking', {
+    const { data, error } = await db.rpc('create_public_booking', {
       p_salon_slug: input.salonSlug,
       p_staff_id: staffId,
       p_service_ids: input.serviceIds,
