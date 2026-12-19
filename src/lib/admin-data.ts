@@ -101,7 +101,6 @@ export async function saveManagedStaff(
   const payload = {
     salon_id: salonId,
     display_name: staff.display_name.trim(),
-    login_email: staff.login_email?.trim().toLowerCase() || null,
     role_title: staff.role_title ?? null,
     avatar_url: staff.avatar_url ?? null,
     rating: staff.rating ?? 5,
