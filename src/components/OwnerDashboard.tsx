@@ -16,6 +16,7 @@ import { SettingsPanel } from './SettingsPanel';
 import { useBrand } from '../brand';
 import { Settings } from '../brand';
 import { ActivityHistory } from './ActivityHistory';
+import { StaffAccountControls } from './StaffAccountControls';
 
 type ViewMode = 'list' | 'timeline';
 type StatusFilter = 'All' | BookingStatus;
@@ -135,7 +136,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         </div>
 
         {tab === 'services' && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
-        {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} /></div>}
+        {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} />{role === 'owner' && <StaffAccountControls salonId={salonId} />}</div>}
         {tab === 'schedule' && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} /></div>}
         {tab === 'settings' && <div className="mt-6"><SettingsPanel salonId={salonId} /></div>}
         {tab === 'activity' && role === 'owner' && <ActivityHistory salonId={salonId} />}
