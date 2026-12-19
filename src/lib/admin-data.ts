@@ -97,6 +97,7 @@ export async function listManagedStaff(salonId: string): Promise<ManagedStaff[]>
 export async function saveManagedStaff(
   salonId: string,
   staff: Partial<ManagedStaff> & Pick<ManagedStaff, 'display_name'>,
+  canManageAccounts = true,
 ): Promise<ManagedStaff> {
   const payload = {
     salon_id: salonId,
@@ -112,12 +113,14 @@ export async function saveManagedStaff(
   const { data, error } = await query.select('*').single();
   if (error) throw new Error(error.message);
   const saved = data as Omit<ManagedStaff, 'login_email'>;
-  const loginEmail = staff.login_email?.trim().toLowerCase() || null;
-  const linkQuery = loginEmail
-    ? client().from('staff_account_links').upsert({ staff_id: saved.id, salon_id: salonId, email: loginEmail }, { onConflict: 'staff_id' })
-    : client().from('staff_account_links').delete().eq('staff_id', saved.id).eq('salon_id', salonId);
-  const { error: linkError } = await linkQuery;
-  if (linkError) throw new Error(linkError.message);
+  const loginEmail = canManageAccounts ? (staff.login_email?.trim().toLowerCase() || null) : (staff.login_email ?? null);
+  if (canManageAccounts) {
+    const linkQuery = loginEmail
+      ? client().from('staff_account_links').upsert({ staff_id: saved.id, salon_id: salonId, email: loginEmail }, { onConflict: 'staff_id' })
+      : client().from('staff_account_links').delete().eq('staff_id', saved.id).eq('salon_id', salonId);
+    const { error: linkError } = await linkQuery;
+    if (linkError) throw new Error(linkError.message);
+  }
   return { ...saved, login_email: loginEmail };
 }
 
