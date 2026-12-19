@@ -7,11 +7,11 @@ export type PublicSalonData = {
 };
 
 type ServiceRecord = {
-  id: string; name: string; description: string | null; category: string;
-  duration_minutes: number; price: number | string; is_active: boolean; sort_order: number;
+  id: string; name: string; name_ar: string | null; description: string | null; description_ar: string | null;
+  category: string; category_ar: string | null; duration_minutes: number; price: number | string; is_active: boolean; sort_order: number;
 };
 type StaffRecord = {
-  id: string; display_name: string; role_title: string | null;
+  id: string; display_name: string; display_name_ar: string | null; role_title: string | null; role_title_ar: string | null;
   avatar_url: string | null; rating: number | string; is_active: boolean;
 };
 type AssignmentRecord = { staff_id: string; service_id: string };
@@ -27,10 +27,10 @@ export async function fetchPublicSalonData(salonId: string): Promise<PublicSalon
 
   const [servicesResult, staffResult, assignmentsResult] = await Promise.all([
     supabase.from('services')
-      .select('id,name,description,category,duration_minutes,price,is_active,sort_order')
+      .select('id,name,name_ar,description,description_ar,category,category_ar,duration_minutes,price,is_active,sort_order')
       .eq('salon_id', salonId).eq('is_active', true).order('sort_order', { ascending: true }),
     supabase.from('staff')
-      .select('id,display_name,role_title,avatar_url,rating,is_active')
+      .select('id,display_name,display_name_ar,role_title,role_title_ar,avatar_url,rating,is_active')
       .eq('salon_id', salonId).eq('is_active', true).order('display_name', { ascending: true }),
     supabase.from('staff_services').select('staff_id,service_id').eq('salon_id', salonId),
   ]);
@@ -52,6 +52,9 @@ export async function fetchPublicSalonData(salonId: string): Promise<PublicSalon
     durationMin: service.duration_minutes,
     price: Number(service.price),
     active: service.is_active,
+    nameAr: service.name_ar,
+    descriptionAr: service.description_ar,
+    categoryAr: service.category_ar,
   }));
 
   const staff: Specialist[] = staffRows.map((person) => {
@@ -62,7 +65,9 @@ export async function fetchPublicSalonData(salonId: string): Promise<PublicSalon
     return {
       id: person.id,
       name: person.display_name,
+      nameAr: person.display_name_ar,
       role: person.role_title ?? 'Specialist',
+      roleAr: person.role_title_ar,
       rating: Number(person.rating),
       specialties: Array.from(new Set(assigned.map((service) => service.category))),
       onDuty: true,
