@@ -40,16 +40,14 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
     setMessage('');
     try {
       const email = person.login_email.trim().toLowerCase();
-      if (email) {
-        const { error: saveError } = await supabase.from('staff_account_links').upsert(
-          { staff_id: person.id, salon_id: salonId, email },
-          { onConflict: 'staff_id' },
-        );
-        if (saveError) throw saveError;
-      } else {
-        const { error: deleteError } = await supabase.from('staff_account_links').delete().eq('staff_id', person.id).eq('salon_id', salonId);
-        if (deleteError) throw deleteError;
-      }
+      if (!email) throw new Error('Enter a staff email address before saving.');
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
+      if (person.profile_id) throw new Error('This staff profile is already linked to an account. Deactivate it in the Staff tab to revoke access.');
+      const { error: saveError } = await supabase.from('staff_account_links').upsert(
+        { staff_id: person.id, salon_id: salonId, email },
+        { onConflict: 'staff_id' },
+      );
+      if (saveError) throw saveError;
       setMessage(t('Staff login email saved. The staff member must create a login through Team Access using this exact email and verify it before access is activated.'));
       await reload();
     } catch (cause) {
@@ -63,7 +61,7 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
     <section className="glass mt-5 rounded-2xl p-5">
       <div>
         <h3 className="font-semibold text-pearl-50">{t('Staff login access')}</h3>
-        <p className="mt-1 text-xs leading-5 text-pearl-400">{t('Owner-only. Assign each staff member a unique email. They can create their login from Team Access, verify that email, then sign in there. Only the exact assigned email can activate access to that staff profile.')}</p>
+        <p className="mt-1 text-xs leading-5 text-pearl-400">{t('Owner-only. Assign each staff member a unique email. They can create their login from Team Access, verify that email, then sign in there. Only the exact assigned email can activate access to that staff profile. Once linked, deactivate the staff profile to revoke access. Email changes do not transfer an already linked account.')}</p>
       </div>
       {error && <p role="alert" className="mt-4 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
       {message && <p role="status" className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3 text-xs text-emerald-200">{message}</p>}
@@ -74,9 +72,9 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
               <p className="font-medium text-pearl-50">{person.display_name}</p>
               <p className="text-xs text-pearl-400">{person.is_active ? t('Active staff profile') : t('Inactive staff profile')}</p>
             </div>
-            <input type="email" className="field min-w-0 flex-1" placeholder={t('Staff email address')} value={person.login_email}
+            <input type="email" className="field min-w-0 flex-1" placeholder={t('Staff email address')} value={person.login_email} readOnly={Boolean(person.profile_id)}
               onChange={(event) => setItems((current) => current.map((item) => item.id === person.id ? { ...item, login_email: event.target.value } : item))}/>
-            <button type="button" disabled={busyId === person.id || !person.is_active} onClick={() => void save(person)} className="btn-gold flex items-center justify-center gap-2 px-4 py-2.5 text-xs disabled:opacity-40"><Save size={13}/>{busyId === person.id ? t('Saving…') : t('Save email')}</button>
+            <button type="button" disabled={busyId === person.id || !person.is_active || Boolean(person.profile_id) || !person.login_email.trim()} onClick={() => void save(person)} className="btn-gold flex items-center justify-center gap-2 px-4 py-2.5 text-xs disabled:opacity-40"><Save size={13}/>{person.profile_id ? t('Account linked') : busyId === person.id ? t('Saving…') : t('Save email')}</button>
           </div>
         ))}
         {loading && <p className="py-4 text-sm text-pearl-400">{t('Loading staff accounts…')}</p>}
