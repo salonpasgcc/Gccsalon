@@ -18,7 +18,7 @@ export type ManagedService = {
 export type ManagedStaff = {
   id: string;
   salon_id: string;
-  profile_id: string | null;
+  account_linked?: boolean;
   display_name: string;
   role_title: string | null;
   avatar_url: string | null;
@@ -82,7 +82,7 @@ export async function setManagedServiceActive(salonId: string, id: string, isAct
 export async function listManagedStaff(salonId: string): Promise<ManagedStaff[]> {
   const { data, error } = await client()
     .from('staff')
-    .select('id,salon_id,profile_id,display_name,role_title,avatar_url,rating,is_active')
+    .select('id,salon_id,display_name,role_title,avatar_url,rating,is_active')
     .eq('salon_id', salonId)
     .order('display_name', { ascending: true });
   if (error) throw new Error(error.message);
@@ -104,9 +104,9 @@ export async function saveManagedStaff(
   const query = staff.id
     ? client().from('staff').update(payload).eq('id', staff.id).eq('salon_id', salonId)
     : client().from('staff').insert(payload);
-  const { data, error } = await query.select('*').single();
+  const { data, error } = await query.select('id,salon_id,display_name,role_title,avatar_url,rating,is_active').single();
   if (error) throw new Error(error.message);
-  return data as ManagedStaff;
+  return { ...(data as Omit<ManagedStaff, 'account_linked'>), account_linked: false };
 }
 
 export async function setManagedStaffActive(salonId: string, id: string, isActive: boolean): Promise<void> {
