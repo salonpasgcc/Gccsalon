@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import { listManagedStaff, type ManagedStaff } from '../lib/admin-data';
 import { supabase } from '../lib/supabase';
+import { useI18n } from '../i18n';
 
 type AccountRow = ManagedStaff & { login_email: string };
 
 export function StaffAccountControls({ salonId }: { salonId: string }) {
+  const { t } = useI18n();
   const [items, setItems] = useState<AccountRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -60,8 +62,8 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
   return (
     <section className="glass mt-5 rounded-2xl p-5">
       <div>
-        <h3 className="font-semibold text-pearl-50">Staff login access</h3>
-        <p className="mt-1 text-xs leading-5 text-pearl-400">Owner-only. Assign each staff member a unique email. They can create their login from Team Access, verify that email, then sign in there. Only the exact assigned email can activate access to that staff profile.</p>
+        <h3 className="font-semibold text-pearl-50">{t('Staff login access')}</h3>
+        <p className="mt-1 text-xs leading-5 text-pearl-400">{t('Owner-only. Assign each staff member a unique email. They can create their login from Team Access, verify that email, then sign in there. Only the exact assigned email can activate access to that staff profile.')}</p>
       </div>
       {error && <p role="alert" className="mt-4 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
       {message && <p role="status" className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3 text-xs text-emerald-200">{message}</p>}
@@ -70,15 +72,15 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
           <div key={person.id} className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center">
             <div className="min-w-0 sm:w-1/3">
               <p className="font-medium text-pearl-50">{person.display_name}</p>
-              <p className="text-xs text-pearl-400">{person.is_active ? 'Active staff profile' : 'Inactive staff profile'}</p>
+              <p className="text-xs text-pearl-400">{person.is_active ? '{t('Active staff profile')}' : '{t('Inactive staff profile')}'}</p>
             </div>
-            <input type="email" className="field min-w-0 flex-1" placeholder="staff@example.com" value={person.login_email}
+            <input type="email" className="field min-w-0 flex-1" placeholder={t('Staff email address')} value={person.login_email}
               onChange={(event) => setItems((current) => current.map((item) => item.id === person.id ? { ...item, login_email: event.target.value } : item))}/>
-            <button type="button" disabled={busyId === person.id || !person.is_active} onClick={() => void save(person)} className="btn-gold flex items-center justify-center gap-2 px-4 py-2.5 text-xs disabled:opacity-40"><Save size={13}/>{busyId === person.id ? 'Saving…' : 'Save email'}</button>
+            <button type="button" disabled={busyId === person.id || !person.is_active} onClick={() => void save(person)} className="btn-gold flex items-center justify-center gap-2 px-4 py-2.5 text-xs disabled:opacity-40"><Save size={13}/>{busyId === person.id ? '{t('Saving…')}' : '{t('Save email')}'}</button>
           </div>
         ))}
-        {loading && <p className="py-4 text-sm text-pearl-400">Loading staff accounts…</p>}
-        {!loading && !items.length && <p className="py-4 text-sm text-pearl-400">Add a staff profile first, then assign its login email here.</p>}
+        {loading && <p className="py-4 text-sm text-pearl-400">{t('Loading staff accounts…')}</p>}
+        {!loading && !items.length && <p className="py-4 text-sm text-pearl-400">{t('Add a staff profile first, then assign its login email here.')}</p>}
       </div>
     </section>
   );
