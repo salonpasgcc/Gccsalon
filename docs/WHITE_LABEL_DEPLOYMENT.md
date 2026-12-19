@@ -18,7 +18,7 @@ Only public browser keys may use the `VITE_` prefix. Never add a Supabase servic
 
 1. Create a Supabase project for the salon.
 2. Apply SQL migrations in `supabase/migrations` in filename order.
-3. Create the salon row and its owner membership using a trusted administrative setup process. Do not expose service-role credentials in the browser.
+3. Seed the salon catalogue and Arabic demo content where applicable. Create the salon row and claim the first owner using the authenticated owner bootstrap flow. Do not expose service-role credentials in the browser.
 4. Deploy this repository to a dedicated Vercel project for the salon.
 5. Set the three environment variables above and redeploy.
 6. Connect the salon's custom domain in Vercel.
@@ -30,15 +30,19 @@ Free plans are suitable for development and evaluation only where provider terms
 
 ## Current implementation status
 
-- [x] Supabase browser client foundation.
-- [x] Per-deployment salon slug resolver.
-- [x] Initial schema for salons, memberships, staff, services, schedules, customers and bookings.
-- [x] Initial RLS policies and server-side public booking RPC.
-- [x] White-label settings columns, updated-at triggers and cross-salon relationship validation.
-- [ ] Existing React screens and LocalStorage store migrated to Supabase.
-- [ ] Owner/staff sign-in, invitation and onboarding flow.
-- [ ] Customer booking UI connected to the booking RPC.
-- [ ] Database migrations applied and tested in a disposable Supabase project.
-- [ ] Payment gateway and notification integrations.
+- [x] Supabase browser client foundation and per-deployment salon slug resolver.
+- [x] Initial schema, RLS policies, staff schedules and validated public booking RPC.
+- [x] White-label settings columns and Arabic service/staff content fields.
+- [x] Owner sign-in and first-owner claim flow.
+- [x] Customer catalogue and staff assignments loaded from the salon's Supabase database.
+- [x] Customer booking creation sent through the server-side booking RPC; server validates service, staff, hours, time off, price, VAT and overlaps.
+- [x] Owner booking list loaded from membership-protected database records; status and manual payment updates persist through RLS.
+- [x] Arabic storefront content and RTL language foundation.
+- [ ] Apply and verify migrations 202612190007_demo_salon_arabic_content.sql and 202612190008_any_specialist_booking.sql in the development Supabase project.
+- [ ] Replace the local-only availability display with live slot availability queries.
+- [ ] Persist all owner branding/settings and full staff schedule/assignment management to Supabase.
+- [ ] Complete customer booking lookup/secure appointment-pass retrieval across devices.
+- [ ] Payment gateway, email/WhatsApp notifications and refund integrations.
+- [ ] End-to-end testing of RLS, booking concurrency, Arabic RTL, responsive layouts and recovery/backup.
 
-Do not treat the application as production-connected until the outstanding items are completed and the migrations/RLS are tested against a real Supabase project.
+The public booking flow and owner booking dashboard now use the database path, but local preferences and parts of the management UI remain local/demo state. Do not treat this as production-ready until the pending migrations and end-to-end tests are complete.
