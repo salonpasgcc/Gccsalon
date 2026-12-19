@@ -57,7 +57,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       } catch {
         if (alive) {
           setRole(null);
-          setError('This account has no active owner, manager, or staff access. Staff must use the verified email assigned by the salon owner.');
+          setError(t('This account has no active owner, manager, or staff access. Staff must use the verified email assigned by the salon owner.'));
         }
       } finally {
         if (alive) setChecking(false);
@@ -85,7 +85,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
         if (signUpError) throw signUpError;
         setPassword('');
         setMode('signin');
-        setError('Staff login created. Check the assigned email and verify it, then sign in here. Access is activated only if the salon owner assigned this exact email to an active staff profile.');
+        setError(t('Staff login created. Check the assigned email and verify it, then sign in here. Access is activated only if the salon owner assigned this exact email to an active staff profile.'));
         return;
       }
       const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
@@ -112,17 +112,17 @@ export function OwnerAccess({ salonId, salonName }: Props) {
         <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/30 bg-gold-400/10 text-gold-300"><LockKeyhole size={21}/></div>
         <p className="micro-label text-gold-300">{t('Restricted team area')}</p>
         <h1 className="mt-2 font-display text-3xl text-pearl-50">{t('Team access')}</h1>
-        <p className="mt-2 text-sm text-pearl-300">{salonName} · {mode === 'signup' ? 'Create a staff login using the email assigned by the owner.' : 'Sign in with your assigned account.'}</p>
+        <p className="mt-2 text-sm text-pearl-300">{salonName} · {mode === 'signup' ? t('Create a staff login using the email assigned by the owner.') : t('Sign in with your assigned account.')}</p>
         <form onSubmit={submit} className="mt-5 space-y-4">
-          <label className="block"><span className="micro-label mb-2 block"{t('Email')}</span><input className="field" type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
-          <label className="block"><span className="micro-label mb-2 block"{t('Password')}</span><input className="field" type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required/></label>
+          <label className="block"><span className="micro-label mb-2 block">{t('Email')}</span><input className="field" type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
+          <label className="block"><span className="micro-label mb-2 block">{t('Password')}</span><input className="field" type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required/></label>
           {error && <p role="status" className="rounded-xl border border-gold-400/30 bg-gold-400/10 p-3 text-xs text-pearl-200">{error}</p>}
-          <button disabled={busy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50">{mode === 'signup' ? <UserPlus size={15}/> : <LogIn size={15}/>} {busy?'{t('Please wait…')}':mode === 'signup'?'{t('Create staff login')}':'Sign in')}</button>
+          <button disabled={busy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50">{mode === 'signup' ? <UserPlus size={15}/> : <LogIn size={15}/>} {busy ? t('Please wait…') : mode === 'signup' ? t('Create staff login') : t('Sign in')}</button>
         </form>
         <button type="button" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setPassword(''); setError(''); }} className="mt-4 w-full text-center text-xs text-gold-300 hover:text-gold-200">
-          {mode === 'signin' ? '{t('Staff member? Create your login')}' : '{t('Already have a staff login? Sign in')}'}
+          {mode === 'signin' ? t('Staff member? Create your login') : t('Already have a staff login? Sign in')}
         </button>
-        <p className="mt-5 text-[11px] leading-relaxed text-pearl-500">Only an email assigned by the salon owner to an active staff profile can activate staff access after verification. This sign-up does not create owner or manager access.</p>
+        <p className="mt-5 text-[11px] leading-relaxed text-pearl-500">{t('Only an email assigned by the salon owner to an active staff profile can activate staff access after verification. This sign-up does not create owner or manager access.')}</p>
       </section>
     </main>
   );
