@@ -187,7 +187,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
         customerEmail: email.trim() || undefined, notes: notes.trim() || undefined,
       });
       const specialist = specialistId ? specialists.find((s) => s.id === specialistId) : undefined;
-      const assigned = specialist?.name ?? 'Any Available Specialist';
+      const assigned = specialist ? (isArabic && specialist.nameAr ? specialist.nameAr : specialist.name) : t('Any Available Specialist');
       addBooking({
         id: bookingId, serviceIds: selectedIds, specialistId: specialistId ?? 'any', date, time,
         customerName: name.trim(), customerPhone: phone.trim(), customerEmail: email.trim(),
@@ -558,7 +558,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 </span>
               )}
               <div>
-                <p className="micro-label text-gold-300">{settings.salonName}</p>
+                <p className="micro-label text-gold-300">{isArabic && settings.salonNameAr ? settings.salonNameAr : settings.salonName}</p>
                 <p className="text-[10px] uppercase tracking-[0.2em] text-pearl-400">{t('Digital Appointment Pass')}</p>
               </div>
             </div>
@@ -612,7 +612,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
               </div>
               <div>
                 <p className="micro-label">{t('Status')}</p>
-                <p className="mt-1 text-pearl-100">Confirmed</p>
+                <p className="mt-1 text-pearl-100">{t('Confirmed')}</p>
               </div>
             </div>
           </div>
