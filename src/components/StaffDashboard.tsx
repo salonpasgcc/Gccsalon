@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Clock3, RefreshCw, UserRound } from 'lucide-react';
 import { useStore } from '../store';
 import { BookingStatus, formatTime, serviceById, todayISO } from '../data';
-import { supabase } from '../lib/supabase';
 
 const statuses: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
 
@@ -47,7 +46,6 @@ export function StaffDashboard({ salonId, staffName }: { salonId: string; staffN
             <h1 className="mt-2 font-display text-3xl text-pearl-50">My Appointments</h1>
             <p className="mt-2 flex items-center gap-2 text-sm text-pearl-300"><UserRound size={14}/>{staffName}</p>
           </div>
-          <button onClick={() => void supabase?.auth.signOut()} className="btn-ghost px-4 py-2 text-xs">Sign out</button>
         </div>
 
         <section className="glass mb-6 flex flex-wrap items-end gap-4 rounded-2xl p-4 sm:p-5">
