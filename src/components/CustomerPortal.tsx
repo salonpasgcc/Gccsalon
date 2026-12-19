@@ -85,7 +85,7 @@ export function CustomerPortal() {
                 onClick={() => openWithPending()}
                 className="btn-gold flex items-center gap-2 px-8 py-4 text-sm"
               >
-                <CalendarPlus size={16} /> Book Appointment
+                <CalendarPlus size={16} /> {t('Book Appointment')}
               </button>
               <button
                 onClick={() => setMyBookingsOpen(true)}
@@ -97,9 +97,9 @@ export function CustomerPortal() {
           </div>
           <div className="mt-14 grid max-w-2xl grid-cols-3 gap-4 animate-fade-up" style={{ animationDelay: '120ms' }}>
             {[
-              { icon: <Star size={16} />, stat: `${rating} / 5`, label: 'Client Rating' },
-              { icon: <Users size={16} />, stat: String(specialists.length), label: 'Specialists' },
-              { icon: <Sparkles size={16} />, stat: '60 sec', label: 'Instant Booking' },
+              { icon: <Star size={16} />, stat: `${rating} / 5`, label: t('Client Rating') },
+              { icon: <Users size={16} />, stat: String(specialists.length), label: t('Specialists') },
+              { icon: <Sparkles size={16} />, stat: '60 sec', label: t('Instant Booking') },
             ].map((s) => (
               <div key={s.label} className="glass rounded-2xl p-4 sm:p-5">
                 <div className="text-gold-300">{s.icon}</div>
@@ -142,8 +142,8 @@ export function CustomerPortal() {
               className="glass group flex flex-col rounded-2xl p-6 transition-all duration-300 hover:border-gold-400/40 hover:shadow-glow-gold"
             >
               <span className="micro-label text-gold-300">{t(svc.category)}</span>
-              <h3 className="mt-3 text-lg font-medium text-pearl-50">{svc.name}</h3>
-              <p className="mt-2 flex-1 text-sm leading-relaxed text-pearl-300">{svc.description}</p>
+              <h3 className="mt-3 text-lg font-medium text-pearl-50">{t(svc.name)}</h3>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-pearl-300">{t(svc.description)}</p>
               <div className="mt-5 flex items-center justify-between">
                 <div className="flex items-center gap-3 text-xs text-pearl-300">
                   <span className="flex items-center gap-1">
@@ -157,14 +157,14 @@ export function CustomerPortal() {
                   onClick={() => quickAdd(svc)}
                   className="btn-ghost flex items-center gap-1 px-3 py-1.5 text-xs"
                 >
-                  <Plus size={13} /> Add
+                  <Plus size={13} /> {t('Add')}
                 </button>
               </div>
             </article>
           ))}
           {visible.length === 0 && (
             <p className="col-span-full py-12 text-center text-sm text-pearl-400">
-              No services in this category yet.
+              {t('No services in this category yet.')}
             </p>
           )}
         </div>
@@ -205,7 +205,7 @@ export function CustomerPortal() {
                     <Star size={13} fill="currentColor" /> {sp.rating.toFixed(1)}
                   </span>
                 </div>
-                <p className="text-xs text-pearl-300">{sp.role}</p>
+                <p className="text-xs text-pearl-300">{t(sp.role)}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {sp.specialties.map((s) => (
                     <span key={s} className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] text-pearl-300">
@@ -217,7 +217,7 @@ export function CustomerPortal() {
                   onClick={() => openBooking(sp.id)}
                   className="btn-gold mt-5 w-full py-2.5 text-sm"
                 >
-                  Book with {sp.name.split(' ')[0]}
+                  {t('Book with')} {sp.name.split(' ')[0]}
                 </button>
               </div>
             </article>
@@ -243,7 +243,7 @@ export function CustomerPortal() {
                   rel="noreferrer"
                   className="flex items-center gap-1.5 text-emerald-300 transition-colors hover:text-emerald-200"
                 >
-                  <MessageCircle size={13} /> Chat on WhatsApp
+                  <MessageCircle size={13} /> {t('Chat on WhatsApp')}
                 </a>
               )}
               <a href={`mailto:${settings.email}`} className="flex items-center gap-1.5 transition-colors hover:text-gold-300">
@@ -261,7 +261,7 @@ export function CustomerPortal() {
               )}
             </div>
           </div>
-          <p>© {new Date().getFullYear()} {settings.salonName}. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} {settings.salonName}. {t('All rights reserved.')}</p>
         </div>
       </footer>
 
