@@ -1,5 +1,5 @@
 import { BadgeCheck, Sparkles } from 'lucide-react';
-import { Booking, BookingStatus, PaymentStatus, formatPrice, bookingTotal } from '../data';
+import { BookingStatus, PaymentStatus } from '../data';
 
 const STATUS_STYLE: Record<BookingStatus, string> = {
   Confirmed: 'text-sky-300 border-sky-400/30 bg-sky-400/10',
