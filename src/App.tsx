@@ -56,7 +56,7 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
               )}
             </span>
             <span className="block text-[9px] uppercase tracking-[0.3em] text-pearl-400">
-              Salon &amp; Spa
+              {t('Salon & Spa')}
             </span>
           </span>
         </button>
