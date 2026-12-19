@@ -16,6 +16,8 @@ import { getConfiguredSalonSlug, resolveSalonTenant } from '../lib/tenant';
 
 type Props = {
   open: boolean;
+  signedIn: boolean;
+  customerEmail: string;
   onClose: () => void;
   preselectedSpecialistId?: string;
   preselectedServiceIds?: string[];
@@ -42,7 +44,7 @@ function salonWallTimeToIso(date: string, time: string, timeZone: string): strin
   return new Date(target - (represented - target)).toISOString();
 }
 
-export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselectedServiceIds, slotTimes }: Props) {
+export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselectedSpecialistId, preselectedServiceIds, slotTimes }: Props) {
   const { services, specialists, addBooking, isSlotTaken, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings, logoSrc } = useBrand();
@@ -77,12 +79,14 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
 
   useEffect(() => {
     if (!open) return;
+    if (!signedIn) { onClose(); return; }
+    if (customerEmail) setEmail(customerEmail);
     if (preselectedSpecialistId) setSpecialistId(preselectedSpecialistId);
     if (preselectedServiceIds?.length) {
       setSelectedIds((prev) => Array.from(new Set([...prev, ...preselectedServiceIds])));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, signedIn, customerEmail]);
 
   useEffect(() => {
     if (!open || step !== 2 || selectedIds.length === 0) return;
@@ -175,6 +179,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
 
   const confirm = async () => {
     if (submitting || !time) return;
+    if (!signedIn) { toast(t('Please sign in or create an account before booking.'), 'error'); onClose(); return; }
     setSubmitting(true);
     try {
       const salonSlug = getConfiguredSalonSlug();
@@ -184,7 +189,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
         salonSlug, staffId: specialistId ?? slotStaffId, fallbackStaffIds: eligible.map((person) => person.id), serviceIds: selectedIds,
         startsAt: salonWallTimeToIso(date, time, tenant.timezone),
         customerName: name.trim(), customerPhone: phone.trim(),
-        customerEmail: email.trim() || undefined, notes: notes.trim() || undefined,
+        customerEmail: customerEmail || email.trim() || undefined, notes: notes.trim() || undefined,
       });
       const specialist = specialistId ? specialists.find((s) => s.id === specialistId) : undefined;
       const assigned = specialist ? (isArabic && specialist.nameAr ? specialist.nameAr : specialist.name) : t('Any Available Specialist');
