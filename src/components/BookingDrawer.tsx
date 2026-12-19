@@ -144,6 +144,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
         id: bookingId, serviceIds: selectedIds, specialistId: specialistId ?? 'any', date, time,
         customerName: name.trim(), customerPhone: phone.trim(), customerEmail: email.trim(),
         notes: notes.trim() || undefined, paymentMethod: 'At Salon', payment: 'Unpaid', source: 'Online',
+        subtotal, taxAmount, total,
       });
       setConfirmed({ id: bookingId, specialist: assigned });
       setStep(4);
