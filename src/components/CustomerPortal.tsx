@@ -78,7 +78,7 @@ export function CustomerPortal() {
               {settings.salonName}
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-pearl-300 sm:text-lg">
-              {isArabic ? t(settings.tagline) : settings.tagline}
+              {isArabic && settings.taglineAr ? settings.taglineAr : settings.tagline}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <button
