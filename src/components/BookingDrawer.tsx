@@ -127,21 +127,21 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
       customerEmail: email.trim(),
       notes: notes.trim() || undefined,
       paymentMethod: pay,
-      payment: pay === 'Online' ? 'Paid' : 'Unpaid',
+      payment: 'Unpaid',
       source: 'Online',
     });
     setConfirmed({ id: booking.id, specialist: assigned });
     setStep(4);
-    toast('Booking confirmed!');
+    toast(t('Booking confirmed!'));
   };
 
   const payChoices: { key: PayOption; title: string; desc: string; icon: React.ReactNode; enabled: boolean }[] = [
     {
       key: 'Online',
-      title: settings.payCard ? 'Pay Now (Online)' : 'Card / Apple Pay (unavailable)',
+      title: 'Card / Apple Pay (not configured)',
       desc: 'Secure instant payment. Reserved instantly.',
       icon: <CreditCard size={16} />,
-      enabled: settings.payCard,
+      enabled: false,
     },
     {
       key: 'At Salon',
@@ -203,7 +203,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
             <div className="flex gap-3">
               {step > 0 && (
                 <button onClick={goBack} className="btn-ghost flex items-center gap-2 px-5 py-3 text-sm">
-                  <ArrowLeft size={15} /> Back
+                  <ArrowLeft size={15} /> {t('Back')}
                 </button>
               )}
               <button
@@ -211,7 +211,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 disabled={!canNext}
                 className="btn-gold flex items-center gap-2 px-6 py-3 text-sm"
               >
-                {step === 3 ? 'Confirm Booking' : 'Continue'}{' '}
+                {step === 3 ? t('Confirm Booking') : t('Continue')}{' '}
                 {step === 3 ? <Check size={15} /> : <ArrowRight size={15} />}
               </button>
             </div>
@@ -337,7 +337,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
         <div className="space-y-8">
           <div>
             <p className="micro-label mb-3 flex items-center gap-2">
-              <Calendar size={12} /> Choose a date
+              <Calendar size={12} /> {t('Choose a date')}
             </p>
             <div className="flex gap-2 overflow-x-auto pb-2">
               {dates.map((d) => {
@@ -363,7 +363,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
           </div>
           <div>
             <p className="micro-label mb-3 flex items-center gap-2">
-              <Clock size={12} /> Choose a time
+              <Clock size={12} /> {t('Choose a time')}
             </p>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {slots.map((t) => {
@@ -400,7 +400,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
       {step === 3 && (
         <div className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Full name" icon={<User size={14} />}>
+            <Field label={t("Full name")} icon={<User size={14} />}>
               <input
                 className="field"
                 placeholder="Jane Appleseed"
@@ -408,7 +408,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 onChange={(e) => setName(e.target.value)}
               />
             </Field>
-            <Field label="Phone" icon={<Phone size={14} />}>
+            <Field label={t("Phone")} icon={<Phone size={14} />}>
               <input
                 className="field"
                 placeholder="+1 555 000 0000"
@@ -417,7 +417,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
               />
             </Field>
           </div>
-          <Field label="Email" icon={<Mail size={14} />}>
+          <Field label={t("Email")} icon={<Mail size={14} />}>
             <input
               className="field"
               type="email"
@@ -426,7 +426,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
               onChange={(e) => setEmail(e.target.value)}
             />
           </Field>
-          <Field label="Notes (optional)" icon={<NotebookPen size={14} />}>
+          <Field label={t("Notes (optional)")} icon={<NotebookPen size={14} />}>
             <textarea
               className="field min-h-[84px] resize-none"
               placeholder="Allergies, style references, accessibility needs…"
@@ -472,8 +472,8 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
             <PartyPopper size={32} className="text-gold-300" />
           </div>
           <div>
-            <h3 className="font-display text-3xl text-pearl-50">You're booked, {name.split(' ')[0]}.</h3>
-            <p className="mt-1 text-sm text-pearl-300">A confirmation was sent to {email}.</p>
+            <h3 className="font-display text-3xl text-pearl-50">{t('You\'re booked')}, {name.split(' ')[0]}.</h3>
+            <p className="mt-1 text-sm text-pearl-300">{t('Your booking is confirmed.')} {email}</p>
           </div>
           <div className="mx-auto max-w-sm rounded-2xl border border-gold-400/30 bg-gradient-to-br from-gold-400/10 to-transparent p-6 text-left">
             <div className="flex items-center gap-3">
@@ -534,7 +534,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 <p className="micro-label">{t('Payment')}</p>
                 <p className="mt-1 flex items-center gap-1 text-pearl-100">
                   <CheckCircle2 size={12} className="text-emerald-300" />
-                  {pay === 'Online' ? 'Paid Online' : 'Due at Salon'}
+                  {pay === 'Online' ? t('Payment pending') : t('Due at Salon')}
                 </p>
               </div>
               <div>
