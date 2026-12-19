@@ -259,16 +259,16 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 </div>
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="font-medium text-pearl-50">{svc.name}</h4>
+                    <h4 className="font-medium text-pearl-50">{t(svc.name)}</h4>
                     <span className="text-sm font-semibold text-gold-300">{formatPrice(svc.price, cur)}</span>
                   </div>
-                  <p className="mt-0.5 text-xs text-pearl-300">{svc.description}</p>
+                  <p className="mt-0.5 text-xs text-pearl-300">{t(svc.description)}</p>
                   <div className="mt-2 flex items-center gap-3 text-[11px] text-pearl-400">
                     <span className="flex items-center gap-1">
                       <Clock size={11} /> {svc.durationMin} {t('min')}
                     </span>
                     <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5">
-                      {svc.category}
+                      {t(svc.category)}
                     </span>
                   </div>
                 </div>
@@ -315,7 +315,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                   <div className="flex-1">
                     <h4 className="font-medium text-pearl-50">{sp.name}</h4>
                     <p className="text-xs text-pearl-300">
-                      {sp.role} · ★ {sp.rating.toFixed(1)}
+                      {t(sp.role)} · ★ {sp.rating.toFixed(1)}
                     </p>
                   </div>
                   <span
@@ -497,7 +497,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 const svc = serviceById(id, services);
                 return svc ? (
                   <div key={id} className="flex justify-between text-pearl-100">
-                    <span>{svc.name}</span>
+                    <span>{t(svc.name)}</span>
                     <span className="text-pearl-300">{svc.durationMin} min</span>
                   </div>
                 ) : null;
