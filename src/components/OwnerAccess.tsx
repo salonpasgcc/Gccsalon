@@ -11,9 +11,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [authorized, setAuthorized] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
     const client = supabase;
@@ -21,7 +19,6 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     let alive = true;
     const check = async (id: string | null) => {
       if (!alive) return;
-      setUserId(id);
       if (!id) { setAuthorized(false); setChecking(false); return; }
       const { data, error: membershipError } = await client
         .from('salon_members').select('role,is_active')
@@ -78,7 +75,6 @@ export function OwnerAccess({ salonId, salonName }: Props) {
           <label className="block"><span className="micro-label mb-2 block">Email</span><input className="field" type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
           <label className="block"><span className="micro-label mb-2 block">Password</span><input className="field" type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label>
           {error && <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
-          {notice && <p role="status" className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-xs text-emerald-200">{notice}</p>}
           <button disabled={busy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><LogIn size={15}/> {busy?'Please wait…':'Sign in'}</button>
         </form>
         <p className="mt-5 text-[11px] leading-relaxed text-pearl-500">Access is provisioned by the salon administrator and checked against this salon’s Supabase membership. Public owner registration is disabled.</p>
