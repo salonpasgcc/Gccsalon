@@ -178,6 +178,55 @@ export async function listManagedBookings(salonId: string): Promise<Booking[]> {
   });
 }
 
+export type StaffBooking = {
+  id: string;
+  serviceIds: string[];
+  date: string;
+  time: string;
+  customerName: string;
+  customerPhone: string;
+  status: BookingStatus;
+};
+
+/** Minimal appointment data for staff; never fetch customer email, notes, or payment details. */
+export async function listStaffBookings(salonId: string): Promise<StaffBooking[]> {
+  const db = client();
+  const [salonResult, bookingsResult] = await Promise.all([
+    db.from('salons').select('timezone').eq('id', salonId).single(),
+    db.from('bookings')
+      .select('id,staff_id,starts_at,status,customer_name,customer_phone')
+      .eq('salon_id', salonId).order('starts_at', { ascending: true }),
+  ]);
+  if (salonResult.error) throw new Error(salonResult.error.message);
+  if (bookingsResult.error) throw new Error(bookingsResult.error.message);
+  const rows = bookingsResult.data ?? [];
+  if (rows.length === 0) return [];
+  const ids = rows.map((row) => row.id);
+  const linesResult = await db.from('booking_services').select('booking_id,service_id').in('booking_id', ids);
+  if (linesResult.error) throw new Error(linesResult.error.message);
+  const lines = linesResult.data ?? [];
+  const timezone = salonResult.data.timezone as string;
+  return rows.map((row) => {
+    const when = dateTimeInZone(row.starts_at, timezone);
+    return {
+      id: row.id,
+      serviceIds: lines.filter((line) => line.booking_id === row.id).map((line) => line.service_id),
+      date: when.date,
+      time: when.time,
+      customerName: row.customer_name,
+      customerPhone: row.customer_phone ?? '',
+      status: bookingStatusFromDb(row.status),
+    };
+  });
+}
+
+export async function listStaffServiceNames(salonId: string): Promise<Array<{ id: string; name: string }>> {
+  const { data, error } = await client().from('services')
+    .select('id,name').eq('salon_id', salonId).eq('is_active', true).order('sort_order', { ascending: true });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
 export async function updateManagedBookingStatus(salonId: string, id: string, status: BookingStatus): Promise<void> {
   const dbStatus = status === 'In Service' ? 'in_service'
     : status === 'No-Show' ? 'no_show' : status.toLowerCase();
