@@ -96,3 +96,54 @@
 html[lang='ar'] body { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; }
 html[dir='rtl'] { direction: rtl; }
 html[dir='rtl'] .micro-label { letter-spacing: 0; }
+
+
+/* Global light theme. Brand accent remains salon-configurable; appearance is only dark or light. */
+html[data-theme='light'] body {
+  background: #f6f4ef;
+  color: #242321;
+}
+html[data-theme='light'] .bg-obsidian,
+html[data-theme='light'] .bg-obsidian-900,
+html[data-theme='light'] .bg-obsidian-800 { background-color: #f6f4ef !important; }
+html[data-theme='light'] .text-pearl-50,
+html[data-theme='light'] .text-pearl-100 { color: #242321 !important; }
+html[data-theme='light'] .text-pearl-200,
+html[data-theme='light'] .text-pearl-300 { color: #514f4a !important; }
+html[data-theme='light'] .text-pearl-400 { color: #77736b !important; }
+html[data-theme='light'] .border-white\/10,
+html[data-theme='light'] .border-white\/15 { border-color: rgba(35, 33, 28, .13) !important; }
+html[data-theme='light'] .bg-white\/5 { background-color: rgba(35, 33, 28, .045) !important; }
+html[data-theme='light'] .bg-white\/10 { background-color: rgba(35, 33, 28, .075) !important; }
+html[data-theme='light'] .glass {
+  background: rgba(255,255,255,.78);
+  border-color: rgba(35,33,28,.12);
+}
+html[data-theme='light'] .glass-strong {
+  background: rgba(255,255,255,.96);
+  border-color: rgba(35,33,28,.12);
+}
+html[data-theme='light'] .field {
+  background: #fff;
+  color: #242321;
+  border-color: rgba(35,33,28,.16);
+}
+html[data-theme='light'] .field::placeholder { color: #8b877f; }
+html[data-theme='light'] header {
+  background: rgba(255,255,255,.88);
+  border-color: rgba(35,33,28,.12);
+}
+html[data-theme='light'] .ambient-glow {
+  background:
+    radial-gradient(ellipse 55% 40% at 15% 0%, rgba(var(--accent-rgb, 212, 175, 55), .12), transparent 65%),
+    radial-gradient(ellipse 45% 35% at 90% 10%, rgba(var(--accent-rgb, 212, 175, 55), .07), transparent 60%);
+}
+html[data-theme='light'] .btn-ghost {
+  color: #34322d;
+  border-color: rgba(35,33,28,.2);
+}
+html[data-theme='light'] .btn-gold { color: #171510; }
+html[data-theme='light'] .bg-black\/75 { background-color: rgba(20,19,17,.55) !important; }
+html[data-theme='light'] ::-webkit-scrollbar-track { background: #f0eee8; }
+html[data-theme='light'] ::-webkit-scrollbar-thumb { background: #c8c4ba; border-color: #f0eee8; }
+html[data-theme='light'] ::selection { background: rgba(var(--accent-rgb, 212,175,55),.25); color: #242321; }
