@@ -38,8 +38,8 @@ begin
            generated.local_start at time zone v_salon.timezone as slot_start,
            (generated.local_start + make_interval(mins => v_duration)) at time zone v_salon.timezone as slot_end
     from generate_series(
-      p_date::timestamp + v_salon.opening_time,
-      p_date::timestamp + v_salon.closing_time - make_interval(mins => v_duration),
+      p_date + v_salon.opening_time,
+      p_date + v_salon.closing_time - make_interval(mins => v_duration),
       interval '30 minutes'
     ) as generated(local_start)
   )
