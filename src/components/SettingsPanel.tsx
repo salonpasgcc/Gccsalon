@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { saveSalonSettings } from '../lib/admin-data';
 import {
   Image as ImageIcon, Link2, RotateCcw, Save, Trash2, Upload,
 } from 'lucide-react';
@@ -23,11 +24,26 @@ function Lbl({ children }: { children: React.ReactNode }) {
   return <span className="micro-label mb-2 block">{children}</span>;
 }
 
-export function SettingsPanel() {
+export function SettingsPanel({ salonId }: { salonId: string }) {
   const { settings, update, reset, logoSrc, logoPx, accent } = useBrand();
   const { toast } = useStore().toastApi;
   const fileRef = useRef<HTMLInputElement>(null);
   const [logoErr, setLogoErr] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const savedLogoUrl = await saveSalonSettings(salonId, settings);
+      update({ logoUrl: savedLogoUrl ?? '', logoDataUrl: '' });
+      toast('Settings saved to salon database');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Unable to save salon settings.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const onFile = (f: File | undefined) => {
     setLogoErr('');
@@ -318,10 +334,11 @@ export function SettingsPanel() {
       {/* ACTIONS */}
       <div className="flex flex-wrap gap-3">
         <button
-          onClick={() => toast('Settings saved')}
+          onClick={() => void save()}
+          disabled={saving}
           className="btn-gold flex items-center gap-2 px-6 py-3 text-sm"
         >
-          <Save size={15} /> Save Settings
+          <Save size={15} /> {saving ? 'Saving…' : 'Save Settings'}
         </button>
         <button
           onClick={() => {
