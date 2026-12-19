@@ -29,7 +29,7 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
           <button
             onClick={onClose}
             className="rounded-full border border-white/10 p-2 text-pearl-300 transition-all hover:border-gold-400/60 hover:text-gold-300"
-            aria-label="Close"
+            aria-label={t("Close")}
           >
             <X size={16} />
           </button>
@@ -46,7 +46,7 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
                   <div>
                     <p className="text-sm font-medium text-pearl-50">
                       {b.serviceIds
-                        .map((id) => serviceById(id, services)?.name)
+                        .map((id) => serviceById(id, services)?.name ? t(serviceById(id, services)!.name) : undefined)
                         .filter(Boolean)
                         .join(' + ')}
                     </p>
@@ -58,7 +58,7 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
                         <Clock size={12} /> {formatTime(b.time)}
                       </span>
                       <span className="flex items-center gap-1">
-                        <User size={12} /> {sp ? sp.name : 'Any Specialist'}
+                        <User size={12} /> {sp ? sp.name : t('Any Specialist')}
                       </span>
                     </p>
                   </div>
