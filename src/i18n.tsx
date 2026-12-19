@@ -61,6 +61,12 @@ const ar: Record<string, string> = {
   'Master Colorist': 'خبيرة تلوين متقدمة', 'Senior Hair Stylist': 'مصفف شعر أول',
   'Spa Therapist': 'أخصائية علاج سبا', 'Nail Artist': 'خبيرة فن الأظافر',
   'Aesthetician': 'أخصائية عناية بالبشرة',
+  'added to your booking': 'أُضيفت إلى حجزك',
+  'Balayage': 'بالياج', 'Color Correction': 'تصحيح اللون', 'Editorial': 'تصفيف تحريري',
+  'Precision Cuts': 'قصّات دقيقة', 'Silk Press': 'تنعيم حريري', 'Men’s Grooming': 'عناية الرجال',
+  'Deep Tissue': 'الأنسجة العميقة', 'Hot Stone': 'الأحجار الساخنة', 'Aromatherapy': 'العلاج بالروائح',
+  'Gel Couture': 'جل فاخر', 'Nail Art': 'فن الأظافر', 'Spa Pedicure': 'باديكير سبا',
+  'Gold Facials': 'عناية الذهب للوجه', 'Resurfacing': 'تجديد البشرة', 'Bridal Glow': 'إشراقة العروس',
   'Open Tue–Sun,': 'مفتوح من الثلاثاء إلى الأحد،',
   'Where beauty is sculpted, not rushed.': 'حيث يُصاغ الجمال بعناية ودون استعجال.',
 };
