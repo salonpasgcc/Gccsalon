@@ -38,9 +38,10 @@ Free plans are suitable for development and evaluation only where provider terms
 - [x] Customer booking creation sent through the server-side booking RPC; server validates service, staff, hours, time off, price, VAT and overlaps.
 - [x] Owner booking list loaded from membership-protected database records; status and manual payment updates persist through RLS.
 - [x] Arabic storefront content and RTL language foundation.
-- [ ] Apply and verify migrations 202612190007_demo_salon_arabic_content.sql and 202612190008_any_specialist_booking.sql in the development Supabase project.
-- [ ] Replace the local-only availability display with live slot availability queries.
-- [ ] Persist all owner branding/settings and full staff schedule/assignment management to Supabase.
+- [ ] Apply and verify migrations 202612190007_demo_salon_arabic_content.sql, 202612190008_any_specialist_booking.sql and 202612190009_public_availability.sql in the development Supabase project.
+- [x] Replace the local-only availability display with live database slot availability queries; final booking RPC revalidates availability.
+- [x] Persist owner salon branding, logo uploads, business hours, contact details, currency, VAT and payment preferences to Supabase.
+- [ ] Complete full staff schedule and service-assignment management.
 - [ ] Complete customer booking lookup/secure appointment-pass retrieval across devices.
 - [ ] Payment gateway, email/WhatsApp notifications and refund integrations.
 - [ ] End-to-end testing of RLS, booking concurrency, Arabic RTL, responsive layouts and recovery/backup.
