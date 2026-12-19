@@ -70,12 +70,15 @@
 }
 
 .btn-gold {
-  background: var(--accent, #d4af37);
-  color: #0a0a0b;
+  background: linear-gradient(135deg, #ead28a 0%, #d4af37 52%, #b98b24 100%);
+  color: #171510;
+  border: 1px solid rgba(234, 210, 138, 0.45);
+  box-shadow: 0 5px 18px rgba(212, 175, 55, 0.16);
 }
 .btn-gold:hover {
-  filter: brightness(1.12);
-  box-shadow: 0 0 24px rgba(var(--accent-rgb, 212, 175, 55), 0.28), 0 0 60px rgba(var(--accent-rgb, 212, 175, 55), 0.1);
+  background: linear-gradient(135deg, #f2dfa5 0%, #e2bf55 52%, #c99c32 100%);
+  color: #171510;
+  box-shadow: 0 0 24px rgba(212, 175, 55, 0.3), 0 0 52px rgba(212, 175, 55, 0.12);
 }
 
 .shadow-glow-gold {
