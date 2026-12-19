@@ -92,7 +92,7 @@ export function ActivityHistory({ salonId }: { salonId: string }) {
                       <span className="text-xs text-pearl-300">{t(log.entity_table)}</span>
                     </div>
                     <p className="mt-2 truncate text-sm font-medium text-pearl-100">{log.record_label || log.record_id}</p>
-                    <p className="mt-1 text-xs text-pearl-400">{log.actor_name} · {t(log.actor_role)}</p>
+                    <p className="mt-1 text-xs text-pearl-400">{log.actor_name} · {t(log.actor_role === 'staff' ? 'Staff member' : log.actor_role)}</p>
                   </div>
                   <time className="shrink-0 text-[11px] text-pearl-500" dateTime={log.created_at}>
                     {new Intl.DateTimeFormat(dateLocale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(log.created_at))}
