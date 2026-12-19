@@ -172,12 +172,20 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
       <Section title="Salon Identity">
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
-            <Lbl>Salon name</Lbl>
+            <Lbl>Salon name (English)</Lbl>
             <input {...input('salonName')} />
           </label>
           <label>
-            <Lbl>Tagline / subtitle</Lbl>
+            <Lbl>Salon name (Arabic)</Lbl>
+            <input className="field" dir="rtl" value={settings.salonNameAr ?? ''} onChange={(e) => update({ salonNameAr: e.target.value })} />
+          </label>
+          <label>
+            <Lbl>Tagline / subtitle (English)</Lbl>
             <input {...input('tagline')} />
+          </label>
+          <label>
+            <Lbl>Tagline / subtitle (Arabic)</Lbl>
+            <input className="field" dir="rtl" value={settings.taglineAr ?? ''} onChange={(e) => update({ taglineAr: e.target.value })} />
           </label>
         </div>
         <div className="mt-4">
