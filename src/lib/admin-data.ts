@@ -82,11 +82,16 @@ export async function setManagedServiceActive(salonId: string, id: string, isAct
 export async function listManagedStaff(salonId: string): Promise<ManagedStaff[]> {
   const { data, error } = await client()
     .from('staff')
-    .select('id,salon_id,display_name,login_email,role_title,avatar_url,rating,is_active')
+    .select('id,salon_id,display_name,role_title,avatar_url,rating,is_active')
     .eq('salon_id', salonId)
     .order('display_name', { ascending: true });
   if (error) throw new Error(error.message);
-  return (data ?? []) as ManagedStaff[];
+  const staff = (data ?? []) as Omit<ManagedStaff, 'login_email'>[];
+  if (!staff.length) return [];
+  const links = await client().from('staff_account_links').select('staff_id,email').eq('salon_id', salonId);
+  if (links.error) throw new Error(links.error.message);
+  const emailByStaff = new Map((links.data ?? []).map((link) => [link.staff_id, link.email]));
+  return staff.map((person) => ({ ...person, login_email: emailByStaff.get(person.id) ?? null }));
 }
 
 export async function saveManagedStaff(
@@ -107,7 +112,14 @@ export async function saveManagedStaff(
     : client().from('staff').insert(payload);
   const { data, error } = await query.select('*').single();
   if (error) throw new Error(error.message);
-  return data as ManagedStaff;
+  const saved = data as Omit<ManagedStaff, 'login_email'>;
+  const loginEmail = staff.login_email?.trim().toLowerCase() || null;
+  const linkQuery = loginEmail
+    ? client().from('staff_account_links').upsert({ staff_id: saved.id, salon_id: salonId, email: loginEmail }, { onConflict: 'staff_id' })
+    : client().from('staff_account_links').delete().eq('staff_id', saved.id).eq('salon_id', salonId);
+  const { error: linkError } = await linkQuery;
+  if (linkError) throw new Error(linkError.message);
+  return { ...saved, login_email: loginEmail };
 }
 
 export async function setManagedStaffActive(salonId: string, id: string, isActive: boolean): Promise<void> {
