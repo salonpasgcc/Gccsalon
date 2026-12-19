@@ -1,13 +1,16 @@
-import { ReactNode, createContext, useContext } from 'react';
+import { ReactNode, createContext, useContext, useEffect } from 'react';
 import { useLocalStorage, useToasts, ToastApi } from './hooks';
 import {
   Booking, BookingStatus, PaymentStatus, Service, Specialist,
   SEED_BOOKINGS, SERVICES, SPECIALISTS,
 } from './data';
+import { resolveSalonTenant } from './lib/tenant';
+import { fetchPublicSalonData } from './lib/salon-data';
 
 export type NewBookingInput = Omit<Booking, 'id' | 'createdAt' | 'status' | 'payment'> & {
   status?: BookingStatus;
   payment?: PaymentStatus;
+  id?: string;
 };
 
 type Store = {
@@ -35,10 +38,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [bookings, setBookings] = useLocalStorage<Booking[]>('lumiere.bookings.v1', () => SEED_BOOKINGS);
   const toastApi = useToasts();
 
+  // Configured deployments hydrate the storefront catalogue from their own Supabase project.
+  useEffect(() => {
+    let active = true;
+    void resolveSalonTenant()
+      .then(async (tenant) => {
+        if (!tenant || !active) return;
+        const live = await fetchPublicSalonData(tenant.id);
+        if (!active) return;
+        setServices(live.services);
+        setSpecialists(live.staff);
+      })
+      .catch(() => { /* Keep the demo fallback visible during temporary database outages. */ });
+    return () => { active = false; };
+  }, [setServices, setSpecialists]);
+
   const addBooking: Store['addBooking'] = (input) => {
     const booking: Booking = {
       ...input,
-      id: `bk-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      id: input.id ?? `bk-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
       createdAt: Date.now(),
       status: input.status ?? 'Confirmed',
       payment: input.payment ?? 'Unpaid',
