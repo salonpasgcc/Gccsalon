@@ -1,10 +1,11 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { LockKeyhole, LogIn, LogOut } from 'lucide-react';
+import { LockKeyhole, LogIn, LogOut, UserPlus } from 'lucide-react';
 import { OwnerDashboard } from './OwnerDashboard';
 import { StaffDashboard } from './StaffDashboard';
 import { supabase } from '../lib/supabase';
 
 type SalonRole = 'owner' | 'manager' | 'staff';
+type AccessMode = 'signin' | 'signup';
 type Props = { salonId: string; salonName: string };
 
 async function resolveSalonRole(salonId: string, userId: string): Promise<SalonRole> {
@@ -35,6 +36,7 @@ async function resolveSalonRole(salonId: string, userId: string): Promise<SalonR
 export function OwnerAccess({ salonId, salonName }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [mode, setMode] = useState<AccessMode>('signin');
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -72,6 +74,18 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     setBusy(true);
     setError('');
     try {
+      if (mode === 'signup') {
+        const { error: signUpError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: window.location.origin },
+        });
+        if (signUpError) throw signUpError;
+        setPassword('');
+        setMode('signin');
+        setError('Staff login created. Check the assigned email and verify it, then sign in here. Access is activated only if the salon owner assigned this exact email to an active staff profile.');
+        return;
+      }
       const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (signInError) throw signInError;
       const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -96,14 +110,17 @@ export function OwnerAccess({ salonId, salonName }: Props) {
         <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/30 bg-gold-400/10 text-gold-300"><LockKeyhole size={21}/></div>
         <p className="micro-label text-gold-300">Restricted team area</p>
         <h1 className="mt-2 font-display text-3xl text-pearl-50">Team access</h1>
-        <p className="mt-2 text-sm text-pearl-300">{salonName} · Sign in with your assigned account.</p>
+        <p className="mt-2 text-sm text-pearl-300">{salonName} · {mode === 'signup' ? 'Create a staff login using the email assigned by the owner.' : 'Sign in with your assigned account.'}</p>
         <form onSubmit={submit} className="mt-5 space-y-4">
           <label className="block"><span className="micro-label mb-2 block">Email</span><input className="field" type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
-          <label className="block"><span className="micro-label mb-2 block">Password</span><input className="field" type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label>
-          {error && <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
-          <button disabled={busy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><LogIn size={15}/> {busy?'Please wait…':'Sign in'}</button>
+          <label className="block"><span className="micro-label mb-2 block">Password</span><input className="field" type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required/></label>
+          {error && <p role="status" className="rounded-xl border border-gold-400/30 bg-gold-400/10 p-3 text-xs text-pearl-200">{error}</p>}
+          <button disabled={busy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50">{mode === 'signup' ? <UserPlus size={15}/> : <LogIn size={15}/>} {busy?'Please wait…':mode === 'signup'?'Create staff login':'Sign in'}</button>
         </form>
-        <p className="mt-5 text-[11px] leading-relaxed text-pearl-500">Owner and manager access is provisioned by the salon administrator. Staff access is activated only when a verified account matches the email assigned to an active staff profile. Public owner registration is disabled.</p>
+        <button type="button" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setPassword(''); setError(''); }} className="mt-4 w-full text-center text-xs text-gold-300 hover:text-gold-200">
+          {mode === 'signin' ? 'Staff member? Create your login' : 'Already have a staff login? Sign in'}
+        </button>
+        <p className="mt-5 text-[11px] leading-relaxed text-pearl-500">Only an email assigned by the salon owner to an active staff profile can activate staff access after verification. This sign-up does not create owner or manager access.</p>
       </section>
     </main>
   );
