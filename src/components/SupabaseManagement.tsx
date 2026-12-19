@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import { Pencil, Plus, Power, Save, X } from 'lucide-react';
 import {
   listManagedServices, saveManagedService, setManagedServiceActive,
@@ -50,14 +51,16 @@ export function SupabaseStaffManager({ salonId, role }: { salonId: string; role:
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
+  const [notice,setNotice]=useState('');
   const reload=async()=>{setLoading(true);try{setItems(await listManagedStaff(salonId));setError('');}catch(e){setError(e instanceof Error?e.message:'Unable to load staff.');}finally{setLoading(false);}};
   useEffect(()=>{void reload();},[salonId]);
   const startNew=()=>setEditing({id:'',salon_id:salonId,display_name:'',login_email:'',role_title:'Specialist',avatar_url:null,rating:5,is_active:true});
   const submit=async(event:FormEvent)=>{event.preventDefault();if(!editing)return;setBusy(true);setError('');try{await saveManagedStaff(salonId,editing,role === 'owner');setEditing(null);await reload();}catch(e){setError(e instanceof Error?e.message:'Unable to save staff.');}finally{setBusy(false);}};
-  const toggle=async(s:ManagedStaff)=>{setBusy(true);setError('');try{await setManagedStaffActive(salonId,s.id,!s.is_active);await reload();}catch(e){setError(e instanceof Error?e.message:'Unable to update staff.');}finally{setBusy(false);}};
+  const toggle=async(s:ManagedStaff)=>{setBusy(true);setError('');setNotice('');try{await setManagedStaffActive(salonId,s.id,!s.is_active);await reload();}catch(e){setError(e instanceof Error?e.message:'Unable to update staff.');}finally{setBusy(false);}};
+  const sendReset=async(s:ManagedStaff)=>{if(!supabase||!s.login_email)return;setBusy(true);setError('');setNotice('');try{const {error}=await supabase.auth.resetPasswordForEmail(s.login_email,{redirectTo:window.location.origin});if(error)throw error;setNotice('Password reset email sent to '+s.login_email+'.');}catch(e){setError(e instanceof Error?e.message:'Unable to send password reset email.');}finally{setBusy(false);}};
   return <div className="space-y-4">
     <div className="flex items-center justify-between"><p className="text-sm text-pearl-300">{items.filter(s=>s.is_active).length} active of {items.length} staff · Set a login email to activate secure staff access.</p><button onClick={startNew} className="btn-gold flex items-center gap-2 px-4 py-2.5 text-sm"><Plus size={14}/> Add Staff</button></div>
-    {error&&<p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
+    {error&&<p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}{notice&&<p role="status" className="rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3 text-xs text-emerald-200">{notice}</p>}
     {editing&&<form onSubmit={submit} className="glass rounded-2xl p-5"><div className="grid gap-4 sm:grid-cols-2">
       <label><span className="micro-label mb-2 block">Full name</span><input required className="field" value={editing.display_name} onChange={e=>setEditing({...editing,display_name:e.target.value})}/></label>
       {role === 'owner' && <label><span className="micro-label mb-2 block">Staff login email</span><input className="field" type="email" value={editing.login_email??''} onChange={e=>setEditing({...editing,login_email:e.target.value})} placeholder="staff@example.com"/></label>}<label><span className="micro-label mb-2 block">Job title</span><input className="field" value={editing.role_title??''} onChange={e=>setEditing({...editing,role_title:e.target.value})}/></label>
