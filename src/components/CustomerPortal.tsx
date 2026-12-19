@@ -9,6 +9,7 @@ import {
 import { useBrand, timeToMinutes } from '../brand';
 import { BookingDrawer } from './BookingDrawer';
 import { MyBookings } from './MyBookings';
+import { useI18n } from '../i18n';
 
 type Filter = 'All' | Category;
 
@@ -16,6 +17,7 @@ export function CustomerPortal() {
   const { services, specialists, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings } = useBrand();
+  const { t, isArabic } = useI18n();
   const [filter, setFilter] = useState<Filter>('All');
   const [bookingOpen, setBookingOpen] = useState(false);
   const [preselect, setPreselect] = useState<string | undefined>(undefined);
@@ -58,7 +60,7 @@ export function CustomerPortal() {
   const waNumber = settings.whatsapp.replace(/\D/g, '');
 
   return (
-    <div className="ambient-glow">
+    <div className="ambient-glow" dir={isArabic ? 'rtl' : 'ltr'}>
       {/* HERO */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
@@ -76,7 +78,7 @@ export function CustomerPortal() {
               {settings.salonName}
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-pearl-300 sm:text-lg">
-              {settings.tagline}
+              {isArabic ? t(settings.tagline) : settings.tagline}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <button
@@ -113,8 +115,8 @@ export function CustomerPortal() {
       <section className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="micro-label text-gold-300">The Menu</p>
-            <h2 className="mt-2 font-display text-4xl text-pearl-50">Services</h2>
+            <p className="micro-label text-gold-300">{t('The Menu')}</p>
+            <h2 className="mt-2 font-display text-4xl text-pearl-50">{t('Services')}</h2>
           </div>
           <div className="flex flex-wrap gap-2">
             {(['All', ...CATEGORIES] as Filter[]).map((c) => (
@@ -139,13 +141,13 @@ export function CustomerPortal() {
               key={svc.id}
               className="glass group flex flex-col rounded-2xl p-6 transition-all duration-300 hover:border-gold-400/40 hover:shadow-glow-gold"
             >
-              <span className="micro-label text-gold-300">{svc.category}</span>
+              <span className="micro-label text-gold-300">{t(svc.category)}</span>
               <h3 className="mt-3 text-lg font-medium text-pearl-50">{svc.name}</h3>
               <p className="mt-2 flex-1 text-sm leading-relaxed text-pearl-300">{svc.description}</p>
               <div className="mt-5 flex items-center justify-between">
                 <div className="flex items-center gap-3 text-xs text-pearl-300">
                   <span className="flex items-center gap-1">
-                    <Clock size={12} /> {svc.durationMin} min
+                    <Clock size={12} /> {svc.durationMin} {t('min')}
                   </span>
                   <span className="flex items-center gap-1">
                     <DollarSign size={12} /> {formatPrice(svc.price, settings.currency)}
@@ -172,8 +174,8 @@ export function CustomerPortal() {
       <section className="mx-auto max-w-7xl px-6 pb-16 sm:pb-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="micro-label text-gold-300">The Artists</p>
-            <h2 className="mt-2 font-display text-4xl text-pearl-50">Meet Our Specialists</h2>
+            <p className="micro-label text-gold-300">{t('The Artists')}</p>
+            <h2 className="mt-2 font-display text-4xl text-pearl-50">{t('Meet Our Specialists')}</h2>
           </div>
         </div>
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -193,7 +195,7 @@ export function CustomerPortal() {
                   }`}
                 >
                   <span className={`h-1.5 w-1.5 rounded-full bg-current ${sp.onDuty ? 'animate-pulse-soft' : ''}`} />
-                  {sp.onDuty ? 'Available Today' : 'Off Duty'}
+                  {sp.onDuty ? t('Available Today') : t('Off Duty')}
                 </span>
               </div>
               <div className="p-5">
