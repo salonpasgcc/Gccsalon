@@ -46,6 +46,9 @@ export type Booking = {
   paymentMethod: PaymentMethod;
   source: 'Online' | 'Walk-in';
   createdAt: number;
+  subtotal?: number;
+  taxAmount?: number;
+  total?: number;
 };
 
 export const HERO_IMAGE =
@@ -150,7 +153,8 @@ export function formatPrice(n: number, currency: CurrencyCode = 'USD'): string {
   return info.symbol === '$' ? `$${formatted}` : `${info.symbol} ${formatted}`;
 }
 
-export function bookingTotal(b: { serviceIds: string[] }, services: Service[]): number {
+export function bookingTotal(b: { serviceIds: string[]; total?: number }, services: Service[]): number {
+  if (typeof b.total === 'number') return b.total;
   return b.serviceIds.reduce((sum, id) => sum + (services.find((s) => s.id === id)?.price ?? 0), 0);
 }
 
