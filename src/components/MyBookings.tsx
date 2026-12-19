@@ -45,8 +45,8 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
           </h3>
           <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-pearl-300">
             {isArabic
-              ? 'لحماية خصوصيتك، سيتاح سجل الحجوزات بعد تفعيل التحقق من رقم الهاتف. يرجى الاحتفاظ بمرجع الحجز الموجود في تأكيد الموعد.'
-              : 'To protect your privacy, booking history will be available after phone-number verification is enabled. Please keep the booking reference shown on your appointment confirmation.'}
+              ? 'لحماية خصوصيتك، سيظهر سجل الحجوزات بعد تفعيل الوصول الآمن عبر البريد الإلكتروني. يرجى الاحتفاظ بمرجع الحجز الموجود في تأكيد الموعد.'
+              : 'To protect your privacy, booking history will appear here once secure email-based access is fully enabled. Please keep the booking reference shown on your appointment confirmation.'}
           </p>
         </div>
       </section>
