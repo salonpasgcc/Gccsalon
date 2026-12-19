@@ -10,9 +10,14 @@ import {
   formatPrice, formatTime, serviceById, shortId, todayISO, toISODate,
 } from '../data';
 import { Settings, useBrand, timeToMinutes, withTax } from '../brand';
+import { useI18n } from '../i18n';
+import { createPublicBooking, fetchPublicAvailability } from '../lib/salon-data';
+import { getConfiguredSalonSlug, resolveSalonTenant } from '../lib/tenant';
 
 type Props = {
   open: boolean;
+  signedIn: boolean;
+  customerEmail: string;
   onClose: () => void;
   preselectedSpecialistId?: string;
   preselectedServiceIds?: string[];
@@ -23,18 +28,35 @@ type PayOption = 'Online' | 'At Salon';
 
 const STEPS = ['Services', 'Specialist', 'Date & Time', 'Details', 'Confirmed'];
 
-export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselectedServiceIds, slotTimes }: Props) {
+function formatSalonTime(iso: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso));
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return values.hour + ':' + values.minute;
+}
+
+function salonWallTimeToIso(date: string, time: string, timeZone: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  const target = Date.UTC(year, month - 1, day, hour, minute);
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(target));
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const represented = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), Number(values.hour), Number(values.minute));
+  return new Date(target - (represented - target)).toISOString();
+}
+
+export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselectedSpecialistId, preselectedServiceIds, slotTimes }: Props) {
   const { services, specialists, addBooking, isSlotTaken, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings, logoSrc } = useBrand();
+  const { t, isArabic } = useI18n();
   const cur = settings.currency;
-  const slots = slotTimes ?? [
+  const fallbackSlots = useMemo(() => slotTimes ?? [
     '09:00', '10:00', '11:00', '12:00', '13:00',
     '14:00', '15:00', '16:00', '17:00', '18:00',
-  ].filter((t) => {
-    const m = timeToMinutes(t);
-    return m >= timeToMinutes(settings.openTime) && m + 60 <= timeToMinutes(settings.closeTime);
-  });
+  ].filter((slot) => {
+    const minutes = timeToMinutes(slot);
+    return minutes >= timeToMinutes(settings.openTime) && minutes + 60 <= timeToMinutes(settings.closeTime);
+  }), [slotTimes, settings.openTime, settings.closeTime]);
 
   const [step, setStep] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -47,15 +69,60 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
   const [notes, setNotes] = useState('');
   const [pay, setPay] = useState<PayOption>('At Salon');
   const [confirmed, setConfirmed] = useState<{ id: string; specialist: string } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [availableSlots, setAvailableSlots] = useState<{ time: string; staffId: string }[]>([]);
+  const [availabilityLoaded, setAvailabilityLoaded] = useState(false);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState('');
+  const [slotStaffId, setSlotStaffId] = useState<string | null>(null);
+  const slots = availabilityLoaded ? availableSlots.map((slot) => slot.time) : fallbackSlots;
 
   useEffect(() => {
     if (!open) return;
+    if (!signedIn) { onClose(); return; }
+    if (customerEmail) setEmail(customerEmail);
     if (preselectedSpecialistId) setSpecialistId(preselectedSpecialistId);
     if (preselectedServiceIds?.length) {
       setSelectedIds((prev) => Array.from(new Set([...prev, ...preselectedServiceIds])));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, signedIn, customerEmail]);
+
+  useEffect(() => {
+    if (!open || step !== 2 || selectedIds.length === 0) return;
+    let active = true;
+    setAvailabilityLoading(true);
+    setAvailabilityLoaded(false);
+    setAvailabilityError('');
+    setAvailableSlots([]);
+    setTime(null);
+    setSlotStaffId(null);
+    void (async () => {
+      try {
+        const salonSlug = getConfiguredSalonSlug();
+        if (!salonSlug) {
+          if (active) setAvailabilityLoaded(false);
+          return;
+        }
+        const tenant = await resolveSalonTenant();
+        if (!tenant) throw new Error('Salon configuration is missing.');
+        const rows = await fetchPublicAvailability({
+          salonSlug, serviceIds: selectedIds, date, staffId: specialistId,
+        });
+        if (!active) return;
+        setAvailableSlots(rows.map((row) => ({
+          time: formatSalonTime(row.startsAt, tenant.timezone),
+          staffId: row.staffId,
+        })));
+        setAvailabilityLoaded(true);
+      } catch (error) {
+        if (active) setAvailabilityError(error instanceof Error ? error.message : 'Unable to load available times.');
+      } finally {
+        if (active) setAvailabilityLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [open, step, selectedIds, date, specialistId]);
 
   const total = useMemo(
     () => withTax(bookingTotal({ serviceIds: selectedIds }, services), settings),
@@ -110,36 +177,45 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
 
   const pickSpecialist = (id: string | null) => setSpecialistId(id);
 
-  const confirm = () => {
-    const specialist = specialistId
-      ? specialists.find((s) => s.id === specialistId)
-      : undefined;
-    const assigned = specialist?.name ?? 'Any Available Specialist';
-    const booking = addBooking({
-      serviceIds: selectedIds,
-      specialistId: specialistId ?? 'any',
-      date,
-      time: time!,
-      customerName: name.trim(),
-      customerPhone: phone.trim(),
-      customerEmail: email.trim(),
-      notes: notes.trim() || undefined,
-      paymentMethod: pay,
-      payment: pay === 'Online' ? 'Paid' : 'Unpaid',
-      source: 'Online',
-    });
-    setConfirmed({ id: booking.id, specialist: assigned });
-    setStep(4);
-    toast('Booking confirmed!');
+  const confirm = async () => {
+    if (submitting || !time) return;
+    if (!signedIn) { toast(t('Please sign in or create an account before booking.'), 'error'); onClose(); return; }
+    setSubmitting(true);
+    try {
+      const salonSlug = getConfiguredSalonSlug();
+      const tenant = await resolveSalonTenant();
+      if (!salonSlug || !tenant) throw new Error('Salon booking is not configured yet.');
+      const bookingId = await createPublicBooking({
+        salonSlug, staffId: specialistId ?? slotStaffId, fallbackStaffIds: eligible.map((person) => person.id), serviceIds: selectedIds,
+        startsAt: salonWallTimeToIso(date, time, tenant.timezone),
+        customerName: name.trim(), customerPhone: phone.trim(),
+        customerEmail: customerEmail || email.trim() || undefined, notes: notes.trim() || undefined,
+      });
+      const specialist = specialistId ? specialists.find((s) => s.id === specialistId) : undefined;
+      const assigned = specialist ? (isArabic && specialist.nameAr ? specialist.nameAr : specialist.name) : t('Any Available Specialist');
+      addBooking({
+        id: bookingId, serviceIds: selectedIds, specialistId: specialistId ?? 'any', date, time,
+        customerName: name.trim(), customerPhone: phone.trim(), customerEmail: email.trim(),
+        notes: notes.trim() || undefined, paymentMethod: 'At Salon', payment: 'Unpaid', source: 'Online',
+        subtotal, taxAmount, total,
+      });
+      setConfirmed({ id: bookingId, specialist: assigned });
+      setStep(4);
+      toast(t('Booking confirmed!'));
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Unable to confirm this booking. Please try another time.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const payChoices: { key: PayOption; title: string; desc: string; icon: React.ReactNode; enabled: boolean }[] = [
     {
       key: 'Online',
-      title: settings.payCard ? 'Pay Now (Online)' : 'Card / Apple Pay (unavailable)',
+      title: 'Card / Apple Pay (not configured)',
       desc: 'Secure instant payment. Reserved instantly.',
       icon: <CreditCard size={16} />,
-      enabled: settings.payCard,
+      enabled: false,
     },
     {
       key: 'At Salon',
@@ -162,8 +238,8 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
             : true;
 
   const goNext = () => {
+    if (step === 3) { void confirm(); return; }
     if (step < 4) setStep(step + 1);
-    if (step === 3) confirm();
   };
   const goBack = () => setStep((s) => Math.max(0, s - 1));
 
@@ -181,8 +257,8 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
     <Drawer
       open={open}
       onClose={close}
-      title={confirmed ? 'Appointment Pass' : 'Reserve Your Ritual'}
-      subtitle={`Step ${step + 1} of 5 — ${STEPS[step]}`}
+      title={confirmed ? t('Appointment Pass') : t('Reserve Your Ritual')}
+      subtitle={`${t('Step')} ${step + 1} ${t('of')} 5 — ${t(STEPS[step])}`}
       wide
       footer={
         confirmed ? (
@@ -194,22 +270,22 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
         ) : (
           <div className="flex items-center justify-between gap-3">
             <div className="text-sm">
-              <span className="text-pearl-400">Total</span>{' '}
+              <span className="text-pearl-400">{t('Total')}</span>{' '}
               <span className="font-semibold text-gold-300">{formatPrice(total, cur)}</span>{' '}
               <span className="text-pearl-400">· {duration} min</span>
             </div>
             <div className="flex gap-3">
               {step > 0 && (
                 <button onClick={goBack} className="btn-ghost flex items-center gap-2 px-5 py-3 text-sm">
-                  <ArrowLeft size={15} /> Back
+                  <ArrowLeft size={15} /> {t('Back')}
                 </button>
               )}
               <button
                 onClick={goNext}
-                disabled={!canNext}
+                disabled={!canNext || submitting}
                 className="btn-gold flex items-center gap-2 px-6 py-3 text-sm"
               >
-                {step === 3 ? 'Confirm Booking' : 'Continue'}{' '}
+                {submitting ? t('Booking…') : step === 3 ? t('Confirm Booking') : t('Continue')}{' '}
                 {step === 3 ? <Check size={15} /> : <ArrowRight size={15} />}
               </button>
             </div>
@@ -217,6 +293,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
         )
       }
     >
+      <div dir={isArabic ? 'rtl' : 'ltr'}>
       {/* progress dots */}
       {!confirmed && (
         <div className="mb-8 flex items-center gap-2">
@@ -227,7 +304,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                   i < step ? 'bg-gold-400' : i === step ? 'bg-gold-300' : 'bg-white/10'
                 }`}
               />
-              <span className={`micro-label ${i <= step ? 'text-gold-300' : ''}`}>{label}</span>
+              <span className={`micro-label ${i <= step ? 'text-gold-300' : ''}`}>{t(label)}</span>
             </div>
           ))}
         </div>
@@ -256,16 +333,16 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 </div>
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="font-medium text-pearl-50">{svc.name}</h4>
+                    <h4 className="font-medium text-pearl-50">{isArabic && svc.nameAr ? svc.nameAr : t(svc.name)}</h4>
                     <span className="text-sm font-semibold text-gold-300">{formatPrice(svc.price, cur)}</span>
                   </div>
-                  <p className="mt-0.5 text-xs text-pearl-300">{svc.description}</p>
+                  <p className="mt-0.5 text-xs text-pearl-300">{isArabic && svc.descriptionAr ? svc.descriptionAr : t(svc.description)}</p>
                   <div className="mt-2 flex items-center gap-3 text-[11px] text-pearl-400">
                     <span className="flex items-center gap-1">
-                      <Clock size={11} /> {svc.durationMin} min
+                      <Clock size={11} /> {svc.durationMin} {t('min')}
                     </span>
                     <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5">
-                      {svc.category}
+                      {isArabic && svc.categoryAr ? svc.categoryAr : t(svc.category)}
                     </span>
                   </div>
                 </div>
@@ -289,8 +366,8 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
               <Users size={20} className="text-gold-300" />
             </div>
             <div>
-              <h4 className="font-medium text-pearl-50">Any Available Specialist</h4>
-              <p className="text-xs text-pearl-300">Fastest option — we assign the best match.</p>
+              <h4 className="font-medium text-pearl-50">{t('Any Available Specialist')}</h4>
+              <p className="text-xs text-pearl-300">{t('Fastest option — we assign the best match.')}</p>
             </div>
           </button>
           {specialists
@@ -310,9 +387,9 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 >
                   <img src={sp.photo} alt={sp.name} className="h-12 w-12 rounded-full object-cover" />
                   <div className="flex-1">
-                    <h4 className="font-medium text-pearl-50">{sp.name}</h4>
+                    <h4 className="font-medium text-pearl-50">{isArabic && sp.nameAr ? sp.nameAr : sp.name}</h4>
                     <p className="text-xs text-pearl-300">
-                      {sp.role} · ★ {sp.rating.toFixed(1)}
+                      {isArabic && sp.roleAr ? sp.roleAr : t(sp.role)} · ★ {sp.rating.toFixed(1)}
                     </p>
                   </div>
                   <span
@@ -322,7 +399,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                         : 'border-zinc-400/30 bg-zinc-400/10 text-zinc-300'
                     }`}
                   >
-                    {sp.onDuty ? 'Available' : 'Off'}
+                    {sp.onDuty ? t('Available') : t('Off')}
                   </span>
                 </button>
               );
@@ -334,7 +411,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
         <div className="space-y-8">
           <div>
             <p className="micro-label mb-3 flex items-center gap-2">
-              <Calendar size={12} /> Choose a date
+              <Calendar size={12} /> {t('Choose a date')}
             </p>
             <div className="flex gap-2 overflow-x-auto pb-2">
               {dates.map((d) => {
@@ -360,17 +437,21 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
           </div>
           <div>
             <p className="micro-label mb-3 flex items-center gap-2">
-              <Clock size={12} /> Choose a time
+              <Clock size={12} /> {t('Choose a time')}
             </p>
+            {availabilityLoading && <p className="mb-3 text-xs text-pearl-400">{t('Checking availability…')}</p>}
+            {availabilityError && <p role="alert" className="mb-3 text-xs text-rose-300">{availabilityError}</p>}
+            {availabilityLoaded && availableSlots.length === 0 && <p className="mb-3 text-xs text-pearl-400">{t('No available times for this date.')}</p>}
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {slots.map((t) => {
-                const taken = specialistId ? isSlotTaken(date, t, specialistId) : false;
+                const liveSlot = availableSlots.find((slot) => slot.time === t);
+                const taken = availabilityLoaded ? !liveSlot : specialistId ? isSlotTaken(date, t, specialistId) : false;
                 const sel = time === t;
                 return (
                   <button
                     key={t}
                     disabled={taken}
-                    onClick={() => setTime(t)}
+                    onClick={() => { setTime(t); setSlotStaffId(liveSlot?.staffId ?? null); }}
                     className={`rounded-xl border px-2 py-2.5 text-xs font-medium transition-all ${
                       taken
                         ? 'cursor-not-allowed border-white/5 bg-white/[0.02] text-pearl-400/40 line-through'
@@ -397,7 +478,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
       {step === 3 && (
         <div className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Full name" icon={<User size={14} />}>
+            <Field label={t("Full name")} icon={<User size={14} />}>
               <input
                 className="field"
                 placeholder="Jane Appleseed"
@@ -405,7 +486,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 onChange={(e) => setName(e.target.value)}
               />
             </Field>
-            <Field label="Phone" icon={<Phone size={14} />}>
+            <Field label={t("Phone")} icon={<Phone size={14} />}>
               <input
                 className="field"
                 placeholder="+1 555 000 0000"
@@ -414,7 +495,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
               />
             </Field>
           </div>
-          <Field label="Email" icon={<Mail size={14} />}>
+          <Field label={t("Email")} icon={<Mail size={14} />}>
             <input
               className="field"
               type="email"
@@ -423,7 +504,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
               onChange={(e) => setEmail(e.target.value)}
             />
           </Field>
-          <Field label="Notes (optional)" icon={<NotebookPen size={14} />}>
+          <Field label={t("Notes (optional)")} icon={<NotebookPen size={14} />}>
             <textarea
               className="field min-h-[84px] resize-none"
               placeholder="Allergies, style references, accessibility needs…"
@@ -432,7 +513,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
             />
           </Field>
           <div>
-            <p className="micro-label mb-3">Payment option</p>
+            <p className="micro-label mb-3">{t('Payment option')}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {payChoices
                 .filter((opt) => opt.enabled)
@@ -469,8 +550,8 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
             <PartyPopper size={32} className="text-gold-300" />
           </div>
           <div>
-            <h3 className="font-display text-3xl text-pearl-50">You're booked, {name.split(' ')[0]}.</h3>
-            <p className="mt-1 text-sm text-pearl-300">A confirmation was sent to {email}.</p>
+            <h3 className="font-display text-3xl text-pearl-50">{t('You\'re booked')}, {name.split(' ')[0]}.</h3>
+            <p className="mt-1 text-sm text-pearl-300">{t('Your booking is confirmed.')} {email}</p>
           </div>
           <div className="mx-auto max-w-sm rounded-2xl border border-gold-400/30 bg-gradient-to-br from-gold-400/10 to-transparent p-6 text-left">
             <div className="flex items-center gap-3">
@@ -482,8 +563,8 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 </span>
               )}
               <div>
-                <p className="micro-label text-gold-300">{settings.salonName}</p>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-pearl-400">Digital Appointment Pass</p>
+                <p className="micro-label text-gold-300">{isArabic && settings.salonNameAr ? settings.salonNameAr : settings.salonName}</p>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-pearl-400">{t('Digital Appointment Pass')}</p>
               </div>
             </div>
             <p className="mt-2 font-mono text-2xl tracking-widest text-pearl-50">
@@ -494,14 +575,14 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 const svc = serviceById(id, services);
                 return svc ? (
                   <div key={id} className="flex justify-between text-pearl-100">
-                    <span>{svc.name}</span>
+                    <span>{isArabic && svc.nameAr ? svc.nameAr : t(svc.name)}</span>
                     <span className="text-pearl-300">{svc.durationMin} min</span>
                   </div>
                 ) : null;
               })}
               {settings.taxEnabled && (
                 <div className="flex justify-between text-pearl-300">
-                  <span>Subtotal</span>
+                  <span>{t('Subtotal')}</span>
                   <span>{formatPrice(subtotal, cur)}</span>
                 </div>
               )}
@@ -512,37 +593,37 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 </div>
               )}
               <div className="flex justify-between border-t border-white/10 pt-2 font-medium text-pearl-50">
-                <span>Total</span>
+                <span>{t('Total')}</span>
                 <span className="text-gold-300">{formatPrice(total, cur)}</span>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4 text-left text-xs">
               <div>
-                <p className="micro-label">Specialist</p>
+                <p className="micro-label">{t('Specialist')}</p>
                 <p className="mt-1 text-pearl-100">{confirmed.specialist}</p>
               </div>
               <div>
-                <p className="micro-label">When</p>
+                <p className="micro-label">{t('When')}</p>
                 <p className="mt-1 text-pearl-100">
                   {formatDateLabel(date)} · {formatTime(time!)}
                 </p>
               </div>
               <div>
-                <p className="micro-label">Payment</p>
+                <p className="micro-label">{t('Payment')}</p>
                 <p className="mt-1 flex items-center gap-1 text-pearl-100">
                   <CheckCircle2 size={12} className="text-emerald-300" />
-                  {pay === 'Online' ? 'Paid Online' : 'Due at Salon'}
+                  {pay === 'Online' ? t('Payment pending') : t('Due at Salon')}
                 </p>
               </div>
               <div>
-                <p className="micro-label">Status</p>
-                <p className="mt-1 text-pearl-100">Confirmed</p>
+                <p className="micro-label">{t('Status')}</p>
+                <p className="mt-1 text-pearl-100">{t('Confirmed')}</p>
               </div>
             </div>
           </div>
         </div>
       )}
-    </Drawer>
+      </div>\n    </Drawer>
   );
 }
 

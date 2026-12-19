@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BadgeDollarSign, CalendarCheck, DollarSign, Plus, Search, Users,
 } from 'lucide-react';
@@ -10,7 +10,8 @@ import {
 import { PaymentBadge, StatusBadge } from './Badges';
 import { Drawer } from './Drawer';
 import { WalkInDrawer } from './WalkInDrawer';
-import { ServicesManager, StaffManager } from './ManageTabs';
+import { SupabaseServicesManager, SupabaseStaffManager } from './SupabaseManagement';
+import { SupabaseStaffOperations } from './SupabaseStaffOperations';
 import { SettingsPanel } from './SettingsPanel';
 import { useBrand } from '../brand';
 import { Settings } from '../brand';
@@ -21,14 +22,14 @@ type PayFilter = 'All' | 'Paid' | 'Unpaid';
 
 const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
 
-export function OwnerDashboard() {
-  const { bookings, services, specialists, togglePayment, setBookingStatus, toastApi } = useStore();
+export function OwnerDashboard({ salonId }: { salonId: string }) {
+  const { bookings, services, specialists, togglePayment, setBookingStatus, loadManagedBookings, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings } = useBrand();
   const cur = settings.currency;
 
   const [view, setView] = useState<ViewMode>('list');
-  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'settings'>('bookings');
+  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings'>('bookings');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [payFilter, setPayFilter] = useState<PayFilter>('All');
@@ -36,6 +37,14 @@ export function OwnerDashboard() {
   const [dateFilter, setDateFilter] = useState(todayISO());
   const [detail, setDetail] = useState<Booking | null>(null);
   const [walkInOpen, setWalkInOpen] = useState(false);
+
+  useEffect(() => {
+    void loadManagedBookings(salonId).catch((error: unknown) => {
+      toast(error instanceof Error ? error.message : 'Unable to load bookings.', 'error');
+    });
+    // Load once per salon session; the store action is intentionally not a reactive dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [salonId]);
 
   const today = todayISO();
 
@@ -111,7 +120,7 @@ export function OwnerDashboard() {
         </div>
 
         <div className="mt-8 flex flex-wrap gap-2">
-          {(['bookings', 'services', 'staff', 'settings'] as const).map((t) => (
+          {(['bookings', 'services', 'staff', 'schedule', 'settings'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -119,14 +128,15 @@ export function OwnerDashboard() {
                 tab === t ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
               }`}
             >
-              {t === 'settings' ? 'Settings' : t}
+              {t === 'settings' ? 'Settings' : t === 'schedule' ? 'Schedule' : t}
             </button>
           ))}
         </div>
 
-        {tab === 'services' && <div className="mt-6"><ServicesManager /></div>}
-        {tab === 'staff' && <div className="mt-6"><StaffManager /></div>}
-        {tab === 'settings' && <div className="mt-6"><SettingsPanel /></div>}
+        {tab === 'services' && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
+        {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} /></div>}
+        {tab === 'schedule' && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} /></div>}
+        {tab === 'settings' && <div className="mt-6"><SettingsPanel salonId={salonId} /></div>}
 
         {tab === 'bookings' && (<>
         {/* Filters + view toggle */}

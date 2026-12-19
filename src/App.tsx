@@ -1,22 +1,28 @@
-import { useState } from 'react';
-import { CalendarDays, LayoutDashboard } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CalendarDays, LayoutDashboard, LogIn, LogOut, Mail, Moon, Sun, X } from 'lucide-react';
+import { supabase } from './lib/supabase';
 import { CustomerPortal } from './components/CustomerPortal';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { ToastStack } from './Toast';
 import { StoreProvider, useStore } from './store';
 import { BrandProvider, useBrand } from './brand';
+import { OwnerAccess } from './components/OwnerAccess';
+import { resolveSalonTenant } from './lib/tenant';
+import { I18nProvider, useI18n } from './i18n';
 
 type View = 'portal' | 'dashboard';
 
-function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
+function TopBar({ view, setView, customerEmail, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
   const { bookings } = useStore();
-  const { settings, logoSrc, logoPx } = useBrand();
+  const { settings, logoSrc, logoPx, theme, setTheme } = useBrand();
+  const { language, setLanguage, t } = useI18n();
   const upcoming = bookings.filter((b) => b.status === 'Confirmed').length;
-  const words = settings.salonName.trim().split(/\s+/);
+  const displaySalonName = language === 'ar' && settings.salonNameAr ? settings.salonNameAr : settings.salonName;
+  const words = displaySalonName.trim().split(/\s+/);
 
   const tabs: { key: View; label: string; icon: React.ReactNode }[] = [
-    { key: 'portal', label: 'Customer Portal', icon: <CalendarDays size={14} /> },
-    { key: 'dashboard', label: 'Owner Dashboard', icon: <LayoutDashboard size={14} /> },
+    { key: 'portal', label: t('Customer Portal'), icon: <CalendarDays size={14} /> },
+    { key: 'dashboard', label: t('Owner Dashboard'), icon: <LayoutDashboard size={14} /> },
   ];
 
   return (
@@ -26,7 +32,7 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
           {logoSrc ? (
             <img
               src={logoSrc}
-              alt={settings.salonName}
+              alt={displaySalonName}
               style={{ height: logoPx, width: 'auto' }}
               className="rounded-xl object-contain"
             />
@@ -48,15 +54,25 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
                   <span className="text-gold-300">{words[words.length - 1]}</span>
                 </>
               ) : (
-                settings.salonName
+                displaySalonName
               )}
             </span>
             <span className="block text-[9px] uppercase tracking-[0.3em] text-pearl-400">
-              Salon &amp; Spa
+              {t('Salon & Spa')}
             </span>
           </span>
         </button>
         <nav className="flex items-center gap-2">
+          <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} className="rounded-full border border-white/15 p-2.5 text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button>
+          <button onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')} aria-label={language === 'en' ? 'Switch to Arabic' : 'Switch to English'} className="rounded-full border border-white/15 px-3 py-2 text-xs font-semibold text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{language === 'en' ? 'العربية' : 'English'}</button>
+          {customerEmail ? (
+            <>
+              <button onClick={onOpenVisits} className="rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20">{t('Your Visits')}</button>
+              <button onClick={onSignOut} aria-label={t('Sign out')} className="rounded-full border border-white/10 p-2.5 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300"><LogOut size={15}/></button>
+            </>
+          ) : (
+            <button onClick={onSignIn} className="flex items-center gap-2 rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20"><LogIn size={14}/>{t('Sign In')}</button>
+          )}
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -88,12 +104,85 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
 
 function Shell() {
   const [view, setView] = useState<View>('portal');
+  const [tenant, setTenant] = useState<Awaited<ReturnType<typeof resolveSalonTenant>>>(null);
+  const [tenantLoading, setTenantLoading] = useState(true);
+  const [tenantError, setTenantError] = useState('');
   const { toastApi } = useStore();
+  const { dir, t } = useI18n();
+  const [customerEmail, setCustomerEmail] = useState<string | null>(null);
+  const [customerAuthBusy, setCustomerAuthBusy] = useState(false);
+  const [customerAuthOpen, setCustomerAuthOpen] = useState(false);
+  const [customerAuthEmail, setCustomerAuthEmail] = useState('');
+  const [customerAuthName, setCustomerAuthName] = useState('');
+  const [customerAuthPassword, setCustomerAuthPassword] = useState('');
+  const [customerAuthMode, setCustomerAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [customerAuthMessage, setCustomerAuthMessage] = useState('');
+  const [visitsOpen, setVisitsOpen] = useState(false);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return;
+    let active = true;
+    const syncCustomerSession = async (userId: string | undefined, email: string | undefined, emailConfirmedAt: string | undefined) => {
+      if (!active || !userId || !email || !emailConfirmedAt) { if (active) setCustomerEmail(null); return; }
+      const { data: memberships } = await client.from('salon_members').select('id').eq('user_id', userId).eq('is_active', true).limit(1);
+      if (active) setCustomerEmail(memberships?.length ? null : (email ?? null));
+    };
+    void client.auth.getSession().then(({ data }) => syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.email_confirmed_at));
+    const { data: authListener } = client.auth.onAuthStateChange((_event, session) => {
+      void syncCustomerSession(session?.user.id, session?.user.email, session?.user.email_confirmed_at);
+    });
+    return () => { active = false; authListener.subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void resolveSalonTenant()
+      .then((value) => { if (active) setTenant(value); })
+      .catch((error: unknown) => { if (active) setTenantError(error instanceof Error ? error.message : 'Unable to load salon.'); })
+      .finally(() => { if (active) setTenantLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   return (
-    <div className="min-h-screen bg-obsidian">
-      <TopBar view={view} setView={setView} />
-      {view === 'portal' ? <CustomerPortal /> : <OwnerDashboard />}
+    <div className="min-h-screen bg-obsidian" dir={dir}>
+      <TopBar view={view} setView={setView} customerEmail={customerEmail} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onSignOut={() => { void supabase?.auth.signOut(); setVisitsOpen(false); }} onOpenVisits={() => setVisitsOpen(true)} />
+      {view === 'portal' ? <CustomerPortal signedIn={Boolean(customerEmail)} customerEmail={customerEmail} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
+      {customerAuthOpen && !customerEmail && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" dir={dir}>
+          <button type="button" aria-label={t('Close')} className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setCustomerAuthOpen(false)} />
+          <section role="dialog" aria-modal="true" aria-labelledby="customer-signin-title" className="glass-strong relative w-full max-w-md rounded-3xl p-7 shadow-glass">
+            <button type="button" onClick={() => setCustomerAuthOpen(false)} aria-label={t('Close')} className="absolute right-5 top-5 rounded-full border border-white/10 p-2 text-pearl-300 hover:text-gold-300"><X size={15}/></button>
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/30 bg-gold-400/10 text-gold-300"><Mail size={20}/></div>
+            <p className="micro-label text-gold-300">{t('Customer account')}</p>
+            <h2 id="customer-signin-title" className="mt-2 font-display text-3xl text-pearl-50">{t(customerAuthMode === 'signup' ? 'Create Account' : 'Sign In')}</h2>
+            <div className="mt-4 grid grid-cols-2 rounded-xl border border-white/10 p-1">
+              <button type="button" onClick={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signin' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Sign In')}</button>
+              <button type="button" onClick={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signup' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Create Account')}</button>
+            </div>
+            <p className="mt-3 text-sm leading-6 text-pearl-300">{t(customerAuthMode === 'signup' ? 'Create a customer account to manage your appointments.' : 'Enter your email and we will send you a secure sign-in link.')}</p>
+            <form className="mt-6 space-y-4" onSubmit={async (event) => {
+              event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Authentication is not configured yet.')); return; }
+              setCustomerAuthBusy(true); setCustomerAuthMessage('');
+              if (customerAuthMode === 'signup') {
+                const { error } = await supabase.auth.signUp({ email: customerAuthEmail.trim(), password: customerAuthPassword, options: { emailRedirectTo: window.location.origin, data: { full_name: customerAuthName.trim() } } });
+                setCustomerAuthBusy(false);
+                setCustomerAuthMessage(error ? error.message : t('Account created. Check your email to verify your address before signing in.'));
+              } else {
+                const { error } = await supabase.auth.signInWithOtp({ email: customerAuthEmail.trim(), options: { emailRedirectTo: window.location.origin, shouldCreateUser: false } });
+                setCustomerAuthBusy(false);
+                setCustomerAuthMessage(error ? error.message : t('Check your inbox for the secure sign-in link.'));
+              }
+            }}>
+              {customerAuthMode === 'signup' && <label className="block"><span className="micro-label mb-2 block">{t('Full name')}</span><input className="field" type="text" value={customerAuthName} onChange={(event) => setCustomerAuthName(event.target.value)} autoComplete="name" required maxLength={120} /></label>}
+              <label className="block"><span className="micro-label mb-2 block">{t('Email')}</span><input className="field" type="email" value={customerAuthEmail} onChange={(event) => setCustomerAuthEmail(event.target.value)} autoComplete="email" required placeholder="you@example.com" /></label>
+              {customerAuthMode === 'signup' && <label className="block"><span className="micro-label mb-2 block">{t('Password')}</span><input className="field" type="password" value={customerAuthPassword} onChange={(event) => setCustomerAuthPassword(event.target.value)} autoComplete="new-password" required minLength={8} /></label>}
+              {customerAuthMessage && <p role="status" className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{customerAuthMessage}</p>}
+              <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Please wait…') : t(customerAuthMode === 'signup' ? 'Create Account' : 'Send sign-in link')}</button>
+            </form>
+          </section>
+        </div>
+      )}
       <ToastStack api={toastApi} />
     </div>
   );
@@ -103,7 +192,9 @@ export default function App() {
   return (
     <StoreProvider>
       <BrandProvider>
-        <Shell />
+        <I18nProvider>
+          <Shell />
+        </I18nProvider>
       </BrandProvider>
     </StoreProvider>
   );

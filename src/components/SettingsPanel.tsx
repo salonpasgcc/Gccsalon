@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
+import { saveSalonSettings } from '../lib/admin-data';
 import {
   Image as ImageIcon, Link2, RotateCcw, Save, Trash2, Upload,
 } from 'lucide-react';
 import {
-  ACCENT_HEX, AccentPreset, Settings, useBrand,
+  Settings, useBrand,
 } from '../brand';
 import { useStore } from '../store';
 
-const PRESETS: AccentPreset[] = ['Champagne Gold', 'Rose Quartz', 'Emerald Luxe', 'Sapphire Ice'];
 const CURRENCIES = ['AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'USD'] as const;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -23,11 +23,26 @@ function Lbl({ children }: { children: React.ReactNode }) {
   return <span className="micro-label mb-2 block">{children}</span>;
 }
 
-export function SettingsPanel() {
-  const { settings, update, reset, logoSrc, logoPx, accent } = useBrand();
+export function SettingsPanel({ salonId }: { salonId: string }) {
+  const { settings, update, reset, logoSrc, logoPx } = useBrand();
   const { toast } = useStore().toastApi;
   const fileRef = useRef<HTMLInputElement>(null);
   const [logoErr, setLogoErr] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const savedLogoUrl = await saveSalonSettings(salonId, settings);
+      update({ logoUrl: savedLogoUrl ?? '', logoDataUrl: '' });
+      toast('Settings saved to salon database');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Unable to save salon settings.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const onFile = (f: File | undefined) => {
     setLogoErr('');
@@ -156,54 +171,23 @@ export function SettingsPanel() {
       <Section title="Salon Identity">
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
-            <Lbl>Salon name</Lbl>
+            <Lbl>Salon name (English)</Lbl>
             <input {...input('salonName')} />
           </label>
           <label>
-            <Lbl>Tagline / subtitle</Lbl>
+            <Lbl>Salon name (Arabic)</Lbl>
+            <input className="field" dir="rtl" value={settings.salonNameAr ?? ''} onChange={(e) => update({ salonNameAr: e.target.value })} />
+          </label>
+          <label>
+            <Lbl>Tagline / subtitle (English)</Lbl>
             <input {...input('tagline')} />
           </label>
+          <label>
+            <Lbl>Tagline / subtitle (Arabic)</Lbl>
+            <input className="field" dir="rtl" value={settings.taglineAr ?? ''} onChange={(e) => update({ taglineAr: e.target.value })} />
+          </label>
         </div>
-        <div className="mt-4">
-          <Lbl>Accent theme preset</Lbl>
-          <div className="flex flex-wrap gap-2">
-            {PRESETS.map((p) => (
-              <button
-                key={p}
-                onClick={() => update({ accentPreset: p, useCustomAccent: false })}
-                className={`flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-all ${
-                  !settings.useCustomAccent && settings.accentPreset === p
-                    ? 'border-white/40 bg-white/10 text-pearl-50'
-                    : 'border-white/10 bg-white/5 text-pearl-300 hover:text-pearl-50'
-                }`}
-              >
-                <span className="h-3 w-3 rounded-full" style={{ background: ACCENT_HEX[p] }} />
-                {p}
-              </button>
-            ))}
-          </div>
-          <div className="mt-4 flex flex-wrap items-end gap-4">
-            <label className="flex items-center gap-2 text-sm text-pearl-200">
-              <input
-                type="checkbox"
-                checked={settings.useCustomAccent}
-                onChange={(e) => update({ useCustomAccent: e.target.checked })}
-                className="h-4 w-4 accent-gold-400"
-              />
-              Use custom brand color
-            </label>
-            <label>
-              <Lbl>Custom hex</Lbl>
-              <input
-                type="color"
-                value={settings.accentCustom}
-                onChange={(e) => update({ accentCustom: e.target.value, useCustomAccent: true })}
-                className="h-10 w-16 cursor-pointer rounded-lg border border-white/10 bg-transparent"
-              />
-            </label>
-            <span className="pb-2 font-mono text-xs text-pearl-400">{accent.toUpperCase()}</span>
-          </div>
-        </div>
+
       </Section>
 
       {/* CONTACT */}
@@ -318,10 +302,11 @@ export function SettingsPanel() {
       {/* ACTIONS */}
       <div className="flex flex-wrap gap-3">
         <button
-          onClick={() => toast('Settings saved')}
+          onClick={() => void save()}
+          disabled={saving}
           className="btn-gold flex items-center gap-2 px-6 py-3 text-sm"
         >
-          <Save size={15} /> Save Settings
+          <Save size={15} /> {saving ? 'Saving…' : 'Save Settings'}
         </button>
         <button
           onClick={() => {
