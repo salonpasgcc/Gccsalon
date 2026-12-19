@@ -8,7 +8,7 @@ create or replace function public.get_public_available_slots(
 returns table(starts_at timestamptz, staff_id uuid)
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_salon public.salons%rowtype;
