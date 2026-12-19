@@ -20,7 +20,6 @@ const ar: Record<string, string> = {
   'Unable to load your appointments.': 'تعذر تحميل مواعيدك.',
   'Assigned to you': 'مخصص لك',
   'Note:': 'ملاحظة:',
-  'Appointment': 'الموعد',
   'In Service': 'قيد الخدمة',
   'Completed': 'مكتمل',
   'Cancelled': 'ملغي',
