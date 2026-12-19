@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { CalendarDays, LayoutDashboard, LogIn, LogOut, Mail, Moon, Sun, X } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { CustomerPortal } from './components/CustomerPortal';
-import { OwnerDashboard } from './components/OwnerDashboard';
 import { ToastStack } from './Toast';
 import { StoreProvider, useStore } from './store';
 import { BrandProvider, useBrand } from './brand';
