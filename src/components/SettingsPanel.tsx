@@ -189,7 +189,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
           </label>
         </div>
         <div className="mt-4">
-          <Lbl>Accent theme preset</Lbl>
+          <Lbl>Brand accent color</Lbl>
           <div className="flex flex-wrap gap-2">
             {PRESETS.map((p) => (
               <button
