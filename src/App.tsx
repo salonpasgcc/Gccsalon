@@ -121,7 +121,9 @@ export default function App() {
   return (
     <StoreProvider>
       <BrandProvider>
-        <Shell />
+        <I18nProvider>
+          <Shell />
+        </I18nProvider>
       </BrandProvider>
     </StoreProvider>
   );
