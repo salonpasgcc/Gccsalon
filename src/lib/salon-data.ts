@@ -82,6 +82,7 @@ export async function fetchPublicSalonData(salonId: string): Promise<PublicSalon
 export async function createPublicBooking(input: {
   salonSlug: string;
   staffId: string | null;
+  fallbackStaffIds?: string[];
   serviceIds: string[];
   startsAt: string;
   customerName: string;
@@ -90,18 +91,33 @@ export async function createPublicBooking(input: {
   notes?: string;
 }): Promise<string> {
   if (!supabase) throw new Error('Supabase is not configured for this deployment.');
-  const { data, error } = await supabase.rpc('create_public_booking', {
-    p_salon_slug: input.salonSlug,
-    p_staff_id: input.staffId,
-    p_service_ids: input.serviceIds,
-    p_starts_at: input.startsAt,
-    p_customer_name: input.customerName,
-    p_customer_phone: input.customerPhone,
-    p_customer_email: input.customerEmail ?? null,
-    p_notes: input.notes ?? null,
-    p_payment_method: 'pay_at_salon',
-  });
-  if (error) throw new Error(error.message);
-  if (typeof data !== 'string') throw new Error('Booking was not confirmed by the server.');
-  return data;
+
+  const attempt = async (staffId: string | null) => {
+    const { data, error } = await supabase.rpc('create_public_booking', {
+      p_salon_slug: input.salonSlug,
+      p_staff_id: staffId,
+      p_service_ids: input.serviceIds,
+      p_starts_at: input.startsAt,
+      p_customer_name: input.customerName,
+      p_customer_phone: input.customerPhone,
+      p_customer_email: input.customerEmail ?? null,
+      p_notes: input.notes ?? null,
+      p_payment_method: 'pay_at_salon',
+    });
+    if (error) throw new Error(error.message);
+    if (typeof data !== 'string') throw new Error('Booking was not confirmed by the server.');
+    return data;
+  };
+
+  if (input.staffId) return attempt(input.staffId);
+  try {
+    return await attempt(null);
+  } catch (firstError) {
+    let lastError = firstError;
+    for (const candidateId of input.fallbackStaffIds ?? []) {
+      try { return await attempt(candidateId); }
+      catch (error) { lastError = error; }
+    }
+    throw lastError;
+  }
 }
