@@ -114,6 +114,10 @@ export async function createPublicBooking(input: {
   try {
     return await attempt(null);
   } catch (firstError) {
+    const message = firstError instanceof Error ? firstError.message : '';
+    if (!message.includes('Selected specialist is unavailable') && !message.includes('No specialist is available for this time')) {
+      throw firstError;
+    }
     let lastError = firstError;
     for (const candidateId of input.fallbackStaffIds ?? []) {
       try { return await attempt(candidateId); }
