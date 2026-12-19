@@ -12,6 +12,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [authorized, setAuthorized] = useState(false);
+  const [role, setRole] = useState<'owner' | 'manager' | null>(null);
 
   useEffect(() => {
     const client = supabase;
@@ -19,12 +20,13 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     let alive = true;
     const check = async (id: string | null) => {
       if (!alive) return;
-      if (!id) { setAuthorized(false); setChecking(false); return; }
+      if (!id) { setAuthorized(false); setRole(null); setChecking(false); return; }
       const { data, error: membershipError } = await client
         .from('salon_members').select('role,is_active')
         .eq('salon_id', salonId).eq('user_id', id).maybeSingle();
       if (!alive) return;
       setAuthorized(!membershipError && Boolean(data?.is_active) && ['owner', 'manager'].includes(data?.role));
+      setRole(!membershipError && data?.is_active && data.role === 'owner' ? 'owner' : !membershipError && data?.is_active && data.role === 'manager' ? 'manager' : null);
       setError(membershipError ? membershipError.message : (!data ? 'This account is not an owner or manager for this salon.' : ''));
       setChecking(false);
     };
@@ -53,7 +55,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
           throw new Error('This account has not been assigned access to this salon. Contact the salon administrator.');
         } else if (!membership.is_active || !['owner', 'manager'].includes(membership.role)) {
           throw new Error('This account does not have owner or manager access.');
-        } else setAuthorized(true);
+        } else { setRole(membership.role === 'owner' ? 'owner' : 'manager'); setAuthorized(true); }
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to complete authentication.');
@@ -62,7 +64,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
 
 
   if (checking) return <div className="mx-auto max-w-lg p-12 text-center text-pearl-300">Checking secure owner access…</div>;
-  if (authorized) return <div><div className="mx-auto flex max-w-7xl justify-end px-6 pt-5"><button onClick={() => void supabase?.auth.signOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><LogOut size={14}/> Sign out</button></div><OwnerDashboard salonId={salonId}/></div>;
+  if (authorized) return <div><div className="mx-auto flex max-w-7xl justify-end px-6 pt-5"><button onClick={() => void supabase?.auth.signOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><LogOut size={14}/> Sign out</button></div><OwnerDashboard salonId={salonId} role={role ?? 'manager'}/></div>;
 
   return (
     <main className="ambient-glow flex min-h-[70vh] items-center justify-center px-5 py-12">
