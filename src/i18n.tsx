@@ -15,7 +15,7 @@ const ar: Record<string, string> = {
   'Activity history is unavailable because the database is not configured.': 'سجل النشاط غير متاح لأن قاعدة البيانات غير مهيأة.',
   'Created': 'تم الإنشاء', 'Updated': 'تم التحديث', 'Deleted': 'تم الحذف',
   'Changed fields': 'الحقول التي تم تغييرها',
-  'owner': 'المالك', 'manager': 'المدير', 'staff': 'الموظف', 'customer': 'العميل', 'system': 'النظام',
+  'owner': 'المالك', 'manager': 'المدير', 'Staff member': 'الموظف', 'customer': 'العميل', 'system': 'النظام',
   'salons': 'إعدادات الصالون', 'salon_members': 'صلاحيات المستخدمين',
   'bookings': 'الحجوزات', 'booking_services': 'خدمات الحجز', 'customers': 'العملاء',
   'services': 'الخدمات', 'staff': 'الموظفون', 'staff_services': 'خدمات الموظفين',
