@@ -151,7 +151,7 @@ export async function listManagedBookings(salonId: string): Promise<Booking[]> {
   const rows = bookingsResult.data ?? [];
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
-  const linesResult = await db.from('booking_services').select('booking_id,service_name').in('booking_id', ids);
+  const linesResult = await db.from('booking_services').select('booking_id,service_id').in('booking_id', ids);
   if (linesResult.error) throw new Error(linesResult.error.message);
   const lines = linesResult.data ?? [];
   const timezone = salonResult.data.timezone as string;
@@ -159,7 +159,7 @@ export async function listManagedBookings(salonId: string): Promise<Booking[]> {
     const when = dateTimeInZone(row.starts_at, timezone);
     return {
       id: row.id,
-      serviceNames: lines.filter((line) => line.booking_id === row.id).map((line) => line.service_name),
+      serviceIds: lines.filter((line) => line.booking_id === row.id).map((line) => line.service_id),
       specialistId: row.staff_id,
       date: when.date,
       time: when.time,
@@ -203,7 +203,7 @@ export async function listStaffBookings(salonId: string): Promise<StaffBooking[]
   const rows = bookingsResult.data ?? [];
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
-  const linesResult = await db.from('booking_services').select('booking_id,service_id').in('booking_id', ids);
+  const linesResult = await db.from('booking_services').select('booking_id,service_name').in('booking_id', ids);
   if (linesResult.error) throw new Error(linesResult.error.message);
   const lines = linesResult.data ?? [];
   const timezone = salonResult.data.timezone as string;
@@ -211,7 +211,7 @@ export async function listStaffBookings(salonId: string): Promise<StaffBooking[]
     const when = dateTimeInZone(row.starts_at, timezone);
     return {
       id: row.id,
-      serviceIds: lines.filter((line) => line.booking_id === row.id).map((line) => line.service_id),
+      serviceNames: lines.filter((line) => line.booking_id === row.id).map((line) => line.service_name),
       date: when.date,
       time: when.time,
       customerName: row.customer_name,
