@@ -20,10 +20,15 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
     setError('');
     try {
       const staff = await listManagedStaff(salonId);
-      const { data: links, error: linkError } = await supabase.from('staff_account_links').select('staff_id,email').eq('salon_id', salonId);
+      const [{ data: links, error: linkError }, { data: statuses, error: statusError }] = await Promise.all([
+        supabase.from('staff_account_links').select('staff_id,email').eq('salon_id', salonId),
+        supabase.rpc('get_staff_account_link_status', { p_salon_id: salonId }),
+      ]);
       if (linkError) throw linkError;
+      if (statusError) throw statusError;
       const emails = new Map((links ?? []).map((link) => [link.staff_id, link.email]));
-      setItems(staff.map((person) => ({ ...person, login_email: emails.get(person.id) ?? '' })));
+      const linked = new Map((statuses ?? []).map((status) => [status.staff_id, status.is_linked]));
+      setItems(staff.map((person) => ({ ...person, account_linked: linked.get(person.id) ?? false, login_email: emails.get(person.id) ?? '' })));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to load staff account links.');
     } finally {
@@ -42,7 +47,7 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
       const email = person.login_email.trim().toLowerCase();
       if (!email) throw new Error('Enter a staff email address before saving.');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
-      if (person.profile_id) throw new Error('This staff profile is already linked to an account. Deactivate it in the Staff tab to revoke access.');
+      if (person.account_linked) throw new Error('This staff profile is already linked to an account. Deactivate it in the Staff tab to revoke access.');
       const { error: saveError } = await supabase.from('staff_account_links').upsert(
         { staff_id: person.id, salon_id: salonId, email },
         { onConflict: 'staff_id' },
@@ -72,9 +77,9 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
               <p className="font-medium text-pearl-50">{person.display_name}</p>
               <p className="text-xs text-pearl-400">{person.is_active ? t('Active staff profile') : t('Inactive staff profile')}</p>
             </div>
-            <input type="email" className="field min-w-0 flex-1" placeholder={t('Staff email address')} value={person.login_email} readOnly={Boolean(person.profile_id)}
+            <input type="email" className="field min-w-0 flex-1" placeholder={t('Staff email address')} value={person.login_email} readOnly={Boolean(person.account_linked)}
               onChange={(event) => setItems((current) => current.map((item) => item.id === person.id ? { ...item, login_email: event.target.value } : item))}/>
-            <button type="button" disabled={busyId === person.id || !person.is_active || Boolean(person.profile_id) || !person.login_email.trim()} onClick={() => void save(person)} className="btn-gold flex items-center justify-center gap-2 px-4 py-2.5 text-xs disabled:opacity-40"><Save size={13}/>{person.profile_id ? t('Account linked') : busyId === person.id ? t('Saving…') : t('Save email')}</button>
+            <button type="button" disabled={busyId === person.id || !person.is_active || Boolean(person.account_linked) || !person.login_email.trim()} onClick={() => void save(person)} className="btn-gold flex items-center justify-center gap-2 px-4 py-2.5 text-xs disabled:opacity-40"><Save size={13}/>{person.account_linked ? t('Account linked') : busyId === person.id ? t('Saving…') : t('Save email')}</button>
           </div>
         ))}
         {loading && <p className="py-4 text-sm text-pearl-400">{t('Loading staff accounts…')}</p>}
