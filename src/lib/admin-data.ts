@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import type { Booking, BookingStatus } from '../data';
 
 export type ManagedService = {
   id: string;
@@ -107,5 +108,81 @@ export async function saveManagedStaff(
 
 export async function setManagedStaffActive(salonId: string, id: string, isActive: boolean): Promise<void> {
   const { error } = await client().from('staff').update({ is_active: isActive }).eq('id', id).eq('salon_id', salonId);
+  if (error) throw new Error(error.message);
+}
+
+
+function bookingStatusFromDb(status: string): BookingStatus {
+  switch (status) {
+    case 'in_service': return 'In Service';
+    case 'completed': return 'Completed';
+    case 'cancelled': return 'Cancelled';
+    case 'no_show': return 'No-Show';
+    default: return 'Confirmed';
+  }
+}
+
+function dateTimeInZone(value: string, timeZone: string): { date: string; time: string } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(value));
+  const fields = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return {
+    date: fields.year + '-' + fields.month + '-' + fields.day,
+    time: fields.hour + ':' + fields.minute,
+  };
+}
+
+/** Owner/staff booking records are only returned through membership-protected RLS. */
+export async function listManagedBookings(salonId: string): Promise<Booking[]> {
+  const db = client();
+  const [salonResult, bookingsResult] = await Promise.all([
+    db.from('salons').select('timezone').eq('id', salonId).single(),
+    db.from('bookings')
+      .select('id,staff_id,starts_at,status,payment_status,payment_method,customer_name,customer_phone,customer_email,notes,source,created_at')
+      .eq('salon_id', salonId).order('starts_at', { ascending: true }),
+  ]);
+  if (salonResult.error) throw new Error(salonResult.error.message);
+  if (bookingsResult.error) throw new Error(bookingsResult.error.message);
+  const rows = bookingsResult.data ?? [];
+  if (rows.length === 0) return [];
+  const ids = rows.map((row) => row.id);
+  const linesResult = await db.from('booking_services').select('booking_id,service_id').in('booking_id', ids);
+  if (linesResult.error) throw new Error(linesResult.error.message);
+  const lines = linesResult.data ?? [];
+  const timezone = salonResult.data.timezone as string;
+  return rows.map((row) => {
+    const when = dateTimeInZone(row.starts_at, timezone);
+    return {
+      id: row.id,
+      serviceIds: lines.filter((line) => line.booking_id === row.id).map((line) => line.service_id),
+      specialistId: row.staff_id,
+      date: when.date,
+      time: when.time,
+      customerName: row.customer_name,
+      customerPhone: row.customer_phone,
+      customerEmail: row.customer_email ?? '',
+      notes: row.notes ?? undefined,
+      status: bookingStatusFromDb(row.status),
+      payment: row.payment_status === 'paid' ? 'Paid' : 'Unpaid',
+      paymentMethod: row.payment_method === 'pay_at_salon' ? 'At Salon' : 'Online',
+      source: row.source === 'walk_in' ? 'Walk-in' : 'Online',
+      createdAt: new Date(row.created_at).getTime(),
+    } satisfies Booking;
+  });
+}
+
+export async function updateManagedBookingStatus(salonId: string, id: string, status: BookingStatus): Promise<void> {
+  const dbStatus = status === 'In Service' ? 'in_service'
+    : status === 'No-Show' ? 'no_show' : status.toLowerCase();
+  const { error } = await client().from('bookings').update({ status: dbStatus }).eq('id', id).eq('salon_id', salonId);
+  if (error) throw new Error(error.message);
+}
+
+export async function updateManagedBookingPayment(salonId: string, id: string, paid: boolean): Promise<void> {
+  const { error } = await client().from('bookings')
+    .update({ payment_status: paid ? 'paid' : 'unpaid' })
+    .eq('id', id).eq('salon_id', salonId);
   if (error) throw new Error(error.message);
 }
