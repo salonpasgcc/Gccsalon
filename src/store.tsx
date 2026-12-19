@@ -1,4 +1,4 @@
-import { ReactNode, createContext, useContext, useEffect } from 'react';
+import React, { ReactNode, createContext, useContext, useEffect } from 'react';
 import { useLocalStorage, useToasts, ToastApi } from './hooks';
 import {
   Booking, BookingStatus, PaymentStatus, Service, Specialist,
@@ -6,6 +6,7 @@ import {
 } from './data';
 import { resolveSalonTenant } from './lib/tenant';
 import { fetchPublicSalonData } from './lib/salon-data';
+import { listManagedBookings, updateManagedBookingPayment, updateManagedBookingStatus } from './lib/admin-data';
 
 export type NewBookingInput = Omit<Booking, 'id' | 'createdAt' | 'status' | 'payment'> & {
   status?: BookingStatus;
@@ -18,6 +19,7 @@ type Store = {
   specialists: Specialist[];
   bookings: Booking[];
   addBooking: (input: NewBookingInput) => Booking;
+  loadManagedBookings: (salonId: string) => Promise<void>;
   setBookingStatus: (id: string, status: BookingStatus) => void;
   togglePayment: (id: string) => void;
   saveService: (svc: Service) => void;
@@ -37,6 +39,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const [bookings, setBookings] = useLocalStorage<Booking[]>('lumiere.bookings.v1', () => SEED_BOOKINGS);
   const toastApi = useToasts();
+  const [salonId, setSalonId] = React.useState<string | null>(null);
 
   // Configured deployments hydrate the storefront catalogue from their own Supabase project.
   useEffect(() => {
@@ -44,6 +47,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void resolveSalonTenant()
       .then(async (tenant) => {
         if (!tenant || !active) return;
+        setSalonId(tenant.id);
         const live = await fetchPublicSalonData(tenant.id);
         if (!active) return;
         setServices(live.services);
@@ -65,14 +69,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return booking;
   };
 
+  const loadManagedBookings: Store['loadManagedBookings'] = async (id) => {
+    const liveBookings = await listManagedBookings(id);
+    setBookings(liveBookings);
+  };
+
   const setBookingStatus: Store['setBookingStatus'] = (id, status) => {
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
+    if (salonId && /^[0-9a-f-]{36}$/i.test(id)) {
+      void updateManagedBookingStatus(salonId, id, status)
+        .catch((error: unknown) => toastApi.toast(error instanceof Error ? error.message : 'Unable to update booking status.', 'error'));
+    }
   };
 
   const togglePayment: Store['togglePayment'] = (id) => {
-    setBookings((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, payment: b.payment === 'Paid' ? 'Unpaid' : 'Paid' } : b)),
-    );
+    const booking = bookings.find((item) => item.id === id);
+    const nextPaid = booking?.payment !== 'Paid';
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, payment: nextPaid ? 'Paid' : 'Unpaid' } : b)));
+    if (salonId && /^[0-9a-f-]{36}$/i.test(id)) {
+      void updateManagedBookingPayment(salonId, id, nextPaid)
+        .catch((error: unknown) => toastApi.toast(error instanceof Error ? error.message : 'Unable to update payment status.', 'error'));
+    }
   };
 
   const saveService: Store['saveService'] = (svc) => {
@@ -108,6 +125,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     specialists,
     bookings,
     addBooking,
+    loadManagedBookings,
     setBookingStatus,
     togglePayment,
     saveService,
