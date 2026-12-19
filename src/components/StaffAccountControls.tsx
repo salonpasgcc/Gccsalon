@@ -48,7 +48,7 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
         const { error: deleteError } = await supabase.from('staff_account_links').delete().eq('staff_id', person.id).eq('salon_id', salonId);
         if (deleteError) throw deleteError;
       }
-      setMessage('Staff login email saved. The staff member must create an account with this exact email and verify it before access is activated.');
+      setMessage('Staff login email saved. The staff member must create a login through Team Access using this exact email and verify it before access is activated.');
       await reload();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to save staff login email.');
@@ -61,7 +61,7 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
     <section className="glass mt-5 rounded-2xl p-5">
       <div>
         <h3 className="font-semibold text-pearl-50">Staff login access</h3>
-        <p className="mt-1 text-xs leading-5 text-pearl-400">Owner-only. Assign each staff member a unique email. They create an account using the customer sign-up form, verify that email, then sign in through Owner Dashboard to activate their restricted staff access.</p>
+        <p className="mt-1 text-xs leading-5 text-pearl-400">Owner-only. Assign each staff member a unique email. They can create their login from Team Access, verify that email, then sign in there. Only the exact assigned email can activate access to that staff profile.</p>
       </div>
       {error && <p role="alert" className="mt-4 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
       {message && <p role="status" className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3 text-xs text-emerald-200">{message}</p>}
