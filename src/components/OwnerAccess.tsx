@@ -17,6 +17,8 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   const [authorized, setAuthorized] = useState(false);
   const [role, setRole] = useState<AccessRole | null>(null);
   const [staffName, setStaffName] = useState('Staff');
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
 
   useEffect(() => {
     const client = supabase;
@@ -54,7 +56,8 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       setChecking(false);
     };
     void client.auth.getSession().then(({ data }) => check(data.session?.user.id ?? null));
-    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = client.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setRecoveryMode(true);
       void check(session?.user.id ?? null);
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
@@ -106,6 +109,24 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       setError(cause instanceof Error ? cause.message : 'Unable to complete authentication.');
     } finally { setBusy(false); }
   };
+
+
+  const submitRecovery = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setError('');
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setRecoveryMode(false);
+      setNewPassword('');
+      setError('Password updated successfully.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to update password.');
+    } finally { setBusy(false); }
+  };
+
+  if (recoveryMode) return <main className="ambient-glow flex min-h-[70vh] items-center justify-center px-5 py-12"><section className="glass w-full max-w-md rounded-3xl p-7 sm:p-9"><p className="micro-label text-gold-300">Account security</p><h1 className="mt-2 font-display text-3xl text-pearl-50">Set a new password</h1><p className="mt-2 text-sm text-pearl-300">Choose a new password for your staff account.</p><form onSubmit={submitRecovery} className="mt-5 space-y-4"><label className="block"><span className="micro-label mb-2 block">New password</span><input className="field" type="password" minLength={8} value={newPassword} onChange={event=>setNewPassword(event.target.value)} autoComplete="new-password" required/></label>{error&&<p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}<button disabled={busy} className="btn-gold w-full py-3 text-sm">{busy?'Please wait…':'Update password'}</button></form></section></main>;
 
   if (checking) return <div className="mx-auto max-w-lg p-12 text-center text-pearl-300">Checking secure dashboard access…</div>;
   if (authorized && role === 'staff') return <div><div className="mx-auto flex max-w-5xl justify-end px-5 pt-5"><button onClick={() => void supabase?.auth.signOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><LogOut size={14}/> Sign out</button></div><StaffDashboard salonId={salonId} staffName={staffName}/></div>;
