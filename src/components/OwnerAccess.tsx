@@ -68,7 +68,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       void check(session?.user.id ?? null);
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
-  }, [salonId]);
+  }, [salonId, t]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
