@@ -33,9 +33,9 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     }
   };
 
-  useEffect(() => { void reload(); }, [salonId]);
+  useEffect(() => { void reload(); }, [salonId, t]);
 
-  const updateStatus = async (booking: Booking, status: BookingStatus) => {
+  const updateStatus = async (booking: StaffBooking, status: BookingStatus) => {
     setBusyId(booking.id);
     setError('');
     try {
