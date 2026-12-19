@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CalendarDays, LogOut, RefreshCw } from 'lucide-react';
 import type { BookingStatus } from '../data';
 import { formatDateLabel, formatTime } from '../data';
-import { listStaffBookings, listStaffServiceNames, updateManagedBookingStatus, type StaffBooking } from '../lib/admin-data';
+import { listStaffBookings, updateManagedBookingStatus, type StaffBooking } from '../lib/admin-data';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
 
@@ -11,7 +11,6 @@ const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed',
 export function StaffDashboard({ salonId }: { salonId: string }) {
   const { t } = useI18n();
   const [bookings, setBookings] = useState<StaffBooking[]>([]);
-  const [services, setServices] = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -20,12 +19,8 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     setLoading(true);
     setError('');
     try {
-      const [nextBookings, nextServices] = await Promise.all([
-        listStaffBookings(salonId),
-        listStaffServiceNames(salonId),
-      ]);
+      const nextBookings = await listStaffBookings(salonId);
       setBookings(nextBookings);
-      setServices(nextServices);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('Unable to load your appointments.'));
     } finally {
@@ -67,7 +62,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
 
         <section className="mt-7 space-y-3">
           {bookings.map((booking) => {
-            const names = booking.serviceIds.map((id) => services.find((service) => service.id === id)?.name).filter(Boolean);
+            const names = booking.serviceNames;
             return (
               <article key={booking.id} className="glass rounded-2xl p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
