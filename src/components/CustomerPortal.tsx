@@ -32,7 +32,7 @@ export function CustomerPortal() {
 
   const quickAdd = (svc: Service) => {
     setPendingIds((p) => [...p, svc.id]);
-    toast(`${svc.name} added to your booking`, 'info');
+    toast(`${t(svc.name)} ${t('added to your booking')}`, 'info');
   };
 
   const openBooking = (specialistId?: string) => {
@@ -91,7 +91,7 @@ export function CustomerPortal() {
                 onClick={() => setMyBookingsOpen(true)}
                 className="btn-ghost px-6 py-4 text-sm"
               >
-                My Bookings
+                {t('My Bookings')}
               </button>
             </div>
           </div>
@@ -230,7 +230,7 @@ export function CustomerPortal() {
         <div className="mx-auto max-w-7xl space-y-4 px-6 text-xs text-pearl-400">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="flex items-center gap-2">
-              <MapPin size={13} /> {settings.address} · Open Tue–Sun, {settings.openTime} – {settings.closeTime}
+              <MapPin size={13} /> {settings.address} · {t('Open Tue–Sun,')} {settings.openTime} – {settings.closeTime}
             </p>
             <div className="flex flex-wrap items-center gap-4">
               <a href={`tel:${settings.phone}`} className="flex items-center gap-1.5 transition-colors hover:text-gold-300">
