@@ -142,7 +142,7 @@ export async function listManagedBookings(salonId: string): Promise<Booking[]> {
   const [salonResult, bookingsResult] = await Promise.all([
     db.from('salons').select('timezone').eq('id', salonId).single(),
     db.from('bookings')
-      .select('id,staff_id,starts_at,status,payment_status,payment_method,customer_name,customer_phone,customer_email,notes,source,created_at')
+      .select('id,staff_id,starts_at,status,payment_status,payment_method,subtotal,tax_amount,total,customer_name,customer_phone,customer_email,notes,source,created_at')
       .eq('salon_id', salonId).order('starts_at', { ascending: true }),
   ]);
   if (salonResult.error) throw new Error(salonResult.error.message);
@@ -171,6 +171,9 @@ export async function listManagedBookings(salonId: string): Promise<Booking[]> {
       paymentMethod: row.payment_method === 'pay_at_salon' ? 'At Salon' : 'Online',
       source: row.source === 'walk_in' ? 'Walk-in' : 'Online',
       createdAt: new Date(row.created_at).getTime(),
+      subtotal: Number(row.subtotal),
+      taxAmount: Number(row.tax_amount),
+      total: Number(row.total),
     } satisfies Booking;
   });
 }
