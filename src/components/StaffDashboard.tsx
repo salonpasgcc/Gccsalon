@@ -27,7 +27,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
       setBookings(nextBookings);
       setServices(nextServices);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to load your appointments.');
+      setError(cause instanceof Error ? cause.message : t('Unable to load your appointments.'));
     } finally {
       setLoading(false);
     }
@@ -42,7 +42,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
       await updateManagedBookingStatus(salonId, booking.id, status);
       setBookings((current) => current.map((item) => item.id === booking.id ? { ...item, status } : item));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to update appointment status.');
+      setError(cause instanceof Error ? cause.message : t('Unable to update appointment status.'));
     } finally {
       setBusyId(null);
     }
@@ -54,11 +54,11 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="micro-label text-gold-300">{t('Team workspace')}</p>
-            <h1 className="mt-2 font-display text-3xl text-pearl-50">{t('My {t('Appointment')}s')}</h1>
+            <h1 className="mt-2 font-display text-3xl text-pearl-50">{t('My Appointments')}</h1>
             <p className="mt-2 text-sm text-pearl-300">{t('Only appointments assigned to your staff profile appear here.')}</p>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => void reload()} disabled={loading} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><RefreshCw size={13}/> Refresh</button>
+            <button onClick={() => void reload()} disabled={loading} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><RefreshCw size={13}/> {t('Refresh')}</button>
             <button onClick={() => void supabase?.auth.signOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><LogOut size={13}/> {t('Sign out')}</button>
           </div>
         </div>
@@ -75,7 +75,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
                     <div className="flex items-center gap-2 text-xs text-gold-300"><CalendarDays size={13}/>{formatDateLabel(booking.date)} · {formatTime(booking.time)}</div>
                     <h2 className="mt-2 text-lg font-semibold text-pearl-50">{booking.customerName}</h2>
                     {booking.customerPhone && <p className="mt-1 text-sm text-pearl-300">{booking.customerPhone}</p>}
-                    <p className="mt-2 text-sm text-pearl-200">{names.join(', ') || '{t('Appointment')}'}</p>
+                    <p className="mt-2 text-sm text-pearl-200">{names.join(', ') || t('Appointment')}</p>
                   </div>
                   <span className="rounded-full border border-gold-400/30 bg-gold-400/10 px-3 py-1 text-xs text-gold-300">{booking.status}</span>
                 </div>
