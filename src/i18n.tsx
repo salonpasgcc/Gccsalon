@@ -5,6 +5,22 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  'Checking secure team access…': 'جارٍ التحقق من صلاحية دخول الفريق…',
+  'Restricted team area': 'منطقة دخول الفريق المصرح بها',
+  'Team access': 'دخول الفريق',
+  'Create a staff login using the email assigned by the owner.': 'أنشئ حساب الموظف باستخدام البريد الإلكتروني الذي حدده المالك.',
+  'Sign in with your assigned account.': 'سجل الدخول باستخدام الحساب المخصص لك.',
+  'Create staff login': 'إنشاء حساب موظف',
+  'Staff member? Create your login': 'هل أنت موظف؟ أنشئ حسابك',
+  'Already have a staff login? Sign in': 'لديك حساب موظف بالفعل؟ سجل الدخول',
+  'Team workspace': 'مساحة عمل الفريق',
+  'My Appointments': 'مواعيدي',
+  'Only appointments assigned to your staff profile appear here.': 'تظهر هنا المواعيد المخصصة لملفك الوظيفي فقط.',
+  'Update status': 'تحديث الحالة',
+  'Loading your appointments…': 'جارٍ تحميل مواعيدك…',
+  'No assigned appointments yet.': 'لا توجد مواعيد مخصصة لك حالياً.',
+  'New bookings assigned to you will appear here.': 'ستظهر هنا الحجوزات الجديدة المخصصة لك.',
+
   'Activity History': 'سجل النشاط',
   'Security & accountability': 'الأمان والمساءلة',
   'Latest 100 recorded changes. Entries cannot be edited or deleted.': 'أحدث 100 تغيير مسجل. لا يمكن تعديل السجلات أو حذفها.',
