@@ -41,7 +41,7 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
     try {
       const email = person.login_email.trim().toLowerCase();
       if (!email) throw new Error('Enter a staff email address before saving.');
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
       if (person.profile_id) throw new Error('This staff profile is already linked to an account. Deactivate it in the Staff tab to revoke access.');
       const { error: saveError } = await supabase.from('staff_account_links').upsert(
         { staff_id: person.id, salon_id: salonId, email },
