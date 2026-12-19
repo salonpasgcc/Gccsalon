@@ -95,7 +95,8 @@ export async function fetchPublicAvailability(input: {
     p_staff_id: input.staffId,
   });
   if (error) throw new Error(error.message);
-  return (data ?? []).map((slot) => ({ startsAt: slot.starts_at, staffId: slot.staff_id }));
+  const rows = (data ?? []) as { starts_at: string; staff_id: string }[];
+  return rows.map((slot) => ({ startsAt: slot.starts_at, staffId: slot.staff_id }));
 }
 
 /** Creates a booking only through the database RPC; slot, staff and price checks happen server-side. */
