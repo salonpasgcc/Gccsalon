@@ -19,6 +19,7 @@ export type ManagedStaff = {
   id: string;
   salon_id: string;
   display_name: string;
+  login_email: string | null;
   role_title: string | null;
   avatar_url: string | null;
   rating: number;
@@ -81,7 +82,7 @@ export async function setManagedServiceActive(salonId: string, id: string, isAct
 export async function listManagedStaff(salonId: string): Promise<ManagedStaff[]> {
   const { data, error } = await client()
     .from('staff')
-    .select('id,salon_id,display_name,role_title,avatar_url,rating,is_active')
+    .select('id,salon_id,display_name,login_email,role_title,avatar_url,rating,is_active')
     .eq('salon_id', salonId)
     .order('display_name', { ascending: true });
   if (error) throw new Error(error.message);
@@ -95,6 +96,7 @@ export async function saveManagedStaff(
   const payload = {
     salon_id: salonId,
     display_name: staff.display_name.trim(),
+    login_email: staff.login_email?.trim().toLowerCase() || null,
     role_title: staff.role_title ?? null,
     avatar_url: staff.avatar_url ?? null,
     rating: staff.rating ?? 5,
