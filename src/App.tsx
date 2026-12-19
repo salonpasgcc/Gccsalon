@@ -7,18 +7,20 @@ import { StoreProvider, useStore } from './store';
 import { BrandProvider, useBrand } from './brand';
 import { OwnerAccess } from './components/OwnerAccess';
 import { resolveSalonTenant } from './lib/tenant';
+import { I18nProvider, useI18n } from './i18n';
 
 type View = 'portal' | 'dashboard';
 
 function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
   const { bookings } = useStore();
   const { settings, logoSrc, logoPx } = useBrand();
+  const { language, setLanguage, t } = useI18n();
   const upcoming = bookings.filter((b) => b.status === 'Confirmed').length;
   const words = settings.salonName.trim().split(/\s+/);
 
   const tabs: { key: View; label: string; icon: React.ReactNode }[] = [
-    { key: 'portal', label: 'Customer Portal', icon: <CalendarDays size={14} /> },
-    { key: 'dashboard', label: 'Owner Dashboard', icon: <LayoutDashboard size={14} /> },
+    { key: 'portal', label: t('Customer Portal'), icon: <CalendarDays size={14} /> },
+    { key: 'dashboard', label: t('Owner Dashboard'), icon: <LayoutDashboard size={14} /> },
   ];
 
   return (
@@ -59,6 +61,7 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
           </span>
         </button>
         <nav className="flex items-center gap-2">
+          <button onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')} aria-label={language === 'en' ? 'Switch to Arabic' : 'Switch to English'} className="rounded-full border border-white/15 px-3 py-2 text-xs font-semibold text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{language === 'en' ? 'العربية' : 'English'}</button>
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -105,7 +108,7 @@ function Shell() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-obsidian">
+    <div className="min-h-screen bg-obsidian" dir={useI18n().dir}>
       <TopBar view={view} setView={setView} />
       {view === 'portal' ? <CustomerPortal /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
       <ToastStack api={toastApi} />
