@@ -8,7 +8,7 @@ import { PaymentBadge, StatusBadge } from './Badges';
 import { useI18n } from '../i18n';
 
 export function MyBookings({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { bookings, services } = useStore();
+  const { bookings, services, specialists } = useStore();
   const { settings } = useBrand();
   const { t, isArabic } = useI18n();
   const cur = settings.currency;
@@ -39,14 +39,14 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
             <p className="py-8 text-center text-sm text-pearl-400">{t('No bookings yet.')}</p>
           )}
           {recent.map((b) => {
-            const sp = specialistById(b.specialistId);
+            const sp = specialists.find((person) => person.id === b.specialistId) ?? specialistById(b.specialistId);
             return (
               <div key={b.id} className="rounded-2xl border border-white/10 bg-white/5 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-sm font-medium text-pearl-50">
                       {b.serviceIds
-                        .map((id) => serviceById(id, services)?.name ? t(serviceById(id, services)!.name) : undefined)
+                        .map((id) => serviceById(id, services)?.name ? t((isArabic && serviceById(id, services)!.nameAr ? serviceById(id, services)!.nameAr! : serviceById(id, services)!.name)) : undefined)
                         .filter(Boolean)
                         .join(' + ')}
                     </p>
@@ -58,7 +58,7 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
                         <Clock size={12} /> {formatTime(b.time)}
                       </span>
                       <span className="flex items-center gap-1">
-                        <User size={12} /> {sp ? sp.name : t('Any Specialist')}
+                        <User size={12} /> {sp ? (isArabic && sp.nameAr ? sp.nameAr : sp.name) : t('Any Specialist')}
                       </span>
                     </p>
                   </div>
