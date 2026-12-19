@@ -156,7 +156,7 @@ function Shell() {
             <form className="mt-6 space-y-4" onSubmit={async (event) => {
               event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Sign-in is not configured yet.')); return; }
               setCustomerAuthBusy(true); setCustomerAuthMessage('');
-              const { error } = await supabase.auth.signInWithOtp({ email: customerAuthEmail.trim(), options: { emailRedirectTo: window.location.origin } });
+              const { error } = await supabase.auth.signInWithOtp({ email: customerAuthEmail.trim(), options: { emailRedirectTo: window.location.origin, shouldCreateUser: false } });
               setCustomerAuthBusy(false);
               setCustomerAuthMessage(error ? error.message : t('Check your inbox for the secure sign-in link.'));
             }}>
