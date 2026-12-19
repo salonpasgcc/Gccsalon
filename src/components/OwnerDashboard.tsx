@@ -134,7 +134,7 @@ export function OwnerDashboard({ salonId }: { salonId: string }) {
 
         {tab === 'services' && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
         {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} /></div>}
-        {tab === 'settings' && <div className="mt-6"><SettingsPanel /></div>}
+        {tab === 'settings' && <div className="mt-6"><SettingsPanel salonId={salonId} /></div>}
 
         {tab === 'bookings' && (<>
         {/* Filters + view toggle */}
