@@ -4,10 +4,12 @@ import type { Booking, BookingStatus } from '../data';
 import { formatDateLabel, formatTime } from '../data';
 import { listManagedBookings, listManagedServices, updateManagedBookingStatus, type ManagedService } from '../lib/admin-data';
 import { supabase } from '../lib/supabase';
+import { useI18n } from '../i18n';
 
 const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
 
 export function StaffDashboard({ salonId }: { salonId: string }) {
+  const { t } = useI18n();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [services, setServices] = useState<ManagedService[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,13 +53,13 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
       <div className="mx-auto max-w-5xl px-5 py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="micro-label text-gold-300">Team workspace</p>
-            <h1 className="mt-2 font-display text-3xl text-pearl-50">My Appointments</h1>
-            <p className="mt-2 text-sm text-pearl-300">Only appointments assigned to your staff profile appear here.</p>
+            <p className="micro-label text-gold-300">{t('Team workspace')}</p>
+            <h1 className="mt-2 font-display text-3xl text-pearl-50">{t('My {t('Appointment')}s')}</h1>
+            <p className="mt-2 text-sm text-pearl-300">{t('Only appointments assigned to your staff profile appear here.')}</p>
           </div>
           <div className="flex gap-2">
             <button onClick={() => void reload()} disabled={loading} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><RefreshCw size={13}/> Refresh</button>
-            <button onClick={() => void supabase?.auth.signOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><LogOut size={13}/> Sign out</button>
+            <button onClick={() => void supabase?.auth.signOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><LogOut size={13}/> {t('Sign out')}</button>
           </div>
         </div>
 
@@ -73,12 +75,12 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
                     <div className="flex items-center gap-2 text-xs text-gold-300"><CalendarDays size={13}/>{formatDateLabel(booking.date)} · {formatTime(booking.time)}</div>
                     <h2 className="mt-2 text-lg font-semibold text-pearl-50">{booking.customerName}</h2>
                     {booking.customerPhone && <p className="mt-1 text-sm text-pearl-300">{booking.customerPhone}</p>}
-                    <p className="mt-2 text-sm text-pearl-200">{names.join(', ') || 'Appointment'}</p>
+                    <p className="mt-2 text-sm text-pearl-200">{names.join(', ') || '{t('Appointment')}'}</p>
                   </div>
                   <span className="rounded-full border border-gold-400/30 bg-gold-400/10 px-3 py-1 text-xs text-gold-300">{booking.status}</span>
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
-                  <span className="micro-label mr-1">Update status</span>
+                  <span className="micro-label mr-1">{t('Update status')}</span>
                   {STATUS_OPTIONS.map((status) => (
                     <button key={status} type="button" disabled={busyId === booking.id || booking.status === status}
                       onClick={() => void updateStatus(booking, status)}
@@ -90,8 +92,8 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
               </article>
             );
           })}
-          {loading && <p className="py-12 text-center text-sm text-pearl-400">Loading your appointments…</p>}
-          {!loading && !bookings.length && <div className="glass rounded-2xl p-10 text-center"><CalendarDays className="mx-auto text-gold-300" size={28}/><p className="mt-3 text-pearl-100">No assigned appointments yet.</p><p className="mt-1 text-sm text-pearl-400">New bookings assigned to you will appear here.</p></div>}
+          {loading && <p className="py-12 text-center text-sm text-pearl-400">{t('Loading your appointments…')}</p>}
+          {!loading && !bookings.length && <div className="glass rounded-2xl p-10 text-center"><CalendarDays className="mx-auto text-gold-300" size={28}/><p className="mt-3 text-pearl-100">{t('No assigned appointments yet.')}</p><p className="mt-1 text-sm text-pearl-400">{t('New bookings assigned to you will appear here.')}</p></div>}
         </section>
       </div>
     </main>
