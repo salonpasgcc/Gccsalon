@@ -10,6 +10,9 @@ export type Service = {
   durationMin: number;
   price: number;
   active: boolean;
+  nameAr?: string | null;
+  descriptionAr?: string | null;
+  categoryAr?: string | null;
 };
 
 export type Specialist = {
@@ -20,6 +23,8 @@ export type Specialist = {
   specialties: string[];
   onDuty: boolean;
   photo: string;
+  nameAr?: string | null;
+  roleAr?: string | null;
 };
 
 export type BookingStatus = 'Confirmed' | 'In Service' | 'Completed' | 'Cancelled' | 'No-Show';
