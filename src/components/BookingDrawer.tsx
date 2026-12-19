@@ -11,7 +11,7 @@ import {
 } from '../data';
 import { Settings, useBrand, timeToMinutes, withTax } from '../brand';
 import { useI18n } from '../i18n';
-import { createPublicBooking } from '../lib/salon-data';
+import { createPublicBooking, fetchPublicAvailability } from '../lib/salon-data';
 import { getConfiguredSalonSlug, resolveSalonTenant } from '../lib/tenant';
 
 type Props = {
@@ -25,6 +25,12 @@ type Props = {
 type PayOption = 'Online' | 'At Salon';
 
 const STEPS = ['Services', 'Specialist', 'Date & Time', 'Details', 'Confirmed'];
+
+function formatSalonTime(iso: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso));
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return values.hour + ':' + values.minute;
+}
 
 function salonWallTimeToIso(date: string, time: string, timeZone: string): string {
   const [year, month, day] = date.split('-').map(Number);
@@ -42,13 +48,13 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
   const { settings, logoSrc } = useBrand();
   const { t, isArabic } = useI18n();
   const cur = settings.currency;
-  const slots = slotTimes ?? [
+  const fallbackSlots = useMemo(() => slotTimes ?? [
     '09:00', '10:00', '11:00', '12:00', '13:00',
     '14:00', '15:00', '16:00', '17:00', '18:00',
-  ].filter((t) => {
-    const m = timeToMinutes(t);
-    return m >= timeToMinutes(settings.openTime) && m + 60 <= timeToMinutes(settings.closeTime);
-  });
+  ].filter((slot) => {
+    const minutes = timeToMinutes(slot);
+    return minutes >= timeToMinutes(settings.openTime) && minutes + 60 <= timeToMinutes(settings.closeTime);
+  }), [slotTimes, settings.openTime, settings.closeTime]);
 
   const [step, setStep] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -62,6 +68,12 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
   const [pay, setPay] = useState<PayOption>('At Salon');
   const [confirmed, setConfirmed] = useState<{ id: string; specialist: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [availableSlots, setAvailableSlots] = useState<{ time: string; staffId: string }[]>([]);
+  const [availabilityLoaded, setAvailabilityLoaded] = useState(false);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState('');
+  const [slotStaffId, setSlotStaffId] = useState<string | null>(null);
+  const slots = availabilityLoaded ? availableSlots.map((slot) => slot.time) : fallbackSlots;
 
   useEffect(() => {
     if (!open) return;
@@ -71,6 +83,42 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  useEffect(() => {
+    if (!open || step !== 2 || selectedIds.length === 0) return;
+    let active = true;
+    setAvailabilityLoading(true);
+    setAvailabilityLoaded(false);
+    setAvailabilityError('');
+    setAvailableSlots([]);
+    setTime(null);
+    setSlotStaffId(null);
+    void (async () => {
+      try {
+        const salonSlug = getConfiguredSalonSlug();
+        if (!salonSlug) {
+          if (active) setAvailabilityLoaded(false);
+          return;
+        }
+        const tenant = await resolveSalonTenant();
+        if (!tenant) throw new Error('Salon configuration is missing.');
+        const rows = await fetchPublicAvailability({
+          salonSlug, serviceIds: selectedIds, date, staffId: specialistId,
+        });
+        if (!active) return;
+        setAvailableSlots(rows.map((row) => ({
+          time: formatSalonTime(row.startsAt, tenant.timezone),
+          staffId: row.staffId,
+        })));
+        setAvailabilityLoaded(true);
+      } catch (error) {
+        if (active) setAvailabilityError(error instanceof Error ? error.message : 'Unable to load available times.');
+      } finally {
+        if (active) setAvailabilityLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [open, step, selectedIds, date, specialistId]);
 
   const total = useMemo(
     () => withTax(bookingTotal({ serviceIds: selectedIds }, services), settings),
@@ -133,7 +181,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
       const tenant = await resolveSalonTenant();
       if (!salonSlug || !tenant) throw new Error('Salon booking is not configured yet.');
       const bookingId = await createPublicBooking({
-        salonSlug, staffId: specialistId, fallbackStaffIds: eligible.map((person) => person.id), serviceIds: selectedIds,
+        salonSlug, staffId: specialistId ?? slotStaffId, fallbackStaffIds: eligible.map((person) => person.id), serviceIds: selectedIds,
         startsAt: salonWallTimeToIso(date, time, tenant.timezone),
         customerName: name.trim(), customerPhone: phone.trim(),
         customerEmail: email.trim() || undefined, notes: notes.trim() || undefined,
@@ -386,15 +434,19 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
             <p className="micro-label mb-3 flex items-center gap-2">
               <Clock size={12} /> {t('Choose a time')}
             </p>
+            {availabilityLoading && <p className="mb-3 text-xs text-pearl-400">{t('Checking availability…')}</p>}
+            {availabilityError && <p role="alert" className="mb-3 text-xs text-rose-300">{availabilityError}</p>}
+            {availabilityLoaded && availableSlots.length === 0 && <p className="mb-3 text-xs text-pearl-400">{t('No available times for this date.')}</p>}
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {slots.map((t) => {
-                const taken = specialistId ? isSlotTaken(date, t, specialistId) : false;
+                const liveSlot = availableSlots.find((slot) => slot.time === t);
+                const taken = availabilityLoaded ? !liveSlot : specialistId ? isSlotTaken(date, t, specialistId) : false;
                 const sel = time === t;
                 return (
                   <button
                     key={t}
                     disabled={taken}
-                    onClick={() => setTime(t)}
+                    onClick={() => { setTime(t); setSlotStaffId(liveSlot?.staffId ?? null); }}
                     className={`rounded-xl border px-2 py-2.5 text-xs font-medium transition-all ${
                       taken
                         ? 'cursor-not-allowed border-white/5 bg-white/[0.02] text-pearl-400/40 line-through'
