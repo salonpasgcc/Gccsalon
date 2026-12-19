@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -92,3 +92,7 @@
     radial-gradient(ellipse 45% 35% at 90% 10%, rgba(212, 175, 55, 0.05), transparent 60%),
     radial-gradient(ellipse 60% 45% at 50% 100%, rgba(212, 175, 55, 0.04), transparent 70%);
 }
+
+html[lang='ar'] body { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; }
+html[dir='rtl'] { direction: rtl; }
+html[dir='rtl'] .micro-label { letter-spacing: 0; }
