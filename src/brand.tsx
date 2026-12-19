@@ -102,6 +102,8 @@ type BrandCtx = {
   logoSrc: string;
   logoPx: number;
   accent: string;
+  theme: 'dark' | 'light';
+  setTheme: (theme: 'dark' | 'light') => void;
 };
 
 const Ctx = createContext<BrandCtx | null>(null);
@@ -117,6 +119,7 @@ const LOGO_SIZES = { Small: 36, Medium: 48, Large: 64 };
 
 export function BrandProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useLocalStorage<Settings>('lumiere.settings.v1', () => DEFAULT_SETTINGS);
+  const [theme, setTheme] = useLocalStorage<'dark' | 'light'>('salonpas.theme.v1', () => 'dark');
 
   useEffect(() => {
     let active = true;
@@ -168,6 +171,11 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   }, [settings.salonName]);
 
   useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+  }, [theme]);
+
+  useEffect(() => {
     const [r, g, b] = hexToRgb(accent);
     const root = document.documentElement;
     root.style.setProperty('--accent', accent);
@@ -175,7 +183,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   }, [accent]);
 
   return (
-    <Ctx.Provider value={{ settings, update, reset, logoSrc, logoPx, accent }}>
+    <Ctx.Provider value={{ settings, update, reset, logoSrc, logoPx, accent, theme, setTheme }}>
       {children}
     </Ctx.Provider>
   );
