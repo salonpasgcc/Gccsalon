@@ -78,6 +78,26 @@ export async function fetchPublicSalonData(salonId: string): Promise<PublicSalon
   return { services, staff };
 }
 
+export type PublicAvailabilitySlot = { startsAt: string; staffId: string };
+
+export async function fetchPublicAvailability(input: {
+  salonSlug: string;
+  serviceIds: string[];
+  date: string;
+  staffId: string | null;
+}): Promise<PublicAvailabilitySlot[]> {
+  const db = supabase;
+  if (!db) throw new Error('Supabase is not configured for this deployment.');
+  const { data, error } = await db.rpc('get_public_available_slots', {
+    p_salon_slug: input.salonSlug,
+    p_service_ids: input.serviceIds,
+    p_date: input.date,
+    p_staff_id: input.staffId,
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((slot) => ({ startsAt: slot.starts_at, staffId: slot.staff_id }));
+}
+
 /** Creates a booking only through the database RPC; slot, staff and price checks happen server-side. */
 export async function createPublicBooking(input: {
   salonSlug: string;
