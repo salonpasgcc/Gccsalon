@@ -14,7 +14,7 @@ create or replace function public.create_public_booking(
 returns uuid
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_salon public.salons%rowtype;
@@ -31,6 +31,14 @@ declare
 begin
   if coalesce(trim(p_customer_name), '') = '' or coalesce(trim(p_customer_phone), '') = '' then
     raise exception 'Customer name and phone are required';
+  end if;
+  if length(trim(p_customer_name)) > 120 or length(trim(p_customer_phone)) > 32
+     or coalesce(length(trim(p_customer_email)), 0) > 254
+     or coalesce(length(trim(p_notes)), 0) > 1000 then
+    raise exception 'Customer details exceed the allowed length';
+  end if;
+  if p_payment_method is distinct from 'pay_at_salon'::public.payment_method then
+    raise exception 'This payment method is not enabled';
   end if;
   if p_service_ids is null or cardinality(p_service_ids) = 0 or cardinality(p_service_ids) > 8 then
     raise exception 'Select between 1 and 8 services';
@@ -125,11 +133,10 @@ begin
       and tstzrange(b.starts_at, b.ends_at, '[)') && tstzrange(p_starts_at, v_ends_at, '[)')
   ) then raise exception 'This appointment slot has just been booked'; end if;
 
+  -- Do not let an unverified public phone number overwrite or claim an existing customer identity.
   insert into public.customers (salon_id, full_name, phone, email)
   values (v_salon.id, trim(p_customer_name), trim(p_customer_phone), nullif(trim(p_customer_email), ''))
-  on conflict (salon_id, phone) do update
-    set full_name = excluded.full_name,
-        email = coalesce(excluded.email, public.customers.email)
+  on conflict (salon_id, phone) do nothing
   returning id into v_customer_id;
 
   v_tax := case when v_salon.vat_enabled then round(v_subtotal * v_salon.vat_percent / 100, 3) else 0 end;
