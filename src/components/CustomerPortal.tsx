@@ -13,7 +13,7 @@ import { useI18n } from '../i18n';
 
 type Filter = 'All' | Category;
 
-export function CustomerPortal({ signedIn, onSignIn, onCreateAccount, onOpenVisits, visitsOpen, onCloseVisits }: { signedIn: boolean; onSignIn: () => void; onCreateAccount: () => void; onOpenVisits: () => void; visitsOpen: boolean; onCloseVisits: () => void }) {
+export function CustomerPortal({ signedIn, customerEmail, onSignIn, onCreateAccount, onOpenVisits, visitsOpen, onCloseVisits }: { signedIn: boolean; customerEmail: string | null; onSignIn: () => void; onCreateAccount: () => void; onOpenVisits: () => void; visitsOpen: boolean; onCloseVisits: () => void }) {
   const { services, specialists, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings } = useBrand();
@@ -35,11 +35,13 @@ export function CustomerPortal({ signedIn, onSignIn, onCreateAccount, onOpenVisi
   };
 
   const openBooking = (specialistId?: string) => {
+    if (!signedIn) { onSignIn(); return; }
     setPreselect(specialistId);
     setBookingOpen(true);
   };
 
   const openWithPending = () => {
+    if (!signedIn) { onSignIn(); return; }
     setPreselect(undefined);
     setBookingOpen(true);
   };
@@ -264,7 +266,9 @@ export function CustomerPortal({ signedIn, onSignIn, onCreateAccount, onOpenVisi
       </footer>
 
       <BookingDrawer
-        open={bookingOpen}
+        open={bookingOpen && signedIn}
+        signedIn={signedIn}
+        customerEmail={customerEmail ?? ''}
         onClose={() => {
           setBookingOpen(false);
           setPendingIds([]);
