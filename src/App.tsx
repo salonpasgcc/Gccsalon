@@ -118,14 +118,14 @@ function Shell() {
   useEffect(() => {
     if (!supabase) return;
     let active = true;
-    const syncCustomerSession = async (userId: string | undefined, email: string | undefined) => {
-      if (!active || !userId) { if (active) setCustomerEmail(null); return; }
+    const syncCustomerSession = async (userId: string | undefined, email: string | undefined, emailConfirmedAt: string | undefined) => {
+      if (!active || !userId || !email || !emailConfirmedAt) { if (active) setCustomerEmail(null); return; }
       const { data: memberships } = await supabase.from('salon_members').select('id').eq('user_id', userId).eq('is_active', true).limit(1);
       if (active) setCustomerEmail(memberships?.length ? null : (email ?? null));
     };
-    void supabase.auth.getSession().then(({ data }) => syncCustomerSession(data.session?.user.id, data.session?.user.email));
+    void supabase.auth.getSession().then(({ data }) => syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.email_confirmed_at));
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      void syncCustomerSession(session?.user.id, session?.user.email);
+      void syncCustomerSession(session?.user.id, session?.user.email, session?.user.email_confirmed_at);
     });
     return () => { active = false; authListener.subscription.unsubscribe(); };
   }, []);
