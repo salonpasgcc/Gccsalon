@@ -9,7 +9,9 @@ export type Settings = {
   logoUrl: string;
   logoSize: 'Small' | 'Medium' | 'Large';
   salonName: string;
+  salonNameAr?: string;
   tagline: string;
+  taglineAr?: string;
   accentPreset: AccentPreset;
   accentCustom: string;
   useCustomAccent: boolean;
@@ -125,7 +127,9 @@ export function BrandProvider({ children }: { children: ReactNode }) {
       setSettings((previous) => ({
         ...previous,
         salonName: tenant.name,
+        salonNameAr: tenant.name_ar ?? '',
         tagline: tenant.tagline ?? previous.tagline,
+        taglineAr: tenant.tagline_ar ?? '',
         logoUrl: tenant.logo_url ?? '',
         logoSize: tenant.logo_size === 'small' ? 'Small' : tenant.logo_size === 'large' ? 'Large' : 'Medium',
         accentPreset: preset ?? 'Champagne Gold',
