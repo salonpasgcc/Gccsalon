@@ -5,6 +5,7 @@ Apply migrations in filename order, including:
 - 202612190006_owner_bootstrap.sql
 - 202612190007_demo_salon_arabic_content.sql
 - 202612190008_any_specialist_booking.sql
+- 202612190009_public_availability.sql
 
 The owner bootstrap function requires an authenticated Supabase user and permits the first owner claim only while the salon has no rows in salon_members. It serializes competing first-owner claims and creates the user's profile and owner membership in one transaction.
 
@@ -14,10 +15,9 @@ The public storefront loads active services, staff and staff-service assignments
 
 ## Remaining work
 
-- Live availability lookup before the customer selects a time; the final booking RPC remains the authoritative validation.
-- Persist salon branding/settings edits from the owner settings screen.
+- Full staff schedule and service-assignment management.
 - Complete staff schedule and service-assignment management.
 - Replace local-only booking pass history with a secure, cross-device customer lookup.
 - Add verified payment gateway callbacks and notifications.
 
-The dashboard still contains local/demo fallback data for some areas. Test the migrations, owner/staff RLS permissions, booking concurrency and full customer-to-owner workflow before treating the product as production-ready.
+The owner settings screen now saves branding, logo uploads and business preferences to the salon record. The booking flow queries live slots before selection, then the booking RPC validates the slot again. The dashboard still contains local/demo fallback data for some areas. Test the migrations, owner/staff RLS permissions, booking concurrency and full customer-to-owner workflow before treating the product as production-ready.
