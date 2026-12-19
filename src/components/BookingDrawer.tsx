@@ -10,6 +10,7 @@ import {
   formatPrice, formatTime, serviceById, shortId, todayISO, toISODate,
 } from '../data';
 import { Settings, useBrand, timeToMinutes, withTax } from '../brand';
+import { useI18n } from '../i18n';
 
 type Props = {
   open: boolean;
@@ -27,6 +28,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
   const { services, specialists, addBooking, isSlotTaken, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings, logoSrc } = useBrand();
+  const { t, isArabic } = useI18n();
   const cur = settings.currency;
   const slots = slotTimes ?? [
     '09:00', '10:00', '11:00', '12:00', '13:00',
@@ -181,8 +183,8 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
     <Drawer
       open={open}
       onClose={close}
-      title={confirmed ? 'Appointment Pass' : 'Reserve Your Ritual'}
-      subtitle={`Step ${step + 1} of 5 — ${STEPS[step]}`}
+      title={confirmed ? t('Appointment Pass') : t('Reserve Your Ritual')}
+      subtitle={`${t('Step')} ${step + 1} ${t('of')} 5 — ${t(STEPS[step])}`}
       wide
       footer={
         confirmed ? (
@@ -194,7 +196,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
         ) : (
           <div className="flex items-center justify-between gap-3">
             <div className="text-sm">
-              <span className="text-pearl-400">Total</span>{' '}
+              <span className="text-pearl-400">{t('Total')}</span>{' '}
               <span className="font-semibold text-gold-300">{formatPrice(total, cur)}</span>{' '}
               <span className="text-pearl-400">· {duration} min</span>
             </div>
@@ -227,7 +229,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                   i < step ? 'bg-gold-400' : i === step ? 'bg-gold-300' : 'bg-white/10'
                 }`}
               />
-              <span className={`micro-label ${i <= step ? 'text-gold-300' : ''}`}>{label}</span>
+              <span className={`micro-label ${i <= step ? 'text-gold-300' : ''}`}>{t(label)}</span>
             </div>
           ))}
         </div>
@@ -262,7 +264,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                   <p className="mt-0.5 text-xs text-pearl-300">{svc.description}</p>
                   <div className="mt-2 flex items-center gap-3 text-[11px] text-pearl-400">
                     <span className="flex items-center gap-1">
-                      <Clock size={11} /> {svc.durationMin} min
+                      <Clock size={11} /> {svc.durationMin} {t('min')}
                     </span>
                     <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5">
                       {svc.category}
@@ -289,8 +291,8 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
               <Users size={20} className="text-gold-300" />
             </div>
             <div>
-              <h4 className="font-medium text-pearl-50">Any Available Specialist</h4>
-              <p className="text-xs text-pearl-300">Fastest option — we assign the best match.</p>
+              <h4 className="font-medium text-pearl-50">{t('Any Available Specialist')}</h4>
+              <p className="text-xs text-pearl-300">{t('Fastest option — we assign the best match.')}</p>
             </div>
           </button>
           {specialists
@@ -322,7 +324,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                         : 'border-zinc-400/30 bg-zinc-400/10 text-zinc-300'
                     }`}
                   >
-                    {sp.onDuty ? 'Available' : 'Off'}
+                    {sp.onDuty ? t('Available') : t('Off')}
                   </span>
                 </button>
               );
@@ -432,7 +434,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
             />
           </Field>
           <div>
-            <p className="micro-label mb-3">Payment option</p>
+            <p className="micro-label mb-3">{t('Payment option')}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {payChoices
                 .filter((opt) => opt.enabled)
@@ -483,7 +485,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
               )}
               <div>
                 <p className="micro-label text-gold-300">{settings.salonName}</p>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-pearl-400">Digital Appointment Pass</p>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-pearl-400">{t('Digital Appointment Pass')}</p>
               </div>
             </div>
             <p className="mt-2 font-mono text-2xl tracking-widest text-pearl-50">
@@ -501,7 +503,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
               })}
               {settings.taxEnabled && (
                 <div className="flex justify-between text-pearl-300">
-                  <span>Subtotal</span>
+                  <span>{t('Subtotal')}</span>
                   <span>{formatPrice(subtotal, cur)}</span>
                 </div>
               )}
@@ -512,37 +514,37 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 </div>
               )}
               <div className="flex justify-between border-t border-white/10 pt-2 font-medium text-pearl-50">
-                <span>Total</span>
+                <span>{t('Total')}</span>
                 <span className="text-gold-300">{formatPrice(total, cur)}</span>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4 text-left text-xs">
               <div>
-                <p className="micro-label">Specialist</p>
+                <p className="micro-label">{t('Specialist')}</p>
                 <p className="mt-1 text-pearl-100">{confirmed.specialist}</p>
               </div>
               <div>
-                <p className="micro-label">When</p>
+                <p className="micro-label">{t('When')}</p>
                 <p className="mt-1 text-pearl-100">
                   {formatDateLabel(date)} · {formatTime(time!)}
                 </p>
               </div>
               <div>
-                <p className="micro-label">Payment</p>
+                <p className="micro-label">{t('Payment')}</p>
                 <p className="mt-1 flex items-center gap-1 text-pearl-100">
                   <CheckCircle2 size={12} className="text-emerald-300" />
                   {pay === 'Online' ? 'Paid Online' : 'Due at Salon'}
                 </p>
               </div>
               <div>
-                <p className="micro-label">Status</p>
+                <p className="micro-label">{t('Status')}</p>
                 <p className="mt-1 text-pearl-100">Confirmed</p>
               </div>
             </div>
           </div>
         </div>
       )}
-    </Drawer>
+      </div>\n    </Drawer>
   );
 }
 
