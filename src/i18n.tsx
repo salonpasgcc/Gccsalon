@@ -5,6 +5,16 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  "My Appointments": "مواعيدي",
+  "In Service": "قيد الخدمة",
+  "Completed": "مكتمل",
+  "Cancelled": "ملغى",
+  "No-Show": "لم يحضر",
+  "Unable to load your appointments.": "تعذر تحميل مواعيدك.",
+  "Unable to update appointment status.": "تعذر تحديث حالة الموعد.",
+  "Only an email assigned by the salon owner to an active staff profile can activate staff access after verification. This sign-up does not create owner or manager access.": "يمكن تفعيل صلاحية الموظف فقط باستخدام بريد إلكتروني حدده مالك الصالون لملف موظف نشط وبعد التحقق منه. لا ينشئ هذا التسجيل صلاحية مالك أو مدير.",
+  "This account has no active owner, manager, or staff access. Staff must use the verified email assigned by the salon owner.": "لا يملك هذا الحساب صلاحية نشطة. يجب على الموظف استخدام البريد الإلكتروني الموثق الذي حدده مالك الصالون.",
+  "Staff login created. Check the assigned email and verify it, then sign in here. Access is activated only if the salon owner assigned this exact email to an active staff profile.": "تم إنشاء حساب الموظف. تحقق من البريد الإلكتروني المخصص ثم سجل الدخول هنا. يتم تفعيل الصلاحية فقط إذا كان مالك الصالون قد خصص هذا البريد نفسه لملف موظف نشط.",
   'Checking secure team access…': 'جارٍ التحقق من صلاحية دخول الفريق…',
   'Restricted team area': 'منطقة دخول الفريق المصرح بها',
   'Team access': 'دخول الفريق',
