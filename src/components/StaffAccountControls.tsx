@@ -41,7 +41,7 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
       if (email) {
         const { error: saveError } = await supabase.from('staff_account_links').upsert(
           { staff_id: person.id, salon_id: salonId, email },
-          { onConflict: 'staff_id,salon_id' },
+          { onConflict: 'staff_id' },
         );
         if (saveError) throw saveError;
       } else {
