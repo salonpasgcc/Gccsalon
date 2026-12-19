@@ -38,7 +38,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!supabase) return;
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true); setError('');
     try {
       {
         const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
