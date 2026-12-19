@@ -279,16 +279,16 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 </div>
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="font-medium text-pearl-50">{t(svc.name)}</h4>
+                    <h4 className="font-medium text-pearl-50">{isArabic && svc.nameAr ? svc.nameAr : t(svc.name)}</h4>
                     <span className="text-sm font-semibold text-gold-300">{formatPrice(svc.price, cur)}</span>
                   </div>
-                  <p className="mt-0.5 text-xs text-pearl-300">{t(svc.description)}</p>
+                  <p className="mt-0.5 text-xs text-pearl-300">{isArabic && svc.descriptionAr ? svc.descriptionAr : t(svc.description)}</p>
                   <div className="mt-2 flex items-center gap-3 text-[11px] text-pearl-400">
                     <span className="flex items-center gap-1">
                       <Clock size={11} /> {svc.durationMin} {t('min')}
                     </span>
                     <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5">
-                      {t(svc.category)}
+                      {isArabic && svc.categoryAr ? svc.categoryAr : t(svc.category)}
                     </span>
                   </div>
                 </div>
@@ -333,9 +333,9 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 >
                   <img src={sp.photo} alt={sp.name} className="h-12 w-12 rounded-full object-cover" />
                   <div className="flex-1">
-                    <h4 className="font-medium text-pearl-50">{sp.name}</h4>
+                    <h4 className="font-medium text-pearl-50">{isArabic && sp.nameAr ? sp.nameAr : sp.name}</h4>
                     <p className="text-xs text-pearl-300">
-                      {t(sp.role)} · ★ {sp.rating.toFixed(1)}
+                      {isArabic && sp.roleAr ? sp.roleAr : t(sp.role)} · ★ {sp.rating.toFixed(1)}
                     </p>
                   </div>
                   <span
