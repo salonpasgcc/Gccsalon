@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, LayoutDashboard, LogIn, LogOut, Mail, X } from 'lucide-react';
+import { CalendarDays, LayoutDashboard, LogIn, LogOut, Mail, Moon, Sun, X } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { CustomerPortal } from './components/CustomerPortal';
 import { OwnerDashboard } from './components/OwnerDashboard';
@@ -14,7 +14,7 @@ type View = 'portal' | 'dashboard';
 
 function TopBar({ view, setView, customerEmail, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
   const { bookings } = useStore();
-  const { settings, logoSrc, logoPx } = useBrand();
+  const { settings, logoSrc, logoPx, theme, setTheme } = useBrand();
   const { language, setLanguage, t } = useI18n();
   const upcoming = bookings.filter((b) => b.status === 'Confirmed').length;
   const displaySalonName = language === 'ar' && settings.salonNameAr ? settings.salonNameAr : settings.salonName;
@@ -63,6 +63,7 @@ function TopBar({ view, setView, customerEmail, onSignIn, onSignOut, onOpenVisit
           </span>
         </button>
         <nav className="flex items-center gap-2">
+          <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} className="rounded-full border border-white/15 p-2.5 text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button>
           <button onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')} aria-label={language === 'en' ? 'Switch to Arabic' : 'Switch to English'} className="rounded-full border border-white/15 px-3 py-2 text-xs font-semibold text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{language === 'en' ? 'العربية' : 'English'}</button>
           {customerEmail ? (
             <>
