@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BadgeDollarSign, CalendarCheck, DollarSign, Plus, Search, Users,
 } from 'lucide-react';
@@ -22,7 +22,7 @@ type PayFilter = 'All' | 'Paid' | 'Unpaid';
 const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
 
 export function OwnerDashboard({ salonId }: { salonId: string }) {
-  const { bookings, services, specialists, togglePayment, setBookingStatus, toastApi } = useStore();
+  const { bookings, services, specialists, togglePayment, setBookingStatus, loadManagedBookings, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings } = useBrand();
   const cur = settings.currency;
@@ -36,6 +36,14 @@ export function OwnerDashboard({ salonId }: { salonId: string }) {
   const [dateFilter, setDateFilter] = useState(todayISO());
   const [detail, setDetail] = useState<Booking | null>(null);
   const [walkInOpen, setWalkInOpen] = useState(false);
+
+  useEffect(() => {
+    void loadManagedBookings(salonId).catch((error: unknown) => {
+      toast(error instanceof Error ? error.message : 'Unable to load bookings.', 'error');
+    });
+    // Load once per salon session; the store action is intentionally not a reactive dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [salonId]);
 
   const today = todayISO();
 
