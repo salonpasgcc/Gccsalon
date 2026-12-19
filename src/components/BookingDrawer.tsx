@@ -11,6 +11,8 @@ import {
 } from '../data';
 import { Settings, useBrand, timeToMinutes, withTax } from '../brand';
 import { useI18n } from '../i18n';
+import { createPublicBooking } from '../lib/salon-data';
+import { getConfiguredSalonSlug, resolveSalonTenant } from '../lib/tenant';
 
 type Props = {
   open: boolean;
@@ -23,6 +25,16 @@ type Props = {
 type PayOption = 'Online' | 'At Salon';
 
 const STEPS = ['Services', 'Specialist', 'Date & Time', 'Details', 'Confirmed'];
+
+function salonWallTimeToIso(date: string, time: string, timeZone: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  const target = Date.UTC(year, month - 1, day, hour, minute);
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(target));
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const represented = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), Number(values.hour), Number(values.minute));
+  return new Date(target - (represented - target)).toISOString();
+}
 
 export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselectedServiceIds, slotTimes }: Props) {
   const { services, specialists, addBooking, isSlotTaken, toastApi } = useStore();
@@ -49,6 +61,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
   const [notes, setNotes] = useState('');
   const [pay, setPay] = useState<PayOption>('At Salon');
   const [confirmed, setConfirmed] = useState<{ id: string; specialist: string } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -112,27 +125,34 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
 
   const pickSpecialist = (id: string | null) => setSpecialistId(id);
 
-  const confirm = () => {
-    const specialist = specialistId
-      ? specialists.find((s) => s.id === specialistId)
-      : undefined;
-    const assigned = specialist?.name ?? 'Any Available Specialist';
-    const booking = addBooking({
-      serviceIds: selectedIds,
-      specialistId: specialistId ?? 'any',
-      date,
-      time: time!,
-      customerName: name.trim(),
-      customerPhone: phone.trim(),
-      customerEmail: email.trim(),
-      notes: notes.trim() || undefined,
-      paymentMethod: pay,
-      payment: 'Unpaid',
-      source: 'Online',
-    });
-    setConfirmed({ id: booking.id, specialist: assigned });
-    setStep(4);
-    toast(t('Booking confirmed!'));
+  const confirm = async () => {
+    if (submitting || !time) return;
+    setSubmitting(true);
+    try {
+      const salonSlug = getConfiguredSalonSlug();
+      const tenant = await resolveSalonTenant();
+      if (!salonSlug || !tenant) throw new Error('Salon booking is not configured yet.');
+      const bookingId = await createPublicBooking({
+        salonSlug, staffId: specialistId, serviceIds: selectedIds,
+        startsAt: salonWallTimeToIso(date, time, tenant.timezone),
+        customerName: name.trim(), customerPhone: phone.trim(),
+        customerEmail: email.trim() || undefined, notes: notes.trim() || undefined,
+      });
+      const specialist = specialistId ? specialists.find((s) => s.id === specialistId) : undefined;
+      const assigned = specialist?.name ?? 'Any Available Specialist';
+      addBooking({
+        id: bookingId, serviceIds: selectedIds, specialistId: specialistId ?? 'any', date, time,
+        customerName: name.trim(), customerPhone: phone.trim(), customerEmail: email.trim(),
+        notes: notes.trim() || undefined, paymentMethod: 'At Salon', payment: 'Unpaid', source: 'Online',
+      });
+      setConfirmed({ id: bookingId, specialist: assigned });
+      setStep(4);
+      toast(t('Booking confirmed!'));
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Unable to confirm this booking. Please try another time.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const payChoices: { key: PayOption; title: string; desc: string; icon: React.ReactNode; enabled: boolean }[] = [
@@ -164,8 +184,8 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
             : true;
 
   const goNext = () => {
+    if (step === 3) { void confirm(); return; }
     if (step < 4) setStep(step + 1);
-    if (step === 3) confirm();
   };
   const goBack = () => setStep((s) => Math.max(0, s - 1));
 
@@ -208,10 +228,10 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
               )}
               <button
                 onClick={goNext}
-                disabled={!canNext}
+                disabled={!canNext || submitting}
                 className="btn-gold flex items-center gap-2 px-6 py-3 text-sm"
               >
-                {step === 3 ? t('Confirm Booking') : t('Continue')}{' '}
+                {submitting ? t('Booking…') : step === 3 ? t('Confirm Booking') : t('Continue')}{' '}
                 {step === 3 ? <Check size={15} /> : <ArrowRight size={15} />}
               </button>
             </div>
