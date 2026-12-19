@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, LayoutDashboard } from 'lucide-react';
+import { CalendarDays, LayoutDashboard, LogIn, LogOut, Mail, X } from 'lucide-react';
+import { supabase } from './lib/supabase';
 import { CustomerPortal } from './components/CustomerPortal';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { ToastStack } from './Toast';
@@ -11,7 +12,7 @@ import { I18nProvider, useI18n } from './i18n';
 
 type View = 'portal' | 'dashboard';
 
-function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
+function TopBar({ view, setView, customerEmail, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
   const { bookings } = useStore();
   const { settings, logoSrc, logoPx } = useBrand();
   const { language, setLanguage, t } = useI18n();
@@ -63,6 +64,14 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
         </button>
         <nav className="flex items-center gap-2">
           <button onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')} aria-label={language === 'en' ? 'Switch to Arabic' : 'Switch to English'} className="rounded-full border border-white/15 px-3 py-2 text-xs font-semibold text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{language === 'en' ? 'العربية' : 'English'}</button>
+          {customerEmail ? (
+            <>
+              <button onClick={onOpenVisits} className="rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20">{t('Your Visits')}</button>
+              <button onClick={onSignOut} aria-label={t('Sign out')} className="rounded-full border border-white/10 p-2.5 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300"><LogOut size={15}/></button>
+            </>
+          ) : (
+            <button onClick={onSignIn} className="flex items-center gap-2 rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20"><LogIn size={14}/>{t('Sign In')}</button>
+          )}
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -98,7 +107,28 @@ function Shell() {
   const [tenantLoading, setTenantLoading] = useState(true);
   const [tenantError, setTenantError] = useState('');
   const { toastApi } = useStore();
-  const { dir } = useI18n();
+  const { dir, t } = useI18n();
+  const [customerEmail, setCustomerEmail] = useState<string | null>(null);
+  const [customerAuthBusy, setCustomerAuthBusy] = useState(false);
+  const [customerAuthOpen, setCustomerAuthOpen] = useState(false);
+  const [customerAuthEmail, setCustomerAuthEmail] = useState('');
+  const [customerAuthMessage, setCustomerAuthMessage] = useState('');
+  const [visitsOpen, setVisitsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    const syncCustomerSession = async (userId: string | undefined, email: string | undefined) => {
+      if (!active || !userId) { if (active) setCustomerEmail(null); return; }
+      const { data: memberships } = await supabase.from('salon_members').select('id').eq('user_id', userId).eq('is_active', true).limit(1);
+      if (active) setCustomerEmail(memberships?.length ? null : (email ?? null));
+    };
+    void supabase.auth.getSession().then(({ data }) => syncCustomerSession(data.session?.user.id, data.session?.user.email));
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      void syncCustomerSession(session?.user.id, session?.user.email);
+    });
+    return () => { active = false; authListener.subscription.unsubscribe(); };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -111,8 +141,31 @@ function Shell() {
 
   return (
     <div className="min-h-screen bg-obsidian" dir={dir}>
-      <TopBar view={view} setView={setView} />
-      {view === 'portal' ? <CustomerPortal /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
+      <TopBar view={view} setView={setView} customerEmail={customerEmail} onSignIn={() => { setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onSignOut={() => { void supabase?.auth.signOut(); setVisitsOpen(false); }} onOpenVisits={() => setVisitsOpen(true)} />
+      {view === 'portal' ? <CustomerPortal signedIn={Boolean(customerEmail)} onSignIn={() => setCustomerAuthOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
+      {customerAuthOpen && !customerEmail && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" dir={dir}>
+          <button type="button" aria-label={t('Close')} className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setCustomerAuthOpen(false)} />
+          <section role="dialog" aria-modal="true" aria-labelledby="customer-signin-title" className="glass-strong relative w-full max-w-md rounded-3xl p-7 shadow-glass">
+            <button type="button" onClick={() => setCustomerAuthOpen(false)} aria-label={t('Close')} className="absolute right-5 top-5 rounded-full border border-white/10 p-2 text-pearl-300 hover:text-gold-300"><X size={15}/></button>
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/30 bg-gold-400/10 text-gold-300"><Mail size={20}/></div>
+            <p className="micro-label text-gold-300">{t('Customer account')}</p>
+            <h2 id="customer-signin-title" className="mt-2 font-display text-3xl text-pearl-50">{t('Sign In')}</h2>
+            <p className="mt-2 text-sm leading-6 text-pearl-300">{t('Enter your email and we will send you a secure sign-in link.')}</p>
+            <form className="mt-6 space-y-4" onSubmit={async (event) => {
+              event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Sign-in is not configured yet.')); return; }
+              setCustomerAuthBusy(true); setCustomerAuthMessage('');
+              const { error } = await supabase.auth.signInWithOtp({ email: customerAuthEmail.trim(), options: { emailRedirectTo: window.location.origin } });
+              setCustomerAuthBusy(false);
+              setCustomerAuthMessage(error ? error.message : t('Check your inbox for the secure sign-in link.'));
+            }}>
+              <label className="block"><span className="micro-label mb-2 block">{t('Email')}</span><input className="field" type="email" value={customerAuthEmail} onChange={(event) => setCustomerAuthEmail(event.target.value)} autoComplete="email" required placeholder="you@example.com" /></label>
+              {customerAuthMessage && <p role="status" className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{customerAuthMessage}</p>}
+              <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Sending…') : t('Send sign-in link')}</button>
+            </form>
+          </section>
+        </div>
+      )}
       <ToastStack api={toastApi} />
     </div>
   );
