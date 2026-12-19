@@ -5,6 +5,12 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  "Enter a staff email address before saving.": "أدخل البريد الإلكتروني للموظف قبل الحفظ.",
+  "Enter a valid email address.": "أدخل عنوان بريد إلكتروني صالحاً.",
+  "This staff profile is already linked to an account. Deactivate it in the Staff tab to revoke access.": "ملف الموظف مرتبط بالفعل بحساب. عطّل ملف الموظف من تبويب الموظفين لإلغاء الصلاحية.",
+  "Account linked": "الحساب مرتبط",
+  "Owner-only. Assign each staff member a unique email. They can create their login from Team Access, verify that email, then sign in there. Only the exact assigned email can activate access to that staff profile. Once linked, deactivate the staff profile to revoke access. Email changes do not transfer an already linked account.": "للمالك فقط. خصص بريداً إلكترونياً فريداً لكل موظف. يمكن للموظف إنشاء حسابه من صفحة دخول الفريق والتحقق من البريد ثم تسجيل الدخول. يتم تفعيل الحساب فقط باستخدام البريد المخصص لهذا الملف. بعد ربط الحساب، عطّل ملف الموظف لإلغاء الصلاحية. تغيير البريد لا ينقل الحساب المرتبط بالفعل.",
+
   "Unable to load your appointments.": "تعذر تحميل مواعيدك.",
   "Unable to update appointment status.": "تعذر تحديث حالة الموعد.",
 
