@@ -6,6 +6,10 @@ const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
   'Customer Portal': 'بوابة العملاء', 'Owner Dashboard': 'لوحة تحكم المالك',
+  'Sign In': 'تسجيل الدخول', 'Your Visits': 'زياراتك', 'Sign out': 'تسجيل الخروج',
+  'Customer account': 'حساب العميل', 'Enter your email and we will send you a secure sign-in link.': 'أدخل بريدك الإلكتروني وسنرسل إليك رابط تسجيل دخول آمن.',
+  'Sign-in is not configured yet.': 'لم يتم إعداد تسجيل الدخول بعد.', 'Check your inbox for the secure sign-in link.': 'تحقق من بريدك الوارد للحصول على رابط تسجيل الدخول الآمن.',
+  'Sending…': 'جارٍ الإرسال…', 'Send sign-in link': 'إرسال رابط تسجيل الدخول',
   'Salon & Spa': 'صالون وسبا', 'Book Appointment': 'احجز موعداً', 'My Bookings': 'حجوزاتي',
   'Client Rating': 'تقييم العملاء', 'Specialists': 'الأخصائيون', 'Instant Booking': 'حجز فوري',
   'The Menu': 'قائمة الخدمات', 'Services': 'الخدمات', 'All': 'الكل',
