@@ -1,77 +1,90 @@
 import { supabase } from './supabase';
-
-export type SalonServiceRow = {
-  id: string;
-  name: string;
-  description: string | null;
-  category: string;
-  duration_minutes: number;
-  price: number | string;
-  is_active: boolean;
-};
-
-export type SalonStaffRow = {
-  id: string;
-  display_name: string;
-  role_title: string | null;
-  avatar_url: string | null;
-  rating: number | string;
-  is_active: boolean;
-};
+import type { Category, Service, Specialist } from '../data';
 
 export type PublicSalonData = {
-  services: SalonServiceRow[];
-  staff: SalonStaffRow[];
+  services: Service[];
+  staff: Specialist[];
 };
 
-export type PublicBookingInput = {
+type ServiceRecord = {
+  id: string; name: string; description: string | null; category: string;
+  duration_minutes: number; price: number | string; is_active: boolean; sort_order: number;
+};
+type StaffRecord = {
+  id: string; display_name: string; role_title: string | null;
+  avatar_url: string | null; rating: number | string; is_active: boolean;
+};
+type AssignmentRecord = { staff_id: string; service_id: string };
+
+const categoryNames: Category[] = ['Hair Studio', 'Spa & Massage', 'Nails', 'Facial & Glow'];
+function asCategory(value: string): Category {
+  return categoryNames.includes(value as Category) ? value as Category : 'Hair Studio';
+}
+
+/** Fetches live, public catalogue data for this salon. No customer or booking data is exposed. */
+export async function fetchPublicSalonData(salonId: string): Promise<PublicSalonData> {
+  if (!supabase) throw new Error('Supabase is not configured for this deployment.');
+
+  const [servicesResult, staffResult, assignmentsResult] = await Promise.all([
+    supabase.from('services')
+      .select('id,name,description,category,duration_minutes,price,is_active,sort_order')
+      .eq('salon_id', salonId).eq('is_active', true).order('sort_order', { ascending: true }),
+    supabase.from('staff')
+      .select('id,display_name,role_title,avatar_url,rating,is_active')
+      .eq('salon_id', salonId).eq('is_active', true).order('display_name', { ascending: true }),
+    supabase.from('staff_services').select('staff_id,service_id').eq('salon_id', salonId),
+  ]);
+
+  if (servicesResult.error) throw new Error(servicesResult.error.message);
+  if (staffResult.error) throw new Error(staffResult.error.message);
+  if (assignmentsResult.error) throw new Error(assignmentsResult.error.message);
+
+  const serviceRows = (servicesResult.data ?? []) as ServiceRecord[];
+  const staffRows = (staffResult.data ?? []) as StaffRecord[];
+  const assignments = (assignmentsResult.data ?? []) as AssignmentRecord[];
+  const serviceById = new Map(serviceRows.map((service) => [service.id, service]));
+
+  const services: Service[] = serviceRows.map((service) => ({
+    id: service.id,
+    name: service.name,
+    description: service.description ?? '',
+    category: asCategory(service.category),
+    durationMin: service.duration_minutes,
+    price: Number(service.price),
+    active: service.is_active,
+  }));
+
+  const staff: Specialist[] = staffRows.map((person) => {
+    const assigned = assignments
+      .filter((assignment) => assignment.staff_id === person.id)
+      .map((assignment) => serviceById.get(assignment.service_id))
+      .filter((service): service is ServiceRecord => Boolean(service));
+    return {
+      id: person.id,
+      name: person.display_name,
+      role: person.role_title ?? 'Specialist',
+      rating: Number(person.rating),
+      specialties: Array.from(new Set(assigned.map((service) => service.category))),
+      onDuty: true,
+      photo: person.avatar_url ?? '',
+    };
+  });
+
+  return { services, staff };
+}
+
+/** Creates a booking only through the database RPC; slot, staff and price checks happen server-side. */
+export async function createPublicBooking(input: {
   salonSlug: string;
-  staffId: string;
+  staffId: string | null;
   serviceIds: string[];
   startsAt: string;
   customerName: string;
   customerPhone: string;
   customerEmail?: string;
   notes?: string;
-  paymentMethod?: 'pay_at_salon' | 'card' | 'apple_pay' | 'tabby' | 'tamara' | 'bank_transfer';
-};
-
-/**
- * Fetch only public storefront records. Customer records and bookings are never
- * queried from the browser storefront; booking creation goes through the
- * database's validated create_public_booking RPC.
- */
-export async function fetchPublicSalonData(salonId: string): Promise<PublicSalonData> {
+}): Promise<string> {
   if (!supabase) throw new Error('Supabase is not configured for this deployment.');
-
-  const [servicesResult, staffResult] = await Promise.all([
-    supabase
-      .from('services')
-      .select('id, name, description, category, duration_minutes, price, is_active')
-      .eq('salon_id', salonId)
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true }),
-    supabase
-      .from('staff')
-      .select('id, display_name, role_title, avatar_url, rating, is_active')
-      .eq('salon_id', salonId)
-      .eq('is_active', true)
-      .order('display_name', { ascending: true }),
-  ]);
-
-  if (servicesResult.error) throw new Error(servicesResult.error.message);
-  if (staffResult.error) throw new Error(staffResult.error.message);
-
-  return {
-    services: (servicesResult.data ?? []) as SalonServiceRow[],
-    staff: (staffResult.data ?? []) as SalonStaffRow[],
-  };
-}
-
-/** Server-side RPC validates salon, service assignment, opening hours and overlaps. */
-export async function createPublicBooking(input: PublicBookingInput): Promise<string> {
-  if (!supabase) throw new Error('Supabase is not configured for this deployment.');
-
   const { data, error } = await supabase.rpc('create_public_booking', {
     p_salon_slug: input.salonSlug,
     p_staff_id: input.staffId,
@@ -81,9 +94,8 @@ export async function createPublicBooking(input: PublicBookingInput): Promise<st
     p_customer_phone: input.customerPhone,
     p_customer_email: input.customerEmail ?? null,
     p_notes: input.notes ?? null,
-    p_payment_method: input.paymentMethod ?? 'pay_at_salon',
+    p_payment_method: 'pay_at_salon',
   });
-
   if (error) throw new Error(error.message);
   if (typeof data !== 'string') throw new Error('Booking was not confirmed by the server.');
   return data;
