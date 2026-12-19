@@ -135,7 +135,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         </div>
 
         {tab === 'services' && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
-        {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} /></div>}
+        {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} role={role} /></div>}
         {tab === 'schedule' && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} /></div>}
         {tab === 'settings' && <div className="mt-6"><SettingsPanel salonId={salonId} /></div>}
         {tab === 'activity' && role === 'owner' && <ActivityHistory salonId={salonId} />}
