@@ -5,6 +5,9 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  "Unable to load your appointments.": "تعذر تحميل مواعيدك.",
+  "Unable to update appointment status.": "تعذر تحديث حالة الموعد.",
+
   'Staff login email saved. The staff member must create a login through Team Access using this exact email and verify it before access is activated.': 'تم حفظ البريد الإلكتروني لتسجيل دخول الموظف. يجب على الموظف إنشاء حساب من صفحة دخول الفريق باستخدام هذا البريد نفسه والتحقق منه قبل تفعيل الصلاحية.',
 
   "Staff login access": "صلاحية دخول الموظفين",
