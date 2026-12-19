@@ -219,6 +219,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
         )
       }
     >
+      <div dir={isArabic ? 'rtl' : 'ltr'}>
       {/* progress dots */}
       {!confirmed && (
         <div className="mb-8 flex items-center gap-2">
