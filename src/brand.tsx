@@ -1,5 +1,6 @@
 import { ReactNode, createContext, useContext, useEffect } from 'react';
 import { useLocalStorage } from './hooks';
+import { resolveSalonTenant } from './lib/tenant';
 
 export type AccentPreset = 'Champagne Gold' | 'Rose Quartz' | 'Emerald Luxe' | 'Sapphire Ice';
 
@@ -114,6 +115,40 @@ const LOGO_SIZES = { Small: 36, Medium: 48, Large: 64 };
 
 export function BrandProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useLocalStorage<Settings>('lumiere.settings.v1', () => DEFAULT_SETTINGS);
+
+  useEffect(() => {
+    let active = true;
+    void resolveSalonTenant().then((tenant) => {
+      if (!tenant || !active) return;
+      const preset = (Object.keys(ACCENT_HEX) as AccentPreset[])
+        .find((key) => ACCENT_HEX[key].toLowerCase() === tenant.accent_color.toLowerCase());
+      setSettings((previous) => ({
+        ...previous,
+        salonName: tenant.name,
+        tagline: tenant.tagline ?? previous.tagline,
+        logoUrl: tenant.logo_url ?? '',
+        logoSize: tenant.logo_size === 'small' ? 'Small' : tenant.logo_size === 'large' ? 'Large' : 'Medium',
+        accentPreset: preset ?? 'Champagne Gold',
+        accentCustom: tenant.accent_color,
+        useCustomAccent: !preset,
+        address: tenant.address ?? '',
+        cityCountry: [tenant.city, tenant.country].filter(Boolean).join(', '),
+        phone: tenant.phone ?? '',
+        whatsapp: tenant.whatsapp ?? '',
+        email: tenant.email ?? '',
+        instagram: previous.instagram,
+        currency: tenant.currency,
+        taxEnabled: tenant.vat_enabled,
+        taxPercent: Number(tenant.vat_percent),
+        openTime: tenant.opening_time.slice(0, 5),
+        closeTime: tenant.closing_time.slice(0, 5),
+        paySalon: tenant.pay_at_salon_enabled,
+        payCard: tenant.card_enabled || tenant.apple_pay_enabled,
+        payInstallment: tenant.tabby_enabled || tenant.tamara_enabled || tenant.bank_transfer_enabled,
+      }));
+    }).catch(() => { /* Preserve local preview settings if tenant data cannot load. */ });
+    return () => { active = false; };
+  }, [setSettings]);
 
   const update = (patch: Partial<Settings>) => setSettings((prev) => ({ ...prev, ...patch }));
 
