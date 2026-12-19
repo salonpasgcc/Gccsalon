@@ -16,7 +16,8 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
   const { settings, logoSrc, logoPx } = useBrand();
   const { language, setLanguage, t } = useI18n();
   const upcoming = bookings.filter((b) => b.status === 'Confirmed').length;
-  const words = settings.salonName.trim().split(/\s+/);
+  const displaySalonName = language === 'ar' && settings.salonNameAr ? settings.salonNameAr : settings.salonName;
+  const words = displaySalonName.trim().split(/\s+/);
 
   const tabs: { key: View; label: string; icon: React.ReactNode }[] = [
     { key: 'portal', label: t('Customer Portal'), icon: <CalendarDays size={14} /> },
@@ -30,7 +31,7 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
           {logoSrc ? (
             <img
               src={logoSrc}
-              alt={settings.salonName}
+              alt={displaySalonName}
               style={{ height: logoPx, width: 'auto' }}
               className="rounded-xl object-contain"
             />
@@ -52,7 +53,7 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
                   <span className="text-gold-300">{words[words.length - 1]}</span>
                 </>
               ) : (
-                settings.salonName
+                displaySalonName
               )}
             </span>
             <span className="block text-[9px] uppercase tracking-[0.3em] text-pearl-400">
