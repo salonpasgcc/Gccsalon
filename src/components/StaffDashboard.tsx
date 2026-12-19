@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, LogOut, RefreshCw } from 'lucide-react';
-import type { Booking, BookingStatus } from '../data';
+import type { BookingStatus } from '../data';
 import { formatDateLabel, formatTime } from '../data';
-import { listManagedBookings, listManagedServices, updateManagedBookingStatus, type ManagedService } from '../lib/admin-data';
+import { listStaffBookings, listStaffServiceNames, updateManagedBookingStatus, type StaffBooking } from '../lib/admin-data';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
 
@@ -10,8 +10,8 @@ const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed',
 
 export function StaffDashboard({ salonId }: { salonId: string }) {
   const { t } = useI18n();
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [services, setServices] = useState<ManagedService[]>([]);
+  const [bookings, setBookings] = useState<StaffBooking[]>([]);
+  const [services, setServices] = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -21,8 +21,8 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     setError('');
     try {
       const [nextBookings, nextServices] = await Promise.all([
-        listManagedBookings(salonId),
-        listManagedServices(salonId),
+        listStaffBookings(salonId),
+        listStaffServiceNames(salonId),
       ]);
       setBookings(nextBookings);
       setServices(nextServices);
@@ -77,7 +77,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
                     {booking.customerPhone && <p className="mt-1 text-sm text-pearl-300">{booking.customerPhone}</p>}
                     <p className="mt-2 text-sm text-pearl-200">{names.join(', ') || t('Appointment')}</p>
                   </div>
-                  <span className="rounded-full border border-gold-400/30 bg-gold-400/10 px-3 py-1 text-xs text-gold-300">{booking.status}</span>
+                  <span className="rounded-full border border-gold-400/30 bg-gold-400/10 px-3 py-1 text-xs text-gold-300">{t(booking.status)}</span>
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
                   <span className="micro-label mr-1">{t('Update status')}</span>
@@ -85,7 +85,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
                     <button key={status} type="button" disabled={busyId === booking.id || booking.status === status}
                       onClick={() => void updateStatus(booking, status)}
                       className={`rounded-full border px-3 py-1.5 text-xs transition-colors disabled:opacity-40 ${booking.status === status ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/15 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300'}`}>
-                      {status}
+                      {t(status)}
                     </button>
                   ))}
                 </div>
