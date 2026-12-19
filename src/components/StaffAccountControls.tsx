@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react';
+import { Save } from 'lucide-react';
+import { listManagedStaff, type ManagedStaff } from '../lib/admin-data';
+import { supabase } from '../lib/supabase';
+
+type AccountRow = ManagedStaff & { login_email: string };
+
+export function StaffAccountControls({ salonId }: { salonId: string }) {
+  const [items, setItems] = useState<AccountRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  const reload = async () => {
+    if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
+    setLoading(true);
+    setError('');
+    try {
+      const staff = await listManagedStaff(salonId);
+      const { data: links, error: linkError } = await supabase.from('staff_account_links').select('staff_id,email').eq('salon_id', salonId);
+      if (linkError) throw linkError;
+      const emails = new Map((links ?? []).map((link) => [link.staff_id, link.email]));
+      setItems(staff.map((person) => ({ ...person, login_email: emails.get(person.id) ?? '' })));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to load staff account links.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void reload(); }, [salonId]);
+
+  const save = async (person: AccountRow) => {
+    if (!supabase) return;
+    setBusyId(person.id);
+    setError('');
+    setMessage('');
+    try {
+      const email = person.login_email.trim().toLowerCase();
+      if (email) {
+        const { error: saveError } = await supabase.from('staff_account_links').upsert(
+          { staff_id: person.id, salon_id: salonId, email },
+          { onConflict: 'staff_id,salon_id' },
+        );
+        if (saveError) throw saveError;
+      } else {
+        const { error: deleteError } = await supabase.from('staff_account_links').delete().eq('staff_id', person.id).eq('salon_id', salonId);
+        if (deleteError) throw deleteError;
+      }
+      setMessage('Staff login email saved. The staff member must create an account with this exact email and verify it before access is activated.');
+      await reload();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to save staff login email.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <section className="glass mt-5 rounded-2xl p-5">
+      <div>
+        <h3 className="font-semibold text-pearl-50">Staff login access</h3>
+        <p className="mt-1 text-xs leading-5 text-pearl-400">Owner-only. Assign each staff member a unique email. They create an account using the customer sign-up form, verify that email, then sign in through Owner Dashboard to activate their restricted staff access.</p>
+      </div>
+      {error && <p role="alert" className="mt-4 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
+      {message && <p role="status" className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3 text-xs text-emerald-200">{message}</p>}
+      <div className="mt-4 space-y-3">
+        {items.map((person) => (
+          <div key={person.id} className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center">
+            <div className="min-w-0 sm:w-1/3">
+              <p className="font-medium text-pearl-50">{person.display_name}</p>
+              <p className="text-xs text-pearl-400">{person.is_active ? 'Active staff profile' : 'Inactive staff profile'}</p>
+            </div>
+            <input type="email" className="field min-w-0 flex-1" placeholder="staff@example.com" value={person.login_email}
+              onChange={(event) => setItems((current) => current.map((item) => item.id === person.id ? { ...item, login_email: event.target.value } : item))}/>
+            <button type="button" disabled={busyId === person.id || !person.is_active} onClick={() => void save(person)} className="btn-gold flex items-center justify-center gap-2 px-4 py-2.5 text-xs disabled:opacity-40"><Save size={13}/>{busyId === person.id ? 'Saving…' : 'Save email'}</button>
+          </div>
+        ))}
+        {loading && <p className="py-4 text-sm text-pearl-400">Loading staff accounts…</p>}
+        {!loading && !items.length && <p className="py-4 text-sm text-pearl-400">Add a staff profile first, then assign its login email here.</p>}
+      </div>
+    </section>
+  );
+}
