@@ -25,8 +25,10 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: Apply non-breaking security fixes
-        run: npm audit fix
+      - name: Apply compatible security fixes
+        run: |
+          npm audit fix || true
+          npm audit fix
       - name: Verify TypeScript and production build
         run: npm run build
       - name: Require a clean dependency audit
