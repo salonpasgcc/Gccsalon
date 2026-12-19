@@ -13,7 +13,7 @@ import { useI18n } from '../i18n';
 
 type Filter = 'All' | Category;
 
-export function CustomerPortal() {
+export function CustomerPortal({ signedIn, onSignIn, visitsOpen, onCloseVisits }: { signedIn: boolean; onSignIn: () => void; visitsOpen: boolean; onCloseVisits: () => void }) {
   const { services, specialists, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings } = useBrand();
@@ -21,7 +21,6 @@ export function CustomerPortal() {
   const [filter, setFilter] = useState<Filter>('All');
   const [bookingOpen, setBookingOpen] = useState(false);
   const [preselect, setPreselect] = useState<string | undefined>(undefined);
-  const [myBookingsOpen, setMyBookingsOpen] = useState(false);
 
   const visible = useMemo(
     () => services.filter((s) => s.active && (filter === 'All' || s.category === filter)),
@@ -87,12 +86,11 @@ export function CustomerPortal() {
               >
                 <CalendarPlus size={16} /> {t('Book Appointment')}
               </button>
-              <button
-                onClick={() => setMyBookingsOpen(true)}
-                className="btn-ghost px-6 py-4 text-sm"
-              >
-                {t('My Bookings')}
-              </button>
+              {signedIn ? (
+                <button onClick={() => { /* Header opens the authenticated visits panel. */ }} className="btn-ghost px-6 py-4 text-sm" disabled>{t('Your Visits')}</button>
+              ) : (
+                <button onClick={onSignIn} className="btn-ghost px-6 py-4 text-sm">{t('Sign In')}</button>
+              )}
             </div>
           </div>
           <div className="mt-14 grid max-w-2xl grid-cols-3 gap-4 animate-fade-up" style={{ animationDelay: '120ms' }}>
@@ -275,7 +273,7 @@ export function CustomerPortal() {
         preselectedServiceIds={pendingIds}
         slotTimes={slotTimes}
       />
-      <MyBookings open={myBookingsOpen} onClose={() => setMyBookingsOpen(false)} />
+      <MyBookings open={visitsOpen && signedIn} onClose={onCloseVisits} />
     </div>
   );
 }
