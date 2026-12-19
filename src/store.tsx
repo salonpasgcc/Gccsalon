@@ -70,6 +70,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const loadManagedBookings: Store['loadManagedBookings'] = async (id) => {
+    setSalonId(id);
     const liveBookings = await listManagedBookings(id);
     setBookings(liveBookings);
   };
