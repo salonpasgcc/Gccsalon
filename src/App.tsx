@@ -112,6 +112,9 @@ function Shell() {
   const [customerAuthBusy, setCustomerAuthBusy] = useState(false);
   const [customerAuthOpen, setCustomerAuthOpen] = useState(false);
   const [customerAuthEmail, setCustomerAuthEmail] = useState('');
+  const [customerAuthName, setCustomerAuthName] = useState('');
+  const [customerAuthPassword, setCustomerAuthPassword] = useState('');
+  const [customerAuthMode, setCustomerAuthMode] = useState<'signin' | 'signup'>('signin');
   const [customerAuthMessage, setCustomerAuthMessage] = useState('');
   const [visitsOpen, setVisitsOpen] = useState(false);
 
@@ -142,8 +145,8 @@ function Shell() {
 
   return (
     <div className="min-h-screen bg-obsidian" dir={dir}>
-      <TopBar view={view} setView={setView} customerEmail={customerEmail} onSignIn={() => { setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onSignOut={() => { void supabase?.auth.signOut(); setVisitsOpen(false); }} onOpenVisits={() => setVisitsOpen(true)} />
-      {view === 'portal' ? <CustomerPortal signedIn={Boolean(customerEmail)} onSignIn={() => setCustomerAuthOpen(true)} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
+      <TopBar view={view} setView={setView} customerEmail={customerEmail} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onSignOut={() => { void supabase?.auth.signOut(); setVisitsOpen(false); }} onOpenVisits={() => setVisitsOpen(true)} />
+      {view === 'portal' ? <CustomerPortal signedIn={Boolean(customerEmail)} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
       {customerAuthOpen && !customerEmail && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" dir={dir}>
           <button type="button" aria-label={t('Close')} className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setCustomerAuthOpen(false)} />
@@ -151,18 +154,30 @@ function Shell() {
             <button type="button" onClick={() => setCustomerAuthOpen(false)} aria-label={t('Close')} className="absolute right-5 top-5 rounded-full border border-white/10 p-2 text-pearl-300 hover:text-gold-300"><X size={15}/></button>
             <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/30 bg-gold-400/10 text-gold-300"><Mail size={20}/></div>
             <p className="micro-label text-gold-300">{t('Customer account')}</p>
-            <h2 id="customer-signin-title" className="mt-2 font-display text-3xl text-pearl-50">{t('Sign In')}</h2>
-            <p className="mt-2 text-sm leading-6 text-pearl-300">{t('Enter your email and we will send you a secure sign-in link.')}</p>
+            <h2 id="customer-signin-title" className="mt-2 font-display text-3xl text-pearl-50">{t(customerAuthMode === 'signup' ? 'Create Account' : 'Sign In')}</h2>
+            <div className="mt-4 grid grid-cols-2 rounded-xl border border-white/10 p-1">
+              <button type="button" onClick={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signin' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Sign In')}</button>
+              <button type="button" onClick={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signup' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Create Account')}</button>
+            </div>
+            <p className="mt-3 text-sm leading-6 text-pearl-300">{t(customerAuthMode === 'signup' ? 'Create a customer account to manage your appointments.' : 'Enter your email and we will send you a secure sign-in link.')}</p>
             <form className="mt-6 space-y-4" onSubmit={async (event) => {
-              event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Sign-in is not configured yet.')); return; }
+              event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Authentication is not configured yet.')); return; }
               setCustomerAuthBusy(true); setCustomerAuthMessage('');
-              const { error } = await supabase.auth.signInWithOtp({ email: customerAuthEmail.trim(), options: { emailRedirectTo: window.location.origin, shouldCreateUser: false } });
-              setCustomerAuthBusy(false);
-              setCustomerAuthMessage(error ? error.message : t('Check your inbox for the secure sign-in link.'));
+              if (customerAuthMode === 'signup') {
+                const { error } = await supabase.auth.signUp({ email: customerAuthEmail.trim(), password: customerAuthPassword, options: { emailRedirectTo: window.location.origin, data: { full_name: customerAuthName.trim() } } });
+                setCustomerAuthBusy(false);
+                setCustomerAuthMessage(error ? error.message : t('Account created. Check your email to verify your address before signing in.'));
+              } else {
+                const { error } = await supabase.auth.signInWithOtp({ email: customerAuthEmail.trim(), options: { emailRedirectTo: window.location.origin, shouldCreateUser: false } });
+                setCustomerAuthBusy(false);
+                setCustomerAuthMessage(error ? error.message : t('Check your inbox for the secure sign-in link.'));
+              }
             }}>
+              {customerAuthMode === 'signup' && <label className="block"><span className="micro-label mb-2 block">{t('Full name')}</span><input className="field" type="text" value={customerAuthName} onChange={(event) => setCustomerAuthName(event.target.value)} autoComplete="name" required maxLength={120} /></label>}
               <label className="block"><span className="micro-label mb-2 block">{t('Email')}</span><input className="field" type="email" value={customerAuthEmail} onChange={(event) => setCustomerAuthEmail(event.target.value)} autoComplete="email" required placeholder="you@example.com" /></label>
+              {customerAuthMode === 'signup' && <label className="block"><span className="micro-label mb-2 block">{t('Password')}</span><input className="field" type="password" value={customerAuthPassword} onChange={(event) => setCustomerAuthPassword(event.target.value)} autoComplete="new-password" required minLength={8} /></label>}
               {customerAuthMessage && <p role="status" className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{customerAuthMessage}</p>}
-              <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Sending…') : t('Send sign-in link')}</button>
+              <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Please wait…') : t(customerAuthMode === 'signup' ? 'Create Account' : 'Send sign-in link')}</button>
             </form>
           </section>
         </div>
