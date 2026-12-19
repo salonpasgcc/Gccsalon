@@ -32,7 +32,7 @@ export function CustomerPortal() {
 
   const quickAdd = (svc: Service) => {
     setPendingIds((p) => [...p, svc.id]);
-    toast(`${t(svc.name)} ${t('added to your booking')}`, 'info');
+    toast(`${isArabic && svc.nameAr ? svc.nameAr : t(svc.name)} ${t('added to your booking')}`, 'info');
   };
 
   const openBooking = (specialistId?: string) => {
@@ -141,9 +141,9 @@ export function CustomerPortal() {
               key={svc.id}
               className="glass group flex flex-col rounded-2xl p-6 transition-all duration-300 hover:border-gold-400/40 hover:shadow-glow-gold"
             >
-              <span className="micro-label text-gold-300">{t(svc.category)}</span>
-              <h3 className="mt-3 text-lg font-medium text-pearl-50">{t(svc.name)}</h3>
-              <p className="mt-2 flex-1 text-sm leading-relaxed text-pearl-300">{t(svc.description)}</p>
+              <span className="micro-label text-gold-300">{isArabic && svc.categoryAr ? svc.categoryAr : t(svc.category)}</span>
+              <h3 className="mt-3 text-lg font-medium text-pearl-50">{isArabic && svc.nameAr ? svc.nameAr : t(svc.name)}</h3>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-pearl-300">{isArabic && svc.descriptionAr ? svc.descriptionAr : t(svc.description)}</p>
               <div className="mt-5 flex items-center justify-between">
                 <div className="flex items-center gap-3 text-xs text-pearl-300">
                   <span className="flex items-center gap-1">
@@ -200,12 +200,12 @@ export function CustomerPortal() {
               </div>
               <div className="p-5">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-medium text-pearl-50">{sp.name}</h3>
+                  <h3 className="text-lg font-medium text-pearl-50">{isArabic && sp.nameAr ? sp.nameAr : sp.name}</h3>
                   <span className="flex items-center gap-1 text-sm text-gold-300">
                     <Star size={13} fill="currentColor" /> {sp.rating.toFixed(1)}
                   </span>
                 </div>
-                <p className="text-xs text-pearl-300">{t(sp.role)}</p>
+                <p className="text-xs text-pearl-300">{isArabic && sp.roleAr ? sp.roleAr : t(sp.role)}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {sp.specialties.map((s) => (
                     <span key={s} className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] text-pearl-300">
@@ -217,7 +217,7 @@ export function CustomerPortal() {
                   onClick={() => openBooking(sp.id)}
                   className="btn-gold mt-5 w-full py-2.5 text-sm"
                 >
-                  {t('Book with')} {sp.name.split(' ')[0]}
+                  {t('Book with')} {(isArabic && sp.nameAr ? sp.nameAr : sp.name).split(' ')[0]}
                 </button>
               </div>
             </article>
