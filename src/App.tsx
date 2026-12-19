@@ -97,6 +97,7 @@ function Shell() {
   const [tenantLoading, setTenantLoading] = useState(true);
   const [tenantError, setTenantError] = useState('');
   const { toastApi } = useStore();
+  const { dir } = useI18n();
 
   useEffect(() => {
     let active = true;
@@ -108,7 +109,7 @@ function Shell() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-obsidian" dir={useI18n().dir}>
+    <div className="min-h-screen bg-obsidian" dir={dir}>
       <TopBar view={view} setView={setView} />
       {view === 'portal' ? <CustomerPortal /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
       <ToastStack api={toastApi} />
