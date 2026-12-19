@@ -1,5 +1,7 @@
 import { supabase } from './supabase';
 import type { Booking, BookingStatus } from '../data';
+import type { Settings } from '../brand';
+import { ACCENT_HEX } from '../brand';
 
 export type ManagedService = {
   id: string;
@@ -185,4 +187,63 @@ export async function updateManagedBookingPayment(salonId: string, id: string, p
     .update({ payment_status: paid ? 'paid' : 'unpaid' })
     .eq('id', id).eq('salon_id', salonId);
   if (error) throw new Error(error.message);
+}
+
+/** Persist the salon's white-label profile and business preferences. */
+export async function saveSalonSettings(salonId: string, settings: Settings): Promise<string | null> {
+  const db = client();
+  let logoUrl: string | null = settings.logoUrl.trim() || null;
+
+  if (settings.logoDataUrl) {
+    const response = await fetch(settings.logoDataUrl);
+    if (!response.ok) throw new Error('Unable to read the selected logo image.');
+    const blob = await response.blob();
+    const extension = blob.type === 'image/svg+xml' ? 'svg'
+      : blob.type === 'image/webp' ? 'webp'
+      : blob.type === 'image/png' ? 'png' : 'jpg';
+    const path = salonId + '/brand-logo.' + extension;
+    const { error: uploadError } = await db.storage.from('salon-assets').upload(path, blob, {
+      upsert: true, contentType: blob.type || 'image/jpeg', cacheControl: '3600',
+    });
+    if (uploadError) throw new Error(uploadError.message);
+    logoUrl = db.storage.from('salon-assets').getPublicUrl(path).data.publicUrl;
+  }
+
+  const cityParts = settings.cityCountry.split(',').map((part) => part.trim()).filter(Boolean);
+  const countryCandidate = cityParts.length > 1 ? cityParts[cityParts.length - 1].toUpperCase() : '';
+  const allowedCountries = ['AE', 'SA', 'QA', 'KW', 'BH', 'OM'];
+  const accentColor = settings.useCustomAccent ? settings.accentCustom : ACCENT_HEX[settings.accentPreset];
+  const payload: Record<string, unknown> = {
+    name: settings.salonName.trim(),
+    name_ar: settings.salonNameAr?.trim() || null,
+    tagline: settings.tagline.trim() || null,
+    tagline_ar: settings.taglineAr?.trim() || null,
+    logo_url: logoUrl,
+    logo_size: settings.logoSize.toLowerCase(),
+    accent_color: accentColor,
+    custom_accent_enabled: settings.useCustomAccent,
+    custom_accent_color: settings.useCustomAccent ? settings.accentCustom : null,
+    phone: settings.phone.trim() || null,
+    whatsapp: settings.whatsapp.trim() || null,
+    email: settings.email.trim() || null,
+    address: settings.address.trim() || null,
+    city: (countryCandidate && allowedCountries.includes(countryCandidate) ? cityParts.slice(0, -1) : cityParts).join(', ') || null,
+    instagram_handle: settings.instagram.trim() || null,
+    currency: settings.currency,
+    vat_enabled: settings.taxEnabled,
+    vat_percent: settings.taxPercent,
+    opening_time: settings.openTime,
+    closing_time: settings.closeTime,
+    pay_at_salon_enabled: settings.paySalon,
+    card_enabled: settings.payCard,
+    apple_pay_enabled: settings.payCard,
+    tabby_enabled: settings.payInstallment,
+    tamara_enabled: settings.payInstallment,
+    bank_transfer_enabled: settings.payInstallment,
+  };
+  if (allowedCountries.includes(countryCandidate)) payload.country = countryCandidate;
+
+  const { error } = await db.from('salons').update(payload).eq('id', salonId);
+  if (error) throw new Error(error.message);
+  return logoUrl;
 }
