@@ -6,10 +6,10 @@ import {
 import { Drawer } from './Drawer';
 import { useStore } from '../store';
 import {
-  Category, Specialist, bookingDuration, bookingTotal, formatDateLabel,
+  Category, bookingDuration, bookingTotal, formatDateLabel,
   formatPrice, formatTime, serviceById, shortId, todayISO, toISODate,
 } from '../data';
-import { Settings, useBrand, timeToMinutes, withTax } from '../brand';
+import { useBrand, timeToMinutes, withTax } from '../brand';
 import { useI18n } from '../i18n';
 import { createPublicBooking, fetchPublicAvailability } from '../lib/salon-data';
 import { getConfiguredSalonSlug, resolveSalonTenant } from '../lib/tenant';
