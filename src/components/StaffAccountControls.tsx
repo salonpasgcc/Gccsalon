@@ -26,8 +26,10 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
       ]);
       if (linkError) throw linkError;
       if (statusError) throw statusError;
-      const emails = new Map((links ?? []).map((link) => [link.staff_id, link.email]));
-      const linked = new Map((statuses ?? []).map((status) => [status.staff_id, status.is_linked]));
+      const linkRows = (links ?? []) as { staff_id: string; email: string }[];
+      const statusRows = (statuses ?? []) as { staff_id: string; is_linked: boolean }[];
+      const emails = new Map<string, string>(linkRows.map((link) => [link.staff_id, link.email]));
+      const linked = new Map<string, boolean>(statusRows.map((status) => [status.staff_id, status.is_linked]));
       setItems(staff.map((person) => ({ ...person, account_linked: linked.get(person.id) ?? false, login_email: emails.get(person.id) ?? '' })));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to load staff account links.');
