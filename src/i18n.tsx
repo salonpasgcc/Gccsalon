@@ -5,6 +5,16 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  "Staff login access": "صلاحية دخول الموظفين",
+  "Owner-only. Assign each staff member a unique email. They can create their login from Team Access, verify that email, then sign in there. Only the exact assigned email can activate access to that staff profile.": "للمالك فقط. خصص بريداً إلكترونياً فريداً لكل موظف. يمكن للموظف إنشاء حسابه من صفحة دخول الفريق والتحقق من البريد ثم تسجيل الدخول. يتم تفعيل الحساب فقط باستخدام البريد المخصص لهذا الملف الوظيفي.",
+  "Active staff profile": "ملف موظف نشط",
+  "Inactive staff profile": "ملف موظف غير نشط",
+  "Saving…": "جارٍ الحفظ…",
+  "Save email": "حفظ البريد الإلكتروني",
+  "Loading staff accounts…": "جارٍ تحميل حسابات الموظفين…",
+  "Add a staff profile first, then assign its login email here.": "أضف ملف الموظف أولاً، ثم خصص له بريداً إلكترونياً لتسجيل الدخول.",
+  "Staff email address": "البريد الإلكتروني للموظف",
+
   "My Appointments": "مواعيدي",
   "In Service": "قيد الخدمة",
   "Completed": "مكتمل",
