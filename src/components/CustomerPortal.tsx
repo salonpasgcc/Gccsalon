@@ -13,7 +13,7 @@ import { useI18n } from '../i18n';
 
 type Filter = 'All' | Category;
 
-export function CustomerPortal({ signedIn, onSignIn, onOpenVisits, visitsOpen, onCloseVisits }: { signedIn: boolean; onSignIn: () => void; onOpenVisits: () => void; visitsOpen: boolean; onCloseVisits: () => void }) {
+export function CustomerPortal({ signedIn, onSignIn, onCreateAccount, onOpenVisits, visitsOpen, onCloseVisits }: { signedIn: boolean; onSignIn: () => void; onCreateAccount: () => void; onOpenVisits: () => void; visitsOpen: boolean; onCloseVisits: () => void }) {
   const { services, specialists, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings } = useBrand();
@@ -89,7 +89,7 @@ export function CustomerPortal({ signedIn, onSignIn, onOpenVisits, visitsOpen, o
               {signedIn ? (
                 <button onClick={onOpenVisits} className="btn-ghost px-6 py-4 text-sm">{t('Your Visits')}</button>
               ) : (
-                <button onClick={onSignIn} className="btn-ghost px-6 py-4 text-sm">{t('Sign In')}</button>
+                <div className="flex flex-wrap gap-3"><button onClick={onSignIn} className="btn-ghost px-6 py-4 text-sm">{t('Sign In')}</button><button onClick={onCreateAccount} className="btn-ghost px-6 py-4 text-sm">{t('Create Account')}</button></div>
               )}
             </div>
           </div>
