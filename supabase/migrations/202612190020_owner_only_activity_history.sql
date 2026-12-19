@@ -19,6 +19,7 @@ create index activity_logs_actor_idx on public.activity_logs (salon_id, actor_us
 alter table public.activity_logs enable row level security;
 revoke all on table public.activity_logs from public, anon, authenticated;
 grant select on table public.activity_logs to authenticated;
+grant usage, select on sequence public.activity_logs_id_seq to authenticated;
 grant all on table public.activity_logs to service_role;
 
 create policy "Only salon owners can read activity history"
