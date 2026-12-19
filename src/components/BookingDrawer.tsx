@@ -133,7 +133,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
       const tenant = await resolveSalonTenant();
       if (!salonSlug || !tenant) throw new Error('Salon booking is not configured yet.');
       const bookingId = await createPublicBooking({
-        salonSlug, staffId: specialistId, serviceIds: selectedIds,
+        salonSlug, staffId: specialistId, fallbackStaffIds: eligible.map((person) => person.id), serviceIds: selectedIds,
         startsAt: salonWallTimeToIso(date, time, tenant.timezone),
         customerName: name.trim(), customerPhone: phone.trim(),
         customerEmail: email.trim() || undefined, notes: notes.trim() || undefined,
@@ -517,7 +517,7 @@ export function BookingDrawer({ open, onClose, preselectedSpecialistId, preselec
                 const svc = serviceById(id, services);
                 return svc ? (
                   <div key={id} className="flex justify-between text-pearl-100">
-                    <span>{t(svc.name)}</span>
+                    <span>{isArabic && svc.nameAr ? svc.nameAr : t(svc.name)}</span>
                     <span className="text-pearl-300">{svc.durationMin} min</span>
                   </div>
                 ) : null;
