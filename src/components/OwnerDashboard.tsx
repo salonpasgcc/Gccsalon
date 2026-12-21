@@ -105,7 +105,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
             <h1 className="mt-2 font-display text-4xl text-pearl-50">{t('Owner Dashboard')}</h1>
           </div>
           <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm">
-            <Plus size={15} /> Add Walk-in
+            <Plus size={15} /> {t('Add Walk-in')}
           </button>
         </div>
 
@@ -177,8 +177,8 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
             </select>
             <select className="field w-auto" value={payFilter} onChange={(e) => setPayFilter(e.target.value as PayFilter)}>
               <option value="All" className="bg-obsidian-800">{t('All Payments')}</option>
-              <option value="Paid" className="bg-obsidian-800">Paid</option>
-              <option value="Unpaid" className="bg-obsidian-800">Unpaid</option>
+              <option value="Paid" className="bg-obsidian-800">{t('Paid')}</option>
+              <option value="Unpaid" className="bg-obsidian-800">{t('Unpaid')}</option>
             </select>
             <select className="field w-auto" value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)}>
               <option value="All" className="bg-obsidian-800">{t('All Staff')}</option>
@@ -237,7 +237,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               <StatusBadge status={detail.status} />
               <PaymentBadge payment={detail.payment} />
               <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-pearl-300">
-                {detail.source}
+                {t(detail.source)}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-4 text-sm">
@@ -281,7 +281,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                     onClick={() => {
                       setBookingStatus(detail.id, s);
                       setDetail({ ...detail, status: s });
-                      toast(`Status set to ${s}`);
+                      toast(`${t('Status set to')} ${t(s)}`);
                     }}
                     className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
                       detail.status === s
@@ -289,7 +289,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                         : 'border-white/15 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300'
                     }`}
                   >
-                    {s}
+                    {t(s)}
                   </button>
                 ))}
               </div>
@@ -332,8 +332,9 @@ function ListView({
   onStatus: (b: Booking, s: BookingStatus) => void;
   onOpen: (b: Booking) => void;
 }) {
+  const { t, dir } = useI18n();
   return (
-    <div className="glass mt-6 overflow-x-auto rounded-2xl">
+    <div className="glass mt-6 overflow-x-auto rounded-2xl" dir={dir}>
       <table className="w-full min-w-[860px] text-left text-sm">
         <thead>
           <tr className="border-b border-white/10 text-[10px] uppercase tracking-[0.18em] text-pearl-400">
@@ -360,7 +361,7 @@ function ListView({
                 {b.serviceIds.map((id) => serviceById(id, services)?.name).filter(Boolean).join(', ')}
               </td>
               <td className="px-5 py-4 text-pearl-300">
-                {specialists.find((s) => s.id === b.specialistId)?.name ?? t(t('Any Available'))}
+                {specialists.find((s) => s.id === b.specialistId)?.name ?? t('Any Available')}
               </td>
               <td className="px-5 py-4 font-medium text-gold-300">{formatPrice(bookingTotal(b, services), cur)}</td>
               <td className="px-5 py-4">
@@ -383,12 +384,12 @@ function ListView({
                       : 'border-amber-400/30 bg-amber-400/10 text-amber-300 hover:border-amber-400/60'
                   }`}
                 >
-                  {b.payment === 'Paid' ? t(b.payment === 'Paid' ? 'Paid' : 'Unpaid')}
+                  {t(b.payment === 'Paid' ? 'Paid' : 'Unpaid')}
                 </button>
               </td>
               <td className="px-5 py-4 text-right">
                 <button onClick={() => onOpen(b)} className="text-xs text-pearl-300 underline-offset-4 hover:text-gold-300 hover:underline">
-                  Details
+                  {t('Details')}
                 </button>
               </td>
             </tr>
@@ -406,10 +407,11 @@ function TimelineView({
   specialists: { id: string; name: string; onDuty: boolean }[];
   onOpen: (b: Booking) => void;
 }) {
-  const { t, dir } = useI18n();\n  const hours = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
+  const { t, dir } = useI18n();
+  const hours = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
 
   return (
-    <div className="glass mt-6 overflow-x-auto rounded-2xl p-4">
+    <div className="glass mt-6 overflow-x-auto rounded-2xl p-4" dir={dir}>
       <table className="w-full min-w-[900px] border-collapse">
         <thead>
           <tr>
