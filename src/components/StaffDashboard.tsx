@@ -30,6 +30,12 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
 
   useEffect(() => { void reload(); }, [salonId, t]);
 
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
+    if (signOutError) setError(t('Unable to sign out. Please try again.'));
+  };
+
   const updateStatus = async (booking: StaffBooking, status: BookingStatus) => {
     setBusyId(booking.id);
     setError('');
@@ -54,7 +60,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
           </div>
           <div className="flex gap-2">
             <button onClick={() => void reload()} disabled={loading} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><RefreshCw size={13}/> {t('Refresh')}</button>
-            <button onClick={() => void supabase?.auth.signOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><LogOut size={13}/> {t('Sign out')}</button>
+            <button onClick={() => void handleSignOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><LogOut size={13}/> {t('Sign out')}</button>
           </div>
         </div>
 
