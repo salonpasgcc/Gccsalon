@@ -150,7 +150,7 @@ function Shell() {
         setCustomerAuthMessage('');
         setCustomerAuthPassword('');
         setCanAccessDashboard(role === 'owner' || role === 'manager' || role === 'cashier');
-        setCustomerEmail(memberships?.length ? null : email);
+        setCustomerEmail(memberships?.length ? null : (email ?? null));
         setCustomerName(memberships?.length ? '' : (fullName?.trim() ?? ''));
       }
     };
