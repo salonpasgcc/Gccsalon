@@ -60,7 +60,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       } catch {
         if (alive) {
           setRole(null);
-          setError(t('This account has no active owner, manager, or staff access. Staff must use the verified email assigned by the salon owner.'));
+          setError(t('This account has no active owner, manager, cashier, or staff access. Team members must use the verified email assigned by the salon owner.'));
         }
       } finally {
         if (alive) setChecking(false);
@@ -125,7 +125,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
         <button type="button" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setPassword(''); setError(''); }} className="mt-4 w-full text-center text-xs text-gold-300 hover:text-gold-200">
           {mode === 'signin' ? t('Staff member? Create your login') : t('Already have a staff login? Sign in')}
         </button>
-        <p className="mt-5 text-[11px] leading-relaxed text-pearl-500">{t('Only an email assigned by the salon owner to an active staff profile can activate staff access after verification. This sign-up does not create owner or manager access.')}</p>
+        <p className="mt-5 text-[11px] leading-relaxed text-pearl-500">{t('Only an email assigned by the salon owner to an active team profile can activate access after verification. This sign-up does not create owner or manager access.')}</p>
       </section>
     </main>
   );
