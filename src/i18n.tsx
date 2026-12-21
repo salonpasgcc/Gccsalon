@@ -392,6 +392,10 @@ const ar: Record<string, string> = {
   '9715xxxxxxxxx': '9715xxxxxxxxx',
   '@yoursalon': '@yoursalon',
 
+  'Unable to create your account. Please check your details and try again.': 'تعذر إنشاء حسابك. يرجى التحقق من بياناتك والمحاولة مرة أخرى.',
+  'Unable to sign in. Check your email and password.': 'تعذر تسجيل الدخول. تحقق من بريدك الإلكتروني وكلمة المرور.',
+  'Unable to send the password reset email. Please try again.': 'تعذر إرسال رسالة إعادة تعيين كلمة المرور. يرجى المحاولة مرة أخرى.',
+
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
