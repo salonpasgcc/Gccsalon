@@ -238,16 +238,21 @@ function Shell() {
             <form className="mt-6 space-y-4" onSubmit={async (event) => {
               event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Authentication is not configured yet.')); return; }
               setCustomerAuthBusy(true); setCustomerAuthMessage('');
-              if (customerAuthMode === 'signup') {
-                const { data, error } = await supabase.auth.signUp({ email: customerAuthEmail.trim(), password: customerAuthPassword, options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { full_name: customerAuthName.trim(), phone: customerAuthMobile.trim() } } });
+              try {
+                if (customerAuthMode === 'signup') {
+                  const { data, error } = await supabase.auth.signUp({ email: customerAuthEmail.trim(), password: customerAuthPassword, options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { full_name: customerAuthName.trim(), phone: customerAuthMobile.trim() } } });
+                  const existingAccount = !error && Boolean(data.user) && (data.user?.identities?.length ?? 0) === 0;
+                  setCustomerAccountExists(existingAccount);
+                  setCustomerAuthMessage(error ? t('Unable to create your account. Please check your details and try again.') : existingAccount ? t('This email is already registered. Sign in or reset your password.') : t('Account created. Check your email to verify your address before signing in.'));
+                } else {
+                  const { error } = await supabase.auth.signInWithPassword({ email: customerAuthEmail.trim(), password: customerAuthPassword });
+                  setCustomerAuthMessage(error ? t('Unable to sign in. Check your email and password.') : '');
+                }
+              } catch {
+                setCustomerAccountExists(false);
+                setCustomerAuthMessage(t(customerAuthMode === 'signup' ? 'Unable to create your account. Please check your details and try again.' : 'Unable to sign in. Check your email and password.'));
+              } finally {
                 setCustomerAuthBusy(false);
-                const existingAccount = !error && Boolean(data.user) && (data.user?.identities?.length ?? 0) === 0;
-                setCustomerAccountExists(existingAccount);
-                setCustomerAuthMessage(error ? error.message : existingAccount ? t('This email is already registered. Sign in or reset your password.') : t('Account created. Check your email to verify your address before signing in.'));
-              } else {
-                const { error } = await supabase.auth.signInWithPassword({ email: customerAuthEmail.trim(), password: customerAuthPassword });
-                setCustomerAuthBusy(false);
-                setCustomerAuthMessage(error ? error.message : '');
               }
             }}>
               {customerAuthMode === 'signup' && <label className="block"><span className="micro-label mb-2 block">{t('Full name')}</span><input className="field" type="text" value={customerAuthName} onChange={(event) => setCustomerAuthName(event.target.value)} autoComplete="name" required maxLength={120} /></label>}
@@ -258,9 +263,15 @@ function Shell() {
               {(customerAccountExists || customerAuthMode === 'signin') && <button type="button" disabled={customerAuthBusy || !customerAuthEmail.trim()} onClick={async () => {
                 if (!supabase) return;
                 setCustomerAuthBusy(true);
-                const { error } = await supabase.auth.resetPasswordForEmail(customerAuthEmail.trim(), { redirectTo: AUTH_REDIRECT_URL });
-                setCustomerAuthBusy(false);
-                setCustomerAuthMessage(error ? error.message : t('If an account exists for this email, a password reset link has been sent.'));
+                setCustomerAuthMessage('');
+                try {
+                  await supabase.auth.resetPasswordForEmail(customerAuthEmail.trim(), { redirectTo: AUTH_REDIRECT_URL });
+                  setCustomerAuthMessage(t('If an account exists for this email, a password reset link has been sent.'));
+                } catch {
+                  setCustomerAuthMessage(t('Unable to send the password reset email. Please try again.'));
+                } finally {
+                  setCustomerAuthBusy(false);
+                }
               }} className="w-full rounded-xl border border-gold-400/30 px-4 py-3 text-xs font-semibold text-gold-300 hover:bg-gold-400/10 disabled:opacity-50">{t('Forgot password? Send reset link')}</button>}
               <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Please wait…') : t(customerAuthMode === 'signup' ? 'Create Account' : 'Sign In')}</button>
             </form>
