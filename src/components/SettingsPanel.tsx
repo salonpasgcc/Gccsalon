@@ -37,7 +37,7 @@ export function SettingsPanel({ salonId, isOwner = false }: { salonId: string; i
   const [passwordResetMessage, setPasswordResetMessage] = useState('');
 
   const save = async () => {
-    if (saving) return;
+    if (!isOwner || saving) return;
     setSaving(true);
     try {
       const savedLogoUrl = await saveSalonSettings(salonId, settings);
