@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
 
 export function BookingRatingPanel({ bookingId, salonId, staffId, alreadyRated, onSaved }: { bookingId: string; salonId: string; staffId: string; alreadyRated: boolean; onSaved: () => void }) {
-  const { t, isArabic } = useI18n();
+  const { t } = useI18n();
   const [salonRating, setSalonRating] = useState(0);
   const [staffRating, setStaffRating] = useState(0);
   const [review, setReview] = useState('');
