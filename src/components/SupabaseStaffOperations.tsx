@@ -7,6 +7,7 @@ type StaffRow = { id: string; display_name: string; display_name_ar: string | nu
 type ServiceRow = { id: string; name: string; name_ar: string | null; is_active: boolean };
 type HoursRow = { id: string; staff_id: string; weekday: number; start_time: string; end_time: string; is_day_off: boolean };
 type DaySchedule = { off: boolean; start: string; end: string };
+type TimeOffRow = { id: string; starts_at: string; ends_at: string; reason: string | null };
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DEFAULT_DAY: DaySchedule = { off: false, start: '09:00', end: '18:00' };
@@ -18,6 +19,11 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
   const [selected, setSelected] = useState('');
   const [schedule, setSchedule] = useState<DaySchedule[]>(DAYS.map(() => ({ ...DEFAULT_DAY })));
   const [assigned, setAssigned] = useState<string[]>([]);
+  const [timeOff, setTimeOff] = useState<TimeOffRow[]>([]);
+  const [timeOffStart, setTimeOffStart] = useState('');
+  const [timeOffEnd, setTimeOffEnd] = useState('');
+  const [timeOffReason, setTimeOffReason] = useState('');
+  const [timeOffSaving, setTimeOffSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -52,13 +58,14 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
     let alive = true;
     async function loadSelected() {
       if (!supabase || !selected) { setSchedule(DAYS.map(() => ({ ...DEFAULT_DAY }))); setAssigned([]); return; }
-      const [hoursResult, assignmentResult] = await Promise.all([
+      const [hoursResult, assignmentResult, timeOffResult] = await Promise.all([
         supabase.from('staff_working_hours').select('id,staff_id,weekday,start_time,end_time,is_day_off').eq('salon_id', salonId).eq('staff_id', selected),
         supabase.from('staff_services').select('service_id').eq('salon_id', salonId).eq('staff_id', selected),
+        supabase.from('staff_time_off').select('id,starts_at,ends_at,reason').eq('salon_id', salonId).eq('staff_id', selected).order('starts_at', { ascending: true }),
       ]);
       if (!alive) return;
-      if (hoursResult.error || assignmentResult.error) {
-        setError(hoursResult.error?.message ?? assignmentResult.error?.message ?? t('Unable to load schedule.'));
+      if (hoursResult.error || assignmentResult.error || timeOffResult.error) {
+        setError(hoursResult.error?.message ?? assignmentResult.error?.message ?? timeOffResult.error?.message ?? t('Unable to load schedule.'));
         return;
       }
       const next = DAYS.map(() => ({ ...DEFAULT_DAY }));
@@ -67,11 +74,42 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
       }
       setSchedule(next);
       setAssigned((assignmentResult.data ?? []).map((row: { service_id: string }) => row.service_id));
+      setTimeOff((timeOffResult.data ?? []) as TimeOffRow[]);
       setError(''); setMessage('');
     }
     void loadSelected();
     return () => { alive = false; };
   }, [salonId, selected]);
+
+  const addTimeOff = async () => {
+    if (!supabase || !selected || !timeOffStart || !timeOffEnd) return;
+    const start = new Date(timeOffStart);
+    const end = new Date(timeOffEnd);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+      setError(t('Time off end must be later than its start.'));
+      return;
+    }
+    setTimeOffSaving(true); setError(''); setMessage('');
+    const { data, error: insertError } = await supabase.from('staff_time_off').insert({
+      salon_id: salonId, staff_id: selected, starts_at: start.toISOString(),
+      ends_at: end.toISOString(), reason: timeOffReason.trim() || null,
+    }).select('id,starts_at,ends_at,reason').single();
+    setTimeOffSaving(false);
+    if (insertError) { setError(insertError.message); return; }
+    setTimeOff((current) => [...current, data as TimeOffRow].sort((a, b) => a.starts_at.localeCompare(b.starts_at)));
+    setTimeOffStart(''); setTimeOffEnd(''); setTimeOffReason('');
+    setMessage(t('Time off saved.'));
+  };
+
+  const removeTimeOff = async (id: string) => {
+    if (!supabase || !selected) return;
+    setError(''); setMessage('');
+    const { error: deleteError } = await supabase.from('staff_time_off').delete()
+      .eq('id', id).eq('salon_id', salonId).eq('staff_id', selected);
+    if (deleteError) { setError(deleteError.message); return; }
+    setTimeOff((current) => current.filter((item) => item.id !== id));
+    setMessage(t('Time off removed.'));
+  };
 
   const save = async () => {
     if (!supabase || !selected) return;
@@ -127,6 +165,25 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
     <div className="glass rounded-2xl p-5">
       <h3 className="mb-3 text-sm font-medium text-pearl-50">{t('Services this specialist can perform')}</h3>
       {activeServices.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{activeServices.map((service) => <label key={service.id} className="flex items-center gap-3 rounded-xl border border-white/10 p-3 text-sm text-pearl-200"><input type="checkbox" checked={assigned.includes(service.id)} onChange={(event) => setAssigned((current) => event.target.checked ? [...current, service.id] : current.filter((id) => id !== service.id))}/ >{isArabic && service.name_ar ? service.name_ar : service.name}</label>)}</div> : <p className="text-sm text-pearl-400" >{t('No active services. Add services first.')}</p>}
+    </div>
+    <div className="glass rounded-2xl p-5">
+      <h3 className="mb-3 text-sm font-medium text-pearl-50">{t('Time off & leave')}</h3>
+      <p className="mb-4 text-xs leading-5 text-pearl-400">{t('Add a date and time range when this specialist cannot accept bookings.')}</p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="block"><span className="micro-label mb-2 block">{t('Starts')}</span><input className="field" type="datetime-local" value={timeOffStart} onChange={(event) => setTimeOffStart(event.target.value)} /></label>
+        <label className="block"><span className="micro-label mb-2 block">{t('Ends')}</span><input className="field" type="datetime-local" value={timeOffEnd} onChange={(event) => setTimeOffEnd(event.target.value)} /></label>
+        <label className="block"><span className="micro-label mb-2 block">{t('Reason (optional)')}</span><input className="field" value={timeOffReason} onChange={(event) => setTimeOffReason(event.target.value)} maxLength={160} placeholder={t('Annual leave, appointment…')} /></label>
+        <div className="flex items-end"><button disabled={timeOffSaving || !timeOffStart || !timeOffEnd} onClick={() => void addTimeOff()} className="btn-gold w-full px-4 py-3 text-sm disabled:opacity-50">{timeOffSaving ? t('Saving…') : t('Add time off')}</button></div>
+      </div>
+      <div className="mt-4 space-y-2">
+        {timeOff.length ? timeOff.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-3">
+          <div className="min-w-0 text-xs text-pearl-200">
+            <p>{new Date(item.starts_at).toLocaleString(isArabic ? 'ar-AE' : 'en-AE')} – {new Date(item.ends_at).toLocaleString(isArabic ? 'ar-AE' : 'en-AE')}</p>
+            {item.reason && <p className="mt-1 text-pearl-400">{item.reason}</p>}
+          </div>
+          <button onClick={() => void removeTimeOff(item.id)} className="rounded-lg border border-rose-400/30 px-3 py-2 text-xs text-rose-200 hover:bg-rose-400/10">{t('Remove')}</button>
+        </div>) : <p className="text-xs text-pearl-400">{t('No time off has been added.')}</p>}
+      </div>
     </div>
     {error && <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
     {message && <p role="status" className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-xs text-emerald-200">{message}</p>}
