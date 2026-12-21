@@ -56,6 +56,13 @@ const ar: Record<string, string> = {
   "Loading staff accounts…": "جارٍ تحميل حسابات الموظفين…",
   "Add a staff profile first, then assign its login email here.": "أضف ملف الموظف أولاً، ثم خصص له بريداً إلكترونياً لتسجيل الدخول.",
   "Staff email address": "البريد الإلكتروني للموظف",
+  "Team role updated. The new permissions apply to the next request.": "تم تحديث صلاحية الفريق. ستُطبق الصلاحيات الجديدة في الطلب التالي.",
+  "Cashier": "أمين الصندوق",
+  "Cashier Workspace": "مساحة عمل أمين الصندوق",
+  "Staff": "موظف",
+  "Manager": "مدير",
+  "This account has no active owner, manager, or staff access. Staff must use the verified email assigned by the salon owner.": "لا يملك هذا الحساب صلاحية نشطة كمالك أو مدير أو أمين صندوق أو موظف. يجب استخدام البريد الإلكتروني الموثق الذي خصصه مالك الصالون.",
+
   "Cashier": "أمين الصندوق",
   "Cashier Workspace": "مساحة عمل أمين الصندوق",
   "Staff": "موظف",
