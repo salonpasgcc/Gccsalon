@@ -5,7 +5,7 @@ import { StaffDashboard } from './StaffDashboard';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
 
-type SalonRole = 'owner' | 'manager' | 'staff';
+type SalonRole = 'owner' | 'manager' | 'cashier' | 'staff';
 type AccessMode = 'signin' | 'signup';
 type Props = { salonId: string; salonName: string };
 
@@ -31,7 +31,7 @@ async function resolveSalonRole(salonId: string, userId: string): Promise<SalonR
     if (error) throw error;
   }
 
-  if (!data?.is_active || !['owner', 'manager', 'staff'].includes(data.role)) {
+  if (!data?.is_active || !['owner', 'manager', 'cashier', 'staff'].includes(data.role)) {
     throw new Error('This account does not have active access to this salon.');
   }
   return data.role as SalonRole;
@@ -107,7 +107,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
 
   if (checking) return <div className="mx-auto max-w-lg p-12 text-center text-pearl-300">{t('Checking secure team access…')}</div>;
   if (role === 'staff') return <StaffDashboard salonId={salonId}/>;
-  if (role === 'owner' || role === 'manager') return <div><div className="mx-auto flex max-w-7xl justify-end px-6 pt-5"><button onClick={() => void supabase?.auth.signOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><LogOut size={14}/> {t('Sign out')}</button></div><OwnerDashboard salonId={salonId} role={role}/></div>;
+  if (role === 'owner' || role === 'manager' || role === 'cashier') return <div><div className="mx-auto flex max-w-7xl justify-end px-6 pt-5"><button onClick={() => void supabase?.auth.signOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><LogOut size={14}/> {t('Sign out')}</button></div><OwnerDashboard salonId={salonId} role={role}/></div>;
 
   return (
     <main className="ambient-glow flex min-h-[70vh] items-center justify-center px-5 py-12">
