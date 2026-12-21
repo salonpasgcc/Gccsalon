@@ -7,8 +7,11 @@ export type ManagedService = {
   id: string;
   salon_id: string;
   name: string;
+  name_ar: string | null;
   description: string | null;
+  description_ar: string | null;
   category: string;
+  category_ar: string | null;
   duration_minutes: number;
   price: number;
   is_active: boolean;
@@ -20,7 +23,9 @@ export type ManagedStaff = {
   salon_id: string;
   account_linked?: boolean;
   display_name: string;
+  display_name_ar: string | null;
   role_title: string | null;
+  role_title_ar: string | null;
   avatar_url: string | null;
   rating: number;
   is_active: boolean;
@@ -45,7 +50,7 @@ export async function claimSalonOwner(salonSlug: string, fullName: string): Prom
 export async function listManagedServices(salonId: string): Promise<ManagedService[]> {
   const { data, error } = await client()
     .from('services')
-    .select('id,salon_id,name,description,category,duration_minutes,price,is_active,sort_order')
+    .select('id,salon_id,name,name_ar,description,description_ar,category,category_ar,duration_minutes,price,is_active,sort_order')
     .eq('salon_id', salonId)
     .order('sort_order', { ascending: true });
   if (error) throw new Error(error.message);
@@ -59,8 +64,11 @@ export async function saveManagedService(
   const payload = {
     salon_id: salonId,
     name: service.name.trim(),
+    name_ar: service.name_ar?.trim() || null,
     description: service.description ?? null,
+    description_ar: service.description_ar ?? null,
     category: service.category,
+    category_ar: service.category_ar?.trim() || null,
     duration_minutes: service.duration_minutes,
     price: service.price,
     is_active: service.is_active ?? true,
@@ -82,7 +90,7 @@ export async function setManagedServiceActive(salonId: string, id: string, isAct
 export async function listManagedStaff(salonId: string): Promise<ManagedStaff[]> {
   const { data, error } = await client()
     .from('staff')
-    .select('id,salon_id,display_name,role_title,avatar_url,rating,is_active')
+    .select('id,salon_id,display_name,display_name_ar,role_title,role_title_ar,avatar_url,rating,is_active')
     .eq('salon_id', salonId)
     .order('display_name', { ascending: true });
   if (error) throw new Error(error.message);
@@ -96,7 +104,9 @@ export async function saveManagedStaff(
   const payload = {
     salon_id: salonId,
     display_name: staff.display_name.trim(),
+    display_name_ar: staff.display_name_ar?.trim() || null,
     role_title: staff.role_title ?? null,
+    role_title_ar: staff.role_title_ar?.trim() || null,
     avatar_url: staff.avatar_url ?? null,
     rating: staff.rating ?? 5,
     is_active: staff.is_active ?? true,
