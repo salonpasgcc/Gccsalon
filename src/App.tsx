@@ -11,6 +11,9 @@ import { I18nProvider, useI18n } from './i18n';
 
 type View = 'portal' | 'dashboard';
 
+// Keep auth emails on the public production domain, never a protected Vercel preview URL.
+const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app';
+
 function TopBar({ view, setView, customerEmail, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
   const { bookings } = useStore();
   const { settings, logoSrc, logoPx, theme, setTheme } = useBrand();
@@ -164,11 +167,11 @@ function Shell() {
               event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Authentication is not configured yet.')); return; }
               setCustomerAuthBusy(true); setCustomerAuthMessage('');
               if (customerAuthMode === 'signup') {
-                const { error } = await supabase.auth.signUp({ email: customerAuthEmail.trim(), password: customerAuthPassword, options: { emailRedirectTo: window.location.origin, data: { full_name: customerAuthName.trim() } } });
+                const { error } = await supabase.auth.signUp({ email: customerAuthEmail.trim(), password: customerAuthPassword, options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { full_name: customerAuthName.trim() } } });
                 setCustomerAuthBusy(false);
                 setCustomerAuthMessage(error ? error.message : t('Account created. Check your email to verify your address before signing in.'));
               } else {
-                const { error } = await supabase.auth.signInWithOtp({ email: customerAuthEmail.trim(), options: { emailRedirectTo: window.location.origin, shouldCreateUser: false } });
+                const { error } = await supabase.auth.signInWithOtp({ email: customerAuthEmail.trim(), options: { emailRedirectTo: AUTH_REDIRECT_URL, shouldCreateUser: false } });
                 setCustomerAuthBusy(false);
                 setCustomerAuthMessage(error ? error.message : t('Check your inbox for the secure sign-in link.'));
               }
