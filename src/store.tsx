@@ -1,7 +1,7 @@
 import React, { ReactNode, createContext, useContext, useEffect } from 'react';
 import { useLocalStorage, useToasts, ToastApi } from './hooks';
 import {
-  Booking, BookingStatus, PaymentStatus, Service, Specialist,
+  Booking, BookingStatus, PaymentMethod, PaymentStatus, Service, Specialist,
   SEED_BOOKINGS, SERVICES, SPECIALISTS,
 } from './data';
 import { resolveSalonTenant } from './lib/tenant';
@@ -22,7 +22,7 @@ type Store = {
   addBooking: (input: NewBookingInput) => Booking;
   loadManagedBookings: (salonId: string) => Promise<void>;
   setBookingStatus: (id: string, status: BookingStatus) => void;
-  togglePayment: (id: string) => void;
+  setBookingPayment: (id: string, payment: PaymentStatus, method?: PaymentMethod) => void;
   saveService: (svc: Service) => void;
   toggleServiceActive: (id: string) => void;
   toggleStaffDuty: (id: string) => void;
@@ -100,12 +100,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const togglePayment: Store['togglePayment'] = (id) => {
-    const booking = bookings.find((item) => item.id === id);
-    const nextPaid = booking?.payment !== 'Paid';
-    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, payment: nextPaid ? 'Paid' : 'Unpaid' } : b)));
+  const setBookingPayment: Store['setBookingPayment'] = (id, payment, method) => {
+    const nextMethod: PaymentMethod = payment === 'Paid' ? (method ?? 'Cash') : 'At Salon';
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, payment, paymentMethod: nextMethod } : b)));
     if (salonId && /^[0-9a-f-]{36}$/i.test(id)) {
-      void updateManagedBookingPayment(salonId, id, nextPaid)
+      void updateManagedBookingPayment(salonId, id, payment === 'Paid', nextMethod)
         .catch((error: unknown) => toastApi.toast(error instanceof Error ? error.message : 'Unable to update payment status.', 'error'));
     }
   };
@@ -146,7 +145,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addBooking,
     loadManagedBookings,
     setBookingStatus,
-    togglePayment,
+    setBookingPayment,
     saveService,
     toggleServiceActive,
     toggleStaffDuty,
