@@ -142,6 +142,11 @@ function Shell() {
       const { data: memberships } = await client.from('salon_members').select('role').eq('user_id', userId).eq('is_active', true).limit(1);
       if (active) {
         const role = memberships?.[0]?.role;
+        // A verified authenticated session completes sign-in for customers and salon members.
+        // Close the modal for every account type so owner/manager logins do not leave it looping.
+        setCustomerAuthOpen(false);
+        setCustomerAuthMessage('');
+        setCustomerAuthPassword('');
         setCanAccessDashboard(role === 'owner' || role === 'manager');
         setCustomerEmail(memberships?.length ? null : email);
         setCustomerName(memberships?.length ? '' : (fullName?.trim() ?? ''));
