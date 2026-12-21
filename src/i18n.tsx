@@ -88,6 +88,8 @@ const ar: Record<string, string> = {
   'Create Account': 'إنشاء حساب', 'Create a customer account to manage your appointments.': 'أنشئ حساب عميل لإدارة مواعيدك.',
   'This email is already registered. Sign in or reset your password.': 'هذا البريد الإلكتروني مسجل بالفعل. سجل الدخول أو أعد تعيين كلمة المرور.',
   'Send password reset link': 'إرسال رابط إعادة تعيين كلمة المرور',
+  'Sign in with your email and password to manage your appointments.': 'سجل الدخول باستخدام بريدك الإلكتروني وكلمة المرور لإدارة مواعيدك.',
+  'Forgot password? Send reset link': 'هل نسيت كلمة المرور؟ أرسل رابط إعادة التعيين',
   'If an account exists for this email, a password reset link has been sent.': 'إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني، فقد تم إرسال رابط إعادة تعيين كلمة المرور.',
   'Password': 'كلمة المرور', 'Account created. Check your email to verify your address before signing in.': 'تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيد عنوانك قبل تسجيل الدخول.',
   'Authentication is not configured yet.': 'لم يتم إعداد المصادقة بعد.', 'Please wait…': 'يرجى الانتظار…',
