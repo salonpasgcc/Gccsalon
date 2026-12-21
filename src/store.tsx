@@ -17,6 +17,7 @@ export type NewBookingInput = Omit<Booking, 'id' | 'createdAt' | 'status' | 'pay
 type Store = {
   services: Service[];
   specialists: Specialist[];
+  catalogueStatus: 'loading' | 'ready' | 'error';
   bookings: Booking[];
   addBooking: (input: NewBookingInput) => Booking;
   loadManagedBookings: (salonId: string) => Promise<void>;
@@ -40,20 +41,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [bookings, setBookings] = useLocalStorage<Booking[]>('lumiere.bookings.v1', () => SEED_BOOKINGS);
   const toastApi = useToasts();
   const [salonId, setSalonId] = React.useState<string | null>(null);
+  const [catalogueStatus, setCatalogueStatus] = React.useState<'loading' | 'ready' | 'error'>('loading');
 
   // Configured deployments hydrate the storefront catalogue from their own Supabase project.
   useEffect(() => {
     let active = true;
     void resolveSalonTenant()
       .then(async (tenant) => {
-        if (!tenant || !active) return;
+        if (!active) return;
+        if (!tenant) {
+          setServices([]);
+          setSpecialists([]);
+          setCatalogueStatus('error');
+          return;
+        }
         setSalonId(tenant.id);
+        // Do not expose locally cached demo IDs in a configured salon: booking RPCs require UUIDs.
+        setServices([]);
+        setSpecialists([]);
         const live = await fetchPublicSalonData(tenant.id);
         if (!active) return;
         setServices(live.services);
         setSpecialists(live.staff);
+        setCatalogueStatus('ready');
       })
-      .catch(() => { /* Keep the demo fallback visible during temporary database outages. */ });
+      .catch(() => {
+        if (!active) return;
+        setServices([]);
+        setSpecialists([]);
+        setCatalogueStatus('error');
+      });
     return () => { active = false; };
   }, [setServices, setSpecialists]);
 
@@ -124,6 +141,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value: Store = {
     services,
     specialists,
+    catalogueStatus,
     bookings,
     addBooking,
     loadManagedBookings,
