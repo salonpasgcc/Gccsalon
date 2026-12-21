@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BadgeDollarSign, CalendarCheck, DollarSign, Plus, Search, Users,
+  BadgeDollarSign, Bell, CalendarCheck, DollarSign, Plus, Search, Users,
 } from 'lucide-react';
 import { useStore } from '../store';
 import {
@@ -19,6 +19,7 @@ import { ActivityHistory } from './ActivityHistory';
 import { StaffAccountControls } from './StaffAccountControls';
 import { ReviewsModeration } from './ReviewsModeration';
 import { useI18n } from '../i18n';
+import { supabase } from '../lib/supabase';
 
 type ViewMode = 'list' | 'timeline';
 type StatusFilter = 'All' | BookingStatus;
@@ -43,13 +44,50 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const [detail, setDetail] = useState<Booking | null>(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'Cash' | 'Visa' | 'Mastercard'>('Cash');
   const [walkInOpen, setWalkInOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [newBookings, setNewBookings] = useState<Booking[]>([]);
+  const [unreadBookingIds, setUnreadBookingIds] = useState<string[]>([]);
+  const knownBookingIds = React.useRef<Set<string> | null>(null);
+  const [notificationsReady, setNotificationsReady] = useState(false);
   const isCashier = role === 'cashier';
 
   useEffect(() => {
-    void loadManagedBookings(salonId).catch((error: unknown) => {
+    let active = true;
+    void loadManagedBookings(salonId).then((loaded) => {
+      if (!active) return;
+      knownBookingIds.current = new Set(loaded.map((booking) => booking.id));
+      setNotificationsReady(true);
+    }).catch((error: unknown) => {
       toast(error instanceof Error ? error.message : t('Unable to load bookings.'), 'error');
     });
     // Load once per salon session; the store action is intentionally not a reactive dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { active = false; };
+  }, [salonId]);
+
+  useEffect(() => {
+    if (!notificationsReady || !knownBookingIds.current) return;
+    const known = knownBookingIds.current;
+    const added = bookings.filter((booking) => !known.has(booking.id));
+    if (added.length) {
+      setNewBookings((current) => [...added.filter((item) => !current.some((existing) => existing.id === item.id)), ...current]);
+      setUnreadBookingIds((current) => [...new Set([...current, ...added.map((item) => item.id)])]);
+    }
+    bookings.forEach((booking) => known.add(booking.id));
+  }, [bookings, notificationsReady]);
+
+  useEffect(() => {
+    if (!supabase) return;
+    const refresh = () => { void loadManagedBookings(salonId).catch(() => undefined); };
+    const channel = supabase.channel(`owner-booking-alerts-${salonId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bookings', filter: `salon_id=eq.${salonId}` }, refresh)
+      .subscribe();
+    // Poll as a fallback for sessions where Realtime is unavailable or disconnected.
+    const poll = window.setInterval(refresh, 30000);
+    return () => {
+      window.clearInterval(poll);
+      void supabase.removeChannel(channel);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [salonId]);
 
@@ -108,7 +146,19 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
             <p className="micro-label text-gold-300">{t('Operations Center')}</p>
             <h1 className="mt-2 font-display text-4xl text-pearl-50">{t(isCashier ? 'Cashier Workspace' : 'Owner Dashboard')}</h1>
           </div>
-          {!isCashier && <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm"><Plus size={15} /> {t('Add Walk-in')}</button>}
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <button type="button" onClick={() => { setNotificationsOpen((open) => !open); setUnreadBookingIds([]); }} aria-label={t('Booking notifications')} aria-expanded={notificationsOpen} className="relative rounded-xl border border-white/10 bg-white/5 p-3 text-pearl-100 transition hover:border-gold-400/50 hover:text-gold-300">
+                <Bell size={19} />
+                {unreadBookingIds.length > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-obsidian-900 bg-red-600 px-1 text-[10px] font-bold text-white" aria-label={t('Unread notifications')}>{unreadBookingIds.length > 99 ? '99+' : unreadBookingIds.length}</span>}
+              </button>
+              {notificationsOpen && <div className="absolute end-0 z-40 mt-2 w-[min(22rem,calc(100vw-3rem))] overflow-hidden rounded-2xl border border-white/10 bg-obsidian-900 shadow-2xl">
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><p className="text-sm font-semibold text-pearl-50">{t('New bookings')}</p><span className="text-xs text-pearl-400">{newBookings.length}</span></div>
+                {newBookings.length === 0 ? <p className="px-4 py-6 text-center text-sm text-pearl-400">{t('No new booking notifications.')}</p> : <div className="max-h-80 overflow-y-auto">{newBookings.slice(0, 20).map((booking) => <button key={booking.id} type="button" onClick={() => { setTab('bookings'); setDateFilter(booking.date); setStatusFilter('All'); setDetail(booking); setNotificationsOpen(false); }} className="block w-full border-b border-white/5 px-4 py-3 text-start transition hover:bg-white/5"><span className="block text-sm font-medium text-pearl-50">{booking.customerName || t('New booking')}</span><span className="mt-1 block text-xs text-pearl-400">{formatDateLabel(booking.date)} · {formatTime(booking.time)}</span></button>)}</div>}
+              </div>}
+            </div>
+            {!isCashier && <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm"><Plus size={15} /> {t('Add Walk-in')}</button>}
+          </div>
         </div>
 
         {/* KPIs */}
