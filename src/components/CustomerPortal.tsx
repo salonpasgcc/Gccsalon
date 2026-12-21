@@ -4,9 +4,9 @@ import {
 } from 'lucide-react';
 import { useStore } from '../store';
 import {
-  CATEGORIES, Category, Service, TIME_SLOTS, formatPrice,
+  CATEGORIES, Category, Service, formatPrice,
 } from '../data';
-import { useBrand, timeToMinutes } from '../brand';
+import { useBrand } from '../brand';
 import { BookingDrawer } from './BookingDrawer';
 import { MyBookings } from './MyBookings';
 import { useI18n } from '../i18n';
@@ -48,15 +48,7 @@ export function CustomerPortal({ signedIn, customerEmail, onSignIn, onCreateAcco
 
   const rating = 4.9;
 
-  const slotTimes = useMemo(() => {
-    const open = timeToMinutes(settings.openTime);
-    const close = timeToMinutes(settings.closeTime);
-    const list = TIME_SLOTS.filter((t) => {
-      const m = timeToMinutes(t);
-      return m >= open && m + 60 <= close;
-    });
-    return list.length > 0 ? list : TIME_SLOTS;
-  }, [settings.openTime, settings.closeTime]);
+
 
   const waNumber = settings.whatsapp.replace(/\D/g, '');
 
@@ -275,7 +267,6 @@ export function CustomerPortal({ signedIn, customerEmail, onSignIn, onCreateAcco
         }}
         preselectedSpecialistId={preselect}
         preselectedServiceIds={pendingIds}
-        slotTimes={slotTimes}
       />
       <MyBookings open={visitsOpen && signedIn} onClose={onCloseVisits} />
     </div>
