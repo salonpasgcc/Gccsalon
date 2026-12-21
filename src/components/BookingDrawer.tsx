@@ -621,7 +621,8 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
           </div>
         </div>
       )}
-      </div>\n    </Drawer>
+      </div>
+    </Drawer>
   );
 }
 
