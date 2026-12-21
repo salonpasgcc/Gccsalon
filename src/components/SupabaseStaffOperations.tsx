@@ -156,9 +156,9 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
       <div className="space-y-3">
         {DAYS.map((day, index) => <div key={day} className="grid items-center gap-3 border-b border-white/5 pb-3 sm:grid-cols-[1fr_auto_auto_auto]">
           <span className="text-sm text-pearl-200">{t(day)}</span>
-          <label className="flex items-center gap-2 text-xs text-pearl-300"><input type="checkbox" checked={schedule[index].off} onChange={(event) => setSchedule((current) => current.map((item, i) => i === index ? { ...item, off: event.target.checked } : item))}/> Day off</label>
-          <input aria-label={day + ' start time'} type="time" className="field sm:w-36" disabled={schedule[index].off} value={schedule[index].start} onChange={(event) => setSchedule((current) => current.map((item, i) => i === index ? { ...item, start: event.target.value } : item))}/>
-          <input aria-label={day + ' end time'} type="time" className="field sm:w-36" disabled={schedule[index].off} value={schedule[index].end} onChange={(event) => setSchedule((current) => current.map((item, i) => i === index ? { ...item, end: event.target.value } : item))}/>
+          <label className="flex items-center gap-2 text-xs text-pearl-300"><input type="checkbox" checked={schedule[index].off} onChange={(event) => setSchedule((current) => current.map((item, i) => i === index ? { ...item, off: event.target.checked } : item))}/>{t('Day off')}</label>
+          <input aria-label={t(day) + ' ' + t('Start time')} type="time" className="field sm:w-36" disabled={schedule[index].off} value={schedule[index].start} onChange={(event) => setSchedule((current) => current.map((item, i) => i === index ? { ...item, start: event.target.value } : item))}/>
+          <input aria-label={t(day) + ' ' + t('End time')} type="time" className="field sm:w-36" disabled={schedule[index].off} value={schedule[index].end} onChange={(event) => setSchedule((current) => current.map((item, i) => i === index ? { ...item, end: event.target.value } : item))}/>
         </div>)}
       </div>
     </div>
