@@ -14,7 +14,7 @@ type View = 'portal' | 'dashboard';
 // Keep auth emails on the public production domain, never a protected Vercel preview URL.
 const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app';
 
-function TopBar({ view, setView, customerEmail, canAccessDashboard, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; canAccessDashboard: boolean; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
+function TopBar({ view, setView, customerEmail, isAuthenticated, canAccessDashboard, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; isAuthenticated: boolean; canAccessDashboard: boolean; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
   const { bookings } = useStore();
   const { settings, logoSrc, logoPx, theme, setTheme } = useBrand();
   const { language, setLanguage, t } = useI18n();
@@ -67,11 +67,9 @@ function TopBar({ view, setView, customerEmail, canAccessDashboard, onSignIn, on
         <nav className="flex items-center gap-2">
           <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} className="rounded-full border border-white/15 p-2.5 text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button>
           <button onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')} aria-label={language === 'en' ? 'Switch to Arabic' : 'Switch to English'} className="rounded-full border border-white/15 px-3 py-2 text-xs font-semibold text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{language === 'en' ? 'العربية' : 'English'}</button>
-          {customerEmail ? (
-            <>
-              <button onClick={onOpenVisits} className="rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20">{t('Your Visits')}</button>
-              <button onClick={onSignOut} aria-label={t('Sign out')} className="rounded-full border border-white/10 p-2.5 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300"><LogOut size={15}/></button>
-            </>
+          {customerEmail && <button onClick={onOpenVisits} className="rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20">{t('Your Visits')}</button>}
+          {isAuthenticated ? (
+            <button onClick={onSignOut} aria-label={t('Sign out')} title={t('Sign out')} className="rounded-full border border-white/10 p-2.5 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300"><LogOut size={15}/></button>
           ) : (
             <button onClick={onSignIn} className="flex items-center gap-2 rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20"><LogIn size={14}/>{t('Sign In')}</button>
           )}
@@ -112,6 +110,7 @@ function Shell() {
   const { toastApi } = useStore();
   const { dir, t } = useI18n();
   const [customerEmail, setCustomerEmail] = useState<string | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [canAccessDashboard, setCanAccessDashboard] = useState(false);
   const [customerAuthBusy, setCustomerAuthBusy] = useState(false);
@@ -136,11 +135,12 @@ function Shell() {
     let active = true;
     const syncCustomerSession = async (userId: string | undefined, email: string | undefined, emailConfirmedAt: string | undefined, fullName: string | undefined) => {
       if (!active || !userId || !email || !emailConfirmedAt) {
-        if (active) { setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false); }
+        if (active) { setIsAuthenticated(false); setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false); }
         return;
       }
       const { data: memberships } = await client.from('salon_members').select('role').eq('user_id', userId).eq('is_active', true).limit(1);
       if (active) {
+        setIsAuthenticated(true);
         const role = memberships?.[0]?.role;
         // A verified authenticated session completes sign-in for customers and salon members.
         // Close the modal for every account type so owner/manager logins do not leave it looping.
@@ -169,9 +169,20 @@ function Shell() {
     return () => { active = false; };
   }, []);
 
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) { toastApi.toast(t('Unable to sign out. Please try again.'), 'error'); return; }
+    setIsAuthenticated(false);
+    setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false);
+    setVisitsOpen(false); setCustomerAuthOpen(false); setView('portal');
+    setCustomerAuthPassword('');
+    toastApi.toast(t('You have been signed out.'), 'success');
+  };
+
   return (
     <div className="min-h-screen bg-obsidian" dir={dir}>
-      <TopBar view={view} setView={setView} customerEmail={customerEmail} canAccessDashboard={canAccessDashboard} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerAuthOpen(true); }} onSignOut={() => { void supabase?.auth.signOut(); setVisitsOpen(false); }} onOpenVisits={() => setVisitsOpen(true)} />
+      <TopBar view={view} setView={setView} customerEmail={customerEmail} isAuthenticated={isAuthenticated} canAccessDashboard={canAccessDashboard} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerAuthOpen(true); }} onSignOut={() => { void handleSignOut(); }} onOpenVisits={() => setVisitsOpen(true)} />
       {view === 'portal' ? <CustomerPortal salonId={tenant?.id ?? null} signedIn={Boolean(customerEmail)} customerEmail={customerEmail} customerName={customerName} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
       {passwordRecoveryOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" dir={dir}>
