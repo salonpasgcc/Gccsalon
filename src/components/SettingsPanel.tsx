@@ -65,7 +65,7 @@ export function SettingsPanel({ salonId, isOwner = false }: { salonId: string; i
       if (error) throw error;
       setPasswordResetMessage(t('A secure password reset link has been sent to your owner email.'));
     } catch (error) {
-      setPasswordResetMessage(error instanceof Error ? error.message : t('Unable to send the password reset email.'));
+      setPasswordResetMessage(t('Unable to send the password reset email.'));
     } finally {
       setPasswordResetBusy(false);
     }
