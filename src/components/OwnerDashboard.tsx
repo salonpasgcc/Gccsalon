@@ -17,6 +17,7 @@ import { useBrand } from '../brand';
 import { Settings } from '../brand';
 import { ActivityHistory } from './ActivityHistory';
 import { StaffAccountControls } from './StaffAccountControls';
+import { useI18n } from '../i18n';
 
 type ViewMode = 'list' | 'timeline';
 type StatusFilter = 'All' | BookingStatus;
@@ -26,6 +27,7 @@ const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed',
 
 export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owner' | 'manager' }) {
   const { bookings, services, specialists, togglePayment, setBookingStatus, loadManagedBookings, toastApi } = useStore();
+  const { t, dir } = useI18n();
   const { toast } = toastApi;
   const { settings } = useBrand();
   const cur = settings.currency;
@@ -42,7 +44,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
 
   useEffect(() => {
     void loadManagedBookings(salonId).catch((error: unknown) => {
-      toast(error instanceof Error ? error.message : 'Unable to load bookings.', 'error');
+      toast(error instanceof Error ? error.message : t('Unable to load bookings.'), 'error');
     });
     // Load once per salon session; the store action is intentionally not a reactive dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,23 +86,23 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
 
   const handleTogglePayment = (b: Booking) => {
     togglePayment(b.id);
-    toast(b.payment === 'Paid' ? 'Marked as Unpaid' : 'Marked as Paid');
+    toast(b.payment === 'Paid' ? t('Marked as Unpaid') : t('Marked as Paid'));
   };
 
   const kpis = [
-    { icon: <CalendarCheck size={16} />, label: "Today's Bookings", value: String(todays.length), sub: `${todays.filter((b) => b.status === 'Confirmed').length} confirmed` },
-    { icon: <DollarSign size={16} />, label: "Today's Revenue", value: formatPrice(revenuePaid + revenueUnpaid, cur), sub: `${formatPrice(revenuePaid, cur)} paid · ${formatPrice(revenueUnpaid, cur)} unpaid` },
-    { icon: <Users size={16} />, label: 'Active Specialists', value: `${activeSpecialists}/${specialists.length}`, sub: 'on duty now' },
-    { icon: <BadgeDollarSign size={16} />, label: 'Pending Payments', value: String(pendingPayments.length), sub: formatPrice(revenueUnpaid, cur) + ' outstanding' },
+    { icon: <CalendarCheck size={16} />, label: "{t("Today's Bookings")}", value: String(todays.length), sub: `${todays.filter((b) => b.status === 'Confirmed').length} confirmed` },
+    { icon: <DollarSign size={16} />, label: "{t("Today's Revenue")}", value: formatPrice(revenuePaid + revenueUnpaid, cur), sub: `${formatPrice(revenuePaid, cur)} {t('paid')} · ${formatPrice(revenueUnpaid, cur)} {t('unpaid')}` },
+    { icon: <Users size={16} />, label: '{t('Active Specialists')}', value: `${activeSpecialists}/${specialists.length}`, sub: '{t('on duty now')}' },
+    { icon: <BadgeDollarSign size={16} />, label: '{t('Pending Payments')}', value: String(pendingPayments.length), sub: formatPrice(revenueUnpaid, cur) + ' {t('outstanding')}' },
   ];
 
   return (
-    <div className="ambient-glow min-h-screen">
+    <div className="ambient-glow min-h-screen" dir={dir}>
       <div className="mx-auto max-w-7xl px-6 py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="micro-label text-gold-300">Operations Center</p>
-            <h1 className="mt-2 font-display text-4xl text-pearl-50">Owner Dashboard</h1>
+            <p className="micro-label text-gold-300">{t('Operations Center')}</p>
+            <h1 className="mt-2 font-display text-4xl text-pearl-50">{t('Owner Dashboard')}</h1>
           </div>
           <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm">
             <Plus size={15} /> Add Walk-in
@@ -130,7 +132,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 tab === t ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
               }`}
             >
-              {t === 'settings' ? 'Settings' : t === 'schedule' ? 'Schedule' : t === 'activity' ? 'Activity History' : t}
+              {t === 'settings' ? 'Settings' : t === 'schedule' ? t('Schedule') : t === 'activity' ? t('Activity History') : t}
             </button>
           ))}
         </div>
@@ -149,7 +151,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-pearl-400" />
               <input
                 className="field pl-10"
-                placeholder="Search customer, service, phone…"
+                placeholder={t('Search customer, service, phone…')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -168,19 +170,19 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               ))}
             </select>
             <select className="field w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}>
-              <option value="All" className="bg-obsidian-800">All Statuses</option>
+              <option value="All" className="bg-obsidian-800">{t('All Statuses')}</option>
               {STATUS_OPTIONS.map((s) => (
                 <option key={s} value={s} className="bg-obsidian-800">{s}</option>
               ))}
             </select>
             <select className="field w-auto" value={payFilter} onChange={(e) => setPayFilter(e.target.value as PayFilter)}>
-              <option value="All" className="bg-obsidian-800">All Payments</option>
+              <option value="All" className="bg-obsidian-800">{t('All Payments')}</option>
               <option value="Paid" className="bg-obsidian-800">Paid</option>
               <option value="Unpaid" className="bg-obsidian-800">Unpaid</option>
             </select>
             <select className="field w-auto" value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)}>
-              <option value="All" className="bg-obsidian-800">All Staff</option>
-              <option value="any" className="bg-obsidian-800">Any Specialist</option>
+              <option value="All" className="bg-obsidian-800">{t('All Staff')}</option>
+              <option value="any" className="bg-obsidian-800">{t('Any Specialist')}</option>
               {specialists.map((s) => (
                 <option key={s.id} value={s.id} className="bg-obsidian-800">{s.name}</option>
               ))}
@@ -194,7 +196,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                     view === v ? 'bg-gold-400 text-obsidian-900' : 'bg-white/5 text-pearl-300 hover:text-pearl-50'
                   }`}
                 >
-                  {v} view
+                  {t(v === 'list' ? 'List view' : 'Timeline view')}
                 </button>
               ))}
             </div>
@@ -211,7 +213,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
             onTogglePayment={handleTogglePayment}
             onStatus={(b, s) => {
               setBookingStatus(b.id, s);
-              toast(`Status set to ${s}`);
+              toast(`${t('Status set to')} ${t(s)}`);
             }}
             onOpen={setDetail}
           />
@@ -221,14 +223,14 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
 
         {filtered.length === 0 && (
           <p className="py-16 text-center text-sm text-pearl-400">
-            No bookings match these filters on {formatDateLabel(dateFilter)}.
+            {t('No bookings match these filters on')} {formatDateLabel(dateFilter)}.
           </p>
         )}
         </>)}
       </div>
 
       {/* Detail drawer */}
-      <Drawer open={!!detail} onClose={() => setDetail(null)} title={detail?.customerName ?? ''} subtitle="Booking detail">
+      <Drawer open={!!detail} onClose={() => setDetail(null)} title={detail?.customerName ?? ''} subtitle={t('Booking detail')}>
         {detail && (
           <div className="space-y-5">
             <div className="flex flex-wrap gap-2">
@@ -239,15 +241,15 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               </span>
             </div>
             <div className="grid grid-cols-2 gap-4 text-sm">
-              <Info label="Date" value={formatDateLabel(detail.date)} />
-              <Info label="Time" value={formatTime(detail.time)} />
-              <Info label="Phone" value={detail.customerPhone} />
-              <Info label="Email" value={detail.customerEmail} />
-              <Info label="Specialist" value={specialists.find((s) => s.id === detail.specialistId)?.name ?? 'Any Available'} />
-              <Info label="Payment method" value={detail.paymentMethod === 'Online' ? 'Paid Online' : 'At Salon'} />
+              <Info label={t('Date')} value={formatDateLabel(detail.date)} />
+              <Info label={t('Time')} value={formatTime(detail.time)} />
+              <Info label={t('Phone')} value={detail.customerPhone} />
+              <Info label={t('Email')} value={detail.customerEmail} />
+              <Info label={t('Specialist')} value={specialists.find((s) => s.id === detail.specialistId)?.name ?? t(t('Any Available'))} />
+              <Info label="Payment method" value={detail.paymentMethod === 'Online' ? t('Paid Online') : t('At Salon')} />
             </div>
             <div>
-              <p className="micro-label mb-2">Services</p>
+              <p className="micro-label mb-2">{t('Services')}</p>
               <div className="space-y-2">
                 {detail.serviceIds.map((id) => {
                   const svc = serviceById(id, services);
@@ -259,19 +261,19 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                   ) : null;
                 })}
                 <div className="flex justify-between px-3 pt-1 text-sm font-medium text-pearl-50">
-                  <span>Total</span>
+                  <span>{t('Total')}</span>
                   <span className="text-gold-300">{formatPrice(bookingTotal(detail, services))}</span>
                 </div>
               </div>
             </div>
             {detail.notes && (
               <div>
-                <p className="micro-label mb-2">Notes</p>
+                <p className="micro-label mb-2">{t('Notes')}</p>
                 <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-pearl-200">{detail.notes}</p>
               </div>
             )}
             <div>
-              <p className="micro-label mb-2">Update status</p>
+              <p className="micro-label mb-2">{t('Update status')}</p>
               <div className="flex flex-wrap gap-2">
                 {STATUS_OPTIONS.map((s) => (
                   <button
@@ -299,7 +301,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               }}
               className="btn-gold w-full py-3 text-sm"
             >
-              Mark as {detail.payment === 'Paid' ? 'Unpaid' : 'Paid'}
+              {t('Mark as')} {detail.payment === 'Paid' ? t('Unpaid') : t('Paid')}
             </button>
           </div>
         )}
@@ -335,13 +337,13 @@ function ListView({
       <table className="w-full min-w-[860px] text-left text-sm">
         <thead>
           <tr className="border-b border-white/10 text-[10px] uppercase tracking-[0.18em] text-pearl-400">
-            <th className="px-5 py-4 font-semibold">Time</th>
-            <th className="px-5 py-4 font-semibold">Customer</th>
-            <th className="px-5 py-4 font-semibold">Services</th>
-            <th className="px-5 py-4 font-semibold">Specialist</th>
-            <th className="px-5 py-4 font-semibold">Total</th>
-            <th className="px-5 py-4 font-semibold">Status</th>
-            <th className="px-5 py-4 font-semibold">Payment</th>
+            <th className="px-5 py-4 font-semibold">{t('Time')}</th>
+            <th className="px-5 py-4 font-semibold">{t('Customer')}</th>
+            <th className="px-5 py-4 font-semibold">{t('Services')}</th>
+            <th className="px-5 py-4 font-semibold">{t('Specialist')}</th>
+            <th className="px-5 py-4 font-semibold">{t('Total')}</th>
+            <th className="px-5 py-4 font-semibold">{t('Status')}</th>
+            <th className="px-5 py-4 font-semibold">{t('Payment')}</th>
             <th className="px-5 py-4" />
           </tr>
         </thead>
@@ -358,7 +360,7 @@ function ListView({
                 {b.serviceIds.map((id) => serviceById(id, services)?.name).filter(Boolean).join(', ')}
               </td>
               <td className="px-5 py-4 text-pearl-300">
-                {specialists.find((s) => s.id === b.specialistId)?.name ?? 'Any Available'}
+                {specialists.find((s) => s.id === b.specialistId)?.name ?? t(t('Any Available'))}
               </td>
               <td className="px-5 py-4 font-medium text-gold-300">{formatPrice(bookingTotal(b, services), cur)}</td>
               <td className="px-5 py-4">
@@ -381,7 +383,7 @@ function ListView({
                       : 'border-amber-400/30 bg-amber-400/10 text-amber-300 hover:border-amber-400/60'
                   }`}
                 >
-                  {b.payment === 'Paid' ? 'Paid' : 'Unpaid'}
+                  {b.payment === 'Paid' ? t(b.payment === 'Paid' ? 'Paid' : 'Unpaid')}
                 </button>
               </td>
               <td className="px-5 py-4 text-right">
@@ -404,14 +406,14 @@ function TimelineView({
   specialists: { id: string; name: string; onDuty: boolean }[];
   onOpen: (b: Booking) => void;
 }) {
-  const hours = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
+  const { t, dir } = useI18n();\n  const hours = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
 
   return (
     <div className="glass mt-6 overflow-x-auto rounded-2xl p-4">
       <table className="w-full min-w-[900px] border-collapse">
         <thead>
           <tr>
-            <th className="w-20 px-3 py-3 text-left text-[10px] uppercase tracking-[0.18em] text-pearl-400">Time</th>
+            <th className="w-20 px-3 py-3 text-left text-[10px] uppercase tracking-[0.18em] text-pearl-400">{t('Time')}</th>
             {specialists.map((s) => (
               <th key={s.id} className="px-3 py-3 text-left">
                 <div className="flex items-center gap-2 text-sm font-medium text-pearl-50">
