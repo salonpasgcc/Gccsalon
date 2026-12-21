@@ -204,7 +204,7 @@ const ar: Record<string, string> = {
   'Authentication is not configured yet.': 'لم يتم إعداد المصادقة بعد.', 'Please wait…': 'يرجى الانتظار…',
   'Please sign in with your verified email to view your visits.': 'يرجى تسجيل الدخول باستخدام بريدك الإلكتروني الموثق لعرض زياراتك.',
   'Loading your visits…': 'جارٍ تحميل زياراتك…', 'Your confirmed appointments will appear here.': 'ستظهر مواعيدك المؤكدة هنا.',
-  'Appointment': 'الموعد', 'Assigned specialist': 'الأخصائي المحدد', 'Paid': 'مدفوع',
+  'Appointment': 'الموعد', 'Assigned specialist': 'الأخصائي المحدد',
   'Chat on WhatsApp': 'تواصل عبر واتساب', 'Open': 'مفتوح',
   'Reserve Your Ritual': 'احجز تجربتك', 'Appointment Pass': 'بطاقة الموعد الرقمية',
   'Step': 'الخطوة', 'of': 'من', 'Specialist': 'الأخصائي', 'Date & Time': 'التاريخ والوقت',
