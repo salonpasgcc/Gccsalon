@@ -9,7 +9,7 @@ import {
   Category, bookingDuration, bookingTotal, formatDateLabel,
   formatPrice, formatTime, serviceById, shortId, todayISO, toISODate,
 } from '../data';
-import { useBrand, timeToMinutes, withTax } from '../brand';
+import { useBrand, withTax } from '../brand';
 import { useI18n } from '../i18n';
 import { createPublicBooking, fetchPublicAvailability } from '../lib/salon-data';
 import { getConfiguredSalonSlug, resolveSalonTenant } from '../lib/tenant';
@@ -50,13 +50,8 @@ export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselec
   const { settings, logoSrc } = useBrand();
   const { t, isArabic } = useI18n();
   const cur = settings.currency;
-  const fallbackSlots = useMemo(() => slotTimes ?? [
-    '09:00', '10:00', '11:00', '12:00', '13:00',
-    '14:00', '15:00', '16:00', '17:00', '18:00',
-  ].filter((slot) => {
-    const minutes = timeToMinutes(slot);
-    return minutes >= timeToMinutes(settings.openTime) && minutes + 60 <= timeToMinutes(settings.closeTime);
-  }), [slotTimes, settings.openTime, settings.closeTime]);
+  // Never offer guessed local slots: booking availability must come from the database.
+
 
   const [step, setStep] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -75,7 +70,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselec
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [availabilityError, setAvailabilityError] = useState('');
   const [slotStaffId, setSlotStaffId] = useState<string | null>(null);
-  const slots = availabilityLoaded ? availableSlots.map((slot) => slot.time) : fallbackSlots;
+  const slots = availabilityLoaded ? availableSlots.map((slot) => slot.time) : [];
 
   useEffect(() => {
     if (!open) return;
@@ -101,7 +96,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselec
       try {
         const salonSlug = getConfiguredSalonSlug();
         if (!salonSlug) {
-          if (active) setAvailabilityLoaded(false);
+          if (active) setAvailabilityError('Salon configuration is missing.');
           return;
         }
         const tenant = await resolveSalonTenant();
