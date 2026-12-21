@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import type { Booking, BookingStatus } from '../data';
+import type { Booking, BookingStatus, PaymentMethod } from '../data';
 import type { Settings } from '../brand';
 import { ACCENT_HEX } from '../brand';
 
@@ -179,7 +179,10 @@ export async function listManagedBookings(salonId: string): Promise<Booking[]> {
       notes: row.notes ?? undefined,
       status: bookingStatusFromDb(row.status),
       payment: row.payment_status === 'paid' ? 'Paid' : 'Unpaid',
-      paymentMethod: row.payment_method === 'pay_at_salon' ? 'At Salon' : 'Online',
+      paymentMethod: row.payment_method === 'pay_at_salon' ? 'At Salon'
+        : row.payment_method === 'cash' ? 'Cash'
+        : row.payment_method === 'visa' ? 'Visa'
+        : row.payment_method === 'mastercard' ? 'Mastercard' : 'Online',
       source: row.source === 'walk_in' ? 'Walk-in' : 'Online',
       createdAt: new Date(row.created_at).getTime(),
       subtotal: Number(row.subtotal),
@@ -238,9 +241,17 @@ export async function updateManagedBookingStatus(salonId: string, id: string, st
   if (error) throw new Error(error.message);
 }
 
-export async function updateManagedBookingPayment(salonId: string, id: string, paid: boolean): Promise<void> {
+export async function updateManagedBookingPayment(
+  salonId: string, id: string, paid: boolean, method: PaymentMethod,
+): Promise<void> {
+  const dbMethod = paid
+    ? method === 'Visa' ? 'visa'
+      : method === 'Mastercard' ? 'mastercard'
+      : method === 'Cash' ? 'cash'
+      : method === 'Online' ? 'card' : 'cash'
+    : 'pay_at_salon';
   const { error } = await client().from('bookings')
-    .update({ payment_status: paid ? 'paid' : 'unpaid' })
+    .update({ payment_status: paid ? 'paid' : 'unpaid', payment_method: dbMethod })
     .eq('id', id).eq('salon_id', salonId);
   if (error) throw new Error(error.message);
 }
