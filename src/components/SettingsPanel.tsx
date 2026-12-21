@@ -26,7 +26,7 @@ function Lbl({ children }: { children: React.ReactNode }) {
 
 export function SettingsPanel({ salonId }: { salonId: string }) {
   const { settings, update, reset, logoSrc, logoPx } = useBrand();
-  const { t, dir } = useI18n();
+  const { t, dir, isArabic } = useI18n();
   const { toast } = useStore().toastApi;
   const fileRef = useRef<HTMLInputElement>(null);
   const [logoErr, setLogoErr] = useState('');
@@ -71,6 +71,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
   });
 
   const hasLogo = !!logoSrc;
+  const displaySalonName = isArabic ? (settings.salonNameAr?.trim() || settings.salonName) : settings.salonName;
 
   return (
     <div className="space-y-5" dir={dir}>
@@ -137,11 +138,11 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
                     className="flex items-center justify-center rounded-xl border border-gold-400/40 bg-gold-400/10 text-gold-300"
                   >
                     <span style={{ fontSize: logoPx * 0.4 }} className="font-display">
-                      {settings.salonName.trim().charAt(0).toUpperCase() || 'L'}
+                      {displaySalonName.trim().charAt(0).toUpperCase() || 'L'}
                     </span>
                   </span>
                 )}
-                <span className="font-display text-lg text-pearl-50">{settings.salonName}</span>
+                <span className="font-display text-lg text-pearl-50">{displaySalonName}</span>
               </div>
             </div>
             <div>
@@ -157,7 +158,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
                   )}
                   <p className="micro-label text-gold-300">{t('Digital Appointment Pass')}</p>
                 </div>
-                <p className="mt-2 font-display text-xl text-pearl-50">{settings.salonName}</p>
+                <p className="mt-2 font-display text-xl text-pearl-50">{displaySalonName}</p>
               </div>
             </div>
             {!hasLogo && (
