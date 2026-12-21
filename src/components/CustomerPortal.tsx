@@ -14,7 +14,7 @@ import { supabase } from '../lib/supabase';
 
 type Filter = 'All' | Category;
 
-export function CustomerPortal({ signedIn, customerEmail, customerName, onSignIn, onCreateAccount, onOpenVisits, visitsOpen, onCloseVisits, salonId }: { salonId: string | null; signedIn: boolean; customerEmail: string | null; customerName: string; onSignIn: () => void; onCreateAccount: () => void; onOpenVisits: () => void; visitsOpen: boolean; onCloseVisits: () => void }) {
+export function CustomerPortal({ signedIn, authHidden, customerEmail, customerName, onSignIn, onCreateAccount, onOpenVisits, visitsOpen, onCloseVisits, salonId }: { salonId: string | null; signedIn: boolean; authHidden: boolean; customerEmail: string | null; customerName: string; onSignIn: () => void; onCreateAccount: () => void; onOpenVisits: () => void; visitsOpen: boolean; onCloseVisits: () => void }) {
   const { services, specialists, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings } = useBrand();
@@ -98,9 +98,9 @@ export function CustomerPortal({ signedIn, customerEmail, customerName, onSignIn
               </button>
               {signedIn ? (
                 <button onClick={onOpenVisits} className="btn-ghost px-6 py-4 text-sm">{t('Your Visits')}</button>
-              ) : (
+              ) : !authHidden ? (
                 <div className="flex flex-wrap gap-3"><button onClick={onSignIn} className="btn-ghost px-6 py-4 text-sm">{t('Sign In')}</button><button onClick={onCreateAccount} className="btn-ghost px-6 py-4 text-sm">{t('Create Account')}</button></div>
-              )}
+              ) : null}
             </div>
           </div>
           <div className="mt-14 grid max-w-2xl grid-cols-3 gap-4 animate-fade-up" style={{ animationDelay: '120ms' }}>
