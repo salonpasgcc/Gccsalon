@@ -124,6 +124,11 @@ function Shell() {
   const [customerAuthMessage, setCustomerAuthMessage] = useState('');
   const [customerAccountExists, setCustomerAccountExists] = useState(false);
   const [visitsOpen, setVisitsOpen] = useState(false);
+  const [passwordRecoveryOpen, setPasswordRecoveryOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [passwordRecoveryBusy, setPasswordRecoveryBusy] = useState(false);
+  const [passwordRecoveryMessage, setPasswordRecoveryMessage] = useState('');
 
   useEffect(() => {
     const client = supabase;
@@ -143,7 +148,8 @@ function Shell() {
       }
     };
     void client.auth.getSession().then(({ data }) => syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.email_confirmed_at, data.session?.user.user_metadata?.full_name));
-    const { data: authListener } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = client.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecoveryOpen(true);
       void syncCustomerSession(session?.user.id, session?.user.email, session?.user.email_confirmed_at, session?.user.user_metadata?.full_name);
     });
     return () => { active = false; authListener.subscription.unsubscribe(); };
@@ -162,6 +168,38 @@ function Shell() {
     <div className="min-h-screen bg-obsidian" dir={dir}>
       <TopBar view={view} setView={setView} customerEmail={customerEmail} canAccessDashboard={canAccessDashboard} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerAuthOpen(true); }} onSignOut={() => { void supabase?.auth.signOut(); setVisitsOpen(false); }} onOpenVisits={() => setVisitsOpen(true)} />
       {view === 'portal' ? <CustomerPortal salonId={tenant?.id ?? null} signedIn={Boolean(customerEmail)} customerEmail={customerEmail} customerName={customerName} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
+      {passwordRecoveryOpen && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" dir={dir}>
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+          <section role="dialog" aria-modal="true" aria-labelledby="password-recovery-title" className="glass-strong relative w-full max-w-md rounded-3xl p-7 shadow-glass">
+            <p className="micro-label text-gold-300">{t('Account security')}</p>
+            <h2 id="password-recovery-title" className="mt-2 font-display text-3xl text-pearl-50">{t('Set a new password')}</h2>
+            <p className="mt-3 text-sm leading-6 text-pearl-300">{t('Choose a new password for your owner account.')}</p>
+            <form className="mt-5 space-y-4" onSubmit={async (event) => {
+              event.preventDefault();
+              if (!supabase || passwordRecoveryBusy) return;
+              if (newPassword.length < 8) { setPasswordRecoveryMessage(t('Password must be at least 8 characters.')); return; }
+              if (newPassword !== confirmNewPassword) { setPasswordRecoveryMessage(t('Passwords do not match.')); return; }
+              setPasswordRecoveryBusy(true);
+              setPasswordRecoveryMessage('');
+              const { error } = await supabase.auth.updateUser({ password: newPassword });
+              setPasswordRecoveryBusy(false);
+              if (error) setPasswordRecoveryMessage(error.message);
+              else {
+                setPasswordRecoveryMessage(t('Password updated successfully. You can now sign in with your new password.'));
+                setNewPassword('');
+                setConfirmNewPassword('');
+                window.setTimeout(() => setPasswordRecoveryOpen(false), 1800);
+              }
+            }}>
+              <label className="block"><span className="micro-label mb-2 block">{t('New password')}</span><input className="field" type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
+              <label className="block"><span className="micro-label mb-2 block">{t('Confirm new password')}</span><input className="field" type="password" minLength={8} autoComplete="new-password" required value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} /></label>
+              {passwordRecoveryMessage && <p role="status" className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{passwordRecoveryMessage}</p>}
+              <button disabled={passwordRecoveryBusy} className="btn-gold w-full py-3 text-sm disabled:opacity-50">{passwordRecoveryBusy ? t('Updating password…') : t('Update password')}</button>
+            </form>
+          </section>
+        </div>
+      )}
       {customerAuthOpen && !customerEmail && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" dir={dir}>
           <button type="button" aria-label={t('Close')} className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setCustomerAuthOpen(false)} />
