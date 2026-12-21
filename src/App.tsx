@@ -285,12 +285,12 @@ function Shell() {
 
 export default function App() {
   return (
-    <StoreProvider>
-      <BrandProvider>
-        <I18nProvider>
+    <I18nProvider>
+      <StoreProvider>
+        <BrandProvider>
           <Shell />
-        </I18nProvider>
-      </BrandProvider>
-    </StoreProvider>
+        </BrandProvider>
+      </StoreProvider>
+    </I18nProvider>
   );
 }
