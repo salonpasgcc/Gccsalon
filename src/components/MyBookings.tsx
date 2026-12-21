@@ -36,7 +36,12 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
     let active = true;
     setLoading(true);
     setError('');
+    setBookings([]);
+    setLines([]);
+    setStaffNames({});
+    setRatedIds(new Set());
     void (async () => {
+      try {
       const { data: userData, error: userError } = await supabase.auth.getUser();
       if (userError || !userData.user?.email || !userData.user.email_confirmed_at) {
         if (active) { setError(t('Please sign in with your verified email to view your visits.')); setLoading(false); }
@@ -47,7 +52,7 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
         .select('id,starts_at,ends_at,status,payment_status,payment_method,total,customer_name,staff_id,salon_id')
         .order('starts_at', { ascending: false });
       if (bookingError) {
-        if (active) { setError(bookingError.message); setLoading(false); }
+        if (active) { setError(t('Unable to load your appointments.')); setLoading(false); }
         return;
       }
       const rows = (data ?? []) as BookingRow[];
@@ -59,7 +64,7 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
         ids.length ? supabase.from('booking_ratings').select('booking_id').in('booking_id', ids) : Promise.resolve({ data: [], error: null }),
       ]);
       if (!active) return;
-      if (serviceResult.error) setError(serviceResult.error.message);
+      if (serviceResult.error) setError(t('Unable to load your appointments.'));
       else setLines((serviceResult.data ?? []) as ServiceLine[]);
       if (!staffResult.error) {
         const names: Record<string, string> = {};
@@ -69,6 +74,12 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
       setRatedIds(new Set((ratingResult.data ?? []).map((rating: { booking_id: string }) => rating.booking_id)));
       setBookings(rows);
       setLoading(false);
+      } catch {
+        if (active) {
+          setError(t('Unable to load your appointments.'));
+          setLoading(false);
+        }
+      }
     })();
     return () => { active = false; };
   }, [open, isArabic, t]);
