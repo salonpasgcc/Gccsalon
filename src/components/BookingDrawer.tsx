@@ -18,6 +18,7 @@ type Props = {
   open: boolean;
   signedIn: boolean;
   customerEmail: string;
+  customerName: string;
   onClose: () => void;
   preselectedSpecialistId?: string;
   preselectedServiceIds?: string[];
@@ -43,7 +44,7 @@ function salonWallTimeToIso(date: string, time: string, timeZone: string): strin
   return new Date(target - (represented - target)).toISOString();
 }
 
-export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselectedSpecialistId, preselectedServiceIds }: Props) {
+export function BookingDrawer({ open, signedIn, customerEmail, customerName, onClose, preselectedSpecialistId, preselectedServiceIds }: Props) {
   const { services, specialists, catalogueStatus, addBooking, isSlotTaken, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings, logoSrc } = useBrand();
@@ -75,12 +76,13 @@ export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselec
     if (!open) return;
     if (!signedIn) { onClose(); return; }
     if (customerEmail) setEmail(customerEmail);
+    setName(customerName.trim());
     if (preselectedSpecialistId) setSpecialistId(preselectedSpecialistId);
     if (preselectedServiceIds?.length) {
       setSelectedIds((prev) => Array.from(new Set([...prev, ...preselectedServiceIds])));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, signedIn, customerEmail]);
+  }, [open, signedIn, customerEmail, customerName]);
 
   useEffect(() => {
     if (!open || step !== 2 || selectedIds.length === 0 || catalogueStatus !== 'ready') return;
@@ -477,7 +479,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselec
             <Field label={t("Full name")} icon={<User size={14} />}>
               <input
                 className="field"
-                placeholder="Jane Appleseed"
+                placeholder={t('Full name')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
