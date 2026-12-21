@@ -170,7 +170,7 @@ function Shell() {
               if (customerAuthMode === 'signup') {
                 const { data, error } = await supabase.auth.signUp({ email: customerAuthEmail.trim(), password: customerAuthPassword, options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { full_name: customerAuthName.trim() } } });
                 setCustomerAuthBusy(false);
-                const existingAccount = !error && Boolean(data.user) && (data.user.identities?.length ?? 0) === 0;
+                const existingAccount = !error && Boolean(data.user) && (data.user?.identities?.length ?? 0) === 0;
                 setCustomerAccountExists(existingAccount);
                 setCustomerAuthMessage(error ? error.message : existingAccount ? t('This email is already registered. Sign in or reset your password.') : t('Account created. Check your email to verify your address before signing in.'));
               } else {
