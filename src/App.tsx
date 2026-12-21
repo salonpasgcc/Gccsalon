@@ -112,6 +112,7 @@ function Shell() {
   const { toastApi } = useStore();
   const { dir, t } = useI18n();
   const [customerEmail, setCustomerEmail] = useState<string | null>(null);
+  const [customerName, setCustomerName] = useState('');
   const [canAccessDashboard, setCanAccessDashboard] = useState(false);
   const [customerAuthBusy, setCustomerAuthBusy] = useState(false);
   const [customerAuthOpen, setCustomerAuthOpen] = useState(false);
@@ -127,9 +128,9 @@ function Shell() {
     const client = supabase;
     if (!client) return;
     let active = true;
-    const syncCustomerSession = async (userId: string | undefined, email: string | undefined, emailConfirmedAt: string | undefined) => {
+    const syncCustomerSession = async (userId: string | undefined, email: string | undefined, emailConfirmedAt: string | undefined, fullName: string | undefined) => {
       if (!active || !userId || !email || !emailConfirmedAt) {
-        if (active) { setCustomerEmail(null); setCanAccessDashboard(false); }
+        if (active) { setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false); }
         return;
       }
       const { data: memberships } = await client.from('salon_members').select('role').eq('user_id', userId).eq('is_active', true).limit(1);
@@ -137,11 +138,12 @@ function Shell() {
         const role = memberships?.[0]?.role;
         setCanAccessDashboard(role === 'owner' || role === 'manager');
         setCustomerEmail(memberships?.length ? null : email);
+        setCustomerName(memberships?.length ? '' : (fullName?.trim() ?? ''));
       }
     };
-    void client.auth.getSession().then(({ data }) => syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.email_confirmed_at));
+    void client.auth.getSession().then(({ data }) => syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.email_confirmed_at, data.session?.user.user_metadata?.full_name));
     const { data: authListener } = client.auth.onAuthStateChange((_event, session) => {
-      void syncCustomerSession(session?.user.id, session?.user.email, session?.user.email_confirmed_at);
+      void syncCustomerSession(session?.user.id, session?.user.email, session?.user.email_confirmed_at, session?.user.user_metadata?.full_name);
     });
     return () => { active = false; authListener.subscription.unsubscribe(); };
   }, []);
@@ -158,7 +160,7 @@ function Shell() {
   return (
     <div className="min-h-screen bg-obsidian" dir={dir}>
       <TopBar view={view} setView={setView} customerEmail={customerEmail} canAccessDashboard={canAccessDashboard} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerAuthOpen(true); }} onSignOut={() => { void supabase?.auth.signOut(); setVisitsOpen(false); }} onOpenVisits={() => setVisitsOpen(true)} />
-      {view === 'portal' ? <CustomerPortal signedIn={Boolean(customerEmail)} customerEmail={customerEmail} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
+      {view === 'portal' ? <CustomerPortal signedIn={Boolean(customerEmail)} customerEmail={customerEmail} customerName={customerName} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
       {customerAuthOpen && !customerEmail && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" dir={dir}>
           <button type="button" aria-label={t('Close')} className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setCustomerAuthOpen(false)} />
