@@ -1,4 +1,8 @@
 -- Restrict staff accounts to appointments assigned to their own staff profile.
+-- Booking payment fields are writable only through the guarded payment RPC.
+revoke update on public.bookings from authenticated;
+grant update (status) on public.bookings to authenticated;
+
 -- Owners and managers retain full operational access. Cashiers can read bookings
 -- and service lines for payment processing, but cannot update booking status.
 
