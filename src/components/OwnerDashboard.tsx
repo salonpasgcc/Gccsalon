@@ -77,16 +77,17 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   }, [bookings, notificationsReady]);
 
   useEffect(() => {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     const refresh = () => { void loadManagedBookings(salonId).catch(() => undefined); };
-    const channel = supabase.channel(`owner-booking-alerts-${salonId}`)
+    const channel = client.channel(`owner-booking-alerts-${salonId}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bookings', filter: `salon_id=eq.${salonId}` }, refresh)
       .subscribe();
     // Poll as a fallback for sessions where Realtime is unavailable or disconnected.
     const poll = window.setInterval(refresh, 30000);
     return () => {
       window.clearInterval(poll);
-      void supabase.removeChannel(channel);
+      void client.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [salonId]);
