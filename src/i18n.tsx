@@ -91,6 +91,8 @@ const ar: Record<string, string> = {
   "Friday": "الجمعة",
   "Saturday": "السبت",
   "Day off": "يوم إجازة",
+  "Start time": "وقت البدء",
+  "End time": "وقت الانتهاء",
   "Services this specialist can perform": "الخدمات التي يمكن لهذا الأخصائي تقديمها",
   "No active services. Add services first.": "لا توجد خدمات نشطة. أضف الخدمات أولاً.",
   "Time off & leave": "الإجازات وأوقات عدم التوفر",
