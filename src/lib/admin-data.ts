@@ -250,9 +250,9 @@ export async function updateManagedBookingPayment(
       : method === 'Cash' ? 'cash'
       : method === 'Online' ? 'card' : 'cash'
     : 'pay_at_salon';
-  const { error } = await client().from('bookings')
-    .update({ payment_status: paid ? 'paid' : 'unpaid', payment_method: dbMethod })
-    .eq('id', id).eq('salon_id', salonId);
+  const { error } = await client().rpc('record_booking_payment', {
+    p_salon_id: salonId, p_booking_id: id, p_paid: paid, p_method: dbMethod,
+  });
   if (error) throw new Error(error.message);
 }
 
