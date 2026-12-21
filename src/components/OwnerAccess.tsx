@@ -73,6 +73,15 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, [salonId, t]);
 
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    setBusy(true); setError('');
+    const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
+    setBusy(false);
+    if (signOutError) { setError(t('Unable to sign out. Please try again.')); return; }
+    setRole(null);
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!supabase) return;
@@ -107,7 +116,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
 
   if (checking) return <div className="mx-auto max-w-lg p-12 text-center text-pearl-300">{t('Checking secure team access…')}</div>;
   if (role === 'staff') return <StaffDashboard salonId={salonId}/>;
-  if (role === 'owner' || role === 'manager' || role === 'cashier') return <div><div className="mx-auto flex max-w-7xl justify-end px-6 pt-5"><button onClick={() => void supabase?.auth.signOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs"><LogOut size={14}/> {t('Sign out')}</button></div><OwnerDashboard salonId={salonId} role={role}/></div>;
+  if (role === 'owner' || role === 'manager' || role === 'cashier') return <div><div className="mx-auto flex max-w-7xl justify-end px-6 pt-5"><button disabled={busy} onClick={() => void handleSignOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-50"><LogOut size={14}/> {t('Sign out')}</button></div><OwnerDashboard salonId={salonId} role={role}/></div>;
 
   return (
     <main className="ambient-glow flex min-h-[70vh] items-center justify-center px-5 py-12">
