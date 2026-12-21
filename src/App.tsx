@@ -163,7 +163,7 @@ function Shell() {
               <button type="button" onClick={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signin' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Sign In')}</button>
               <button type="button" onClick={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signup' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Create Account')}</button>
             </div>
-            <p className="mt-3 text-sm leading-6 text-pearl-300">{t(customerAuthMode === 'signup' ? 'Create a customer account to manage your appointments.' : 'Enter your email and we will send you a secure sign-in link.')}</p>
+            <p className="mt-3 text-sm leading-6 text-pearl-300">{t(customerAuthMode === 'signup' ? 'Create a customer account to manage your appointments.' : 'Sign in with your email and password to manage your appointments.')}</p>
             <form className="mt-6 space-y-4" onSubmit={async (event) => {
               event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Authentication is not configured yet.')); return; }
               setCustomerAuthBusy(true); setCustomerAuthMessage('');
@@ -174,23 +174,23 @@ function Shell() {
                 setCustomerAccountExists(existingAccount);
                 setCustomerAuthMessage(error ? error.message : existingAccount ? t('This email is already registered. Sign in or reset your password.') : t('Account created. Check your email to verify your address before signing in.'));
               } else {
-                const { error } = await supabase.auth.signInWithOtp({ email: customerAuthEmail.trim(), options: { emailRedirectTo: AUTH_REDIRECT_URL, shouldCreateUser: false } });
+                const { error } = await supabase.auth.signInWithPassword({ email: customerAuthEmail.trim(), password: customerAuthPassword });
                 setCustomerAuthBusy(false);
-                setCustomerAuthMessage(error ? error.message : t('Check your inbox for the secure sign-in link.'));
+                setCustomerAuthMessage(error ? error.message : '');
               }
             }}>
               {customerAuthMode === 'signup' && <label className="block"><span className="micro-label mb-2 block">{t('Full name')}</span><input className="field" type="text" value={customerAuthName} onChange={(event) => setCustomerAuthName(event.target.value)} autoComplete="name" required maxLength={120} /></label>}
               <label className="block"><span className="micro-label mb-2 block">{t('Email')}</span><input className="field" type="email" value={customerAuthEmail} onChange={(event) => setCustomerAuthEmail(event.target.value)} autoComplete="email" required placeholder="you@example.com" /></label>
-              {customerAuthMode === 'signup' && <label className="block"><span className="micro-label mb-2 block">{t('Password')}</span><input className="field" type="password" value={customerAuthPassword} onChange={(event) => setCustomerAuthPassword(event.target.value)} autoComplete="new-password" required minLength={8} /></label>}
+              <label className="block"><span className="micro-label mb-2 block">{t('Password')}</span><input className="field" type="password" value={customerAuthPassword} onChange={(event) => setCustomerAuthPassword(event.target.value)} autoComplete={customerAuthMode === 'signup' ? 'new-password' : 'current-password'} required minLength={customerAuthMode === 'signup' ? 8 : undefined} /></label>
               {customerAuthMessage && <p role="status" className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{customerAuthMessage}</p>}
-              {customerAccountExists && <button type="button" disabled={customerAuthBusy} onClick={async () => {
+              {(customerAccountExists || customerAuthMode === 'signin') && <button type="button" disabled={customerAuthBusy || !customerAuthEmail.trim()} onClick={async () => {
                 if (!supabase) return;
                 setCustomerAuthBusy(true);
                 const { error } = await supabase.auth.resetPasswordForEmail(customerAuthEmail.trim(), { redirectTo: AUTH_REDIRECT_URL });
                 setCustomerAuthBusy(false);
                 setCustomerAuthMessage(error ? error.message : t('If an account exists for this email, a password reset link has been sent.'));
-              }} className="w-full rounded-xl border border-gold-400/30 px-4 py-3 text-xs font-semibold text-gold-300 hover:bg-gold-400/10 disabled:opacity-50">{t('Send password reset link')}</button>}
-              <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Please wait…') : t(customerAuthMode === 'signup' ? 'Create Account' : 'Send sign-in link')}</button>
+              }} className="w-full rounded-xl border border-gold-400/30 px-4 py-3 text-xs font-semibold text-gold-300 hover:bg-gold-400/10 disabled:opacity-50">{t('Forgot password? Send reset link')}</button>}
+              <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Please wait…') : t(customerAuthMode === 'signup' ? 'Create Account' : 'Sign In')}</button>
             </form>
           </section>
         </div>
