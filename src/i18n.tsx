@@ -5,6 +5,7 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  'Your review was submitted and is pending owner approval.': 'تم إرسال مراجعتك وهي بانتظار موافقة مالك الصالون.',
   'Reviews & Ratings': 'التقييمات والمراجعات',
   'Only approved reviews appear publicly. Ratings are moderated separately from their score.': 'تظهر المراجعات المعتمدة فقط للعامة. تتم مراجعة التقييمات بشكل منفصل عن درجتها.',
   'Pending approval': 'بانتظار الموافقة',
