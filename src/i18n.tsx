@@ -5,6 +5,22 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  'Reviews & Ratings': 'التقييمات والمراجعات',
+  'Only approved reviews appear publicly. Ratings are moderated separately from their score.': 'تظهر المراجعات المعتمدة فقط للعامة. تتم مراجعة التقييمات بشكل منفصل عن درجتها.',
+  'Pending approval': 'بانتظار الموافقة',
+  'Approved': 'تمت الموافقة',
+  'Rejected': 'مرفوض',
+  'Loading reviews…': 'جارٍ تحميل المراجعات…',
+  'No reviews in this section.': 'لا توجد مراجعات في هذا القسم.',
+  'Salon': 'الصالون',
+  'Booking reference': 'مرجع الحجز',
+  'Approve & publish': 'الموافقة والنشر',
+  'Reject': 'رفض',
+  'Unable to load reviews.': 'تعذر تحميل المراجعات.',
+  'Unable to update review. Please check owner access.': 'تعذر تحديث المراجعة. يرجى التحقق من صلاحيات المالك.',
+  'Database is not configured.': 'لم يتم إعداد قاعدة البيانات.',
+  'Please sign in again.': 'يرجى تسجيل الدخول مرة أخرى.',
+
   "Rate": "تقييم",
   "Select a rating": "اختر التقييم",
   "You have already rated this visit.": "لقد قمت بتقييم هذه الزيارة بالفعل.",
