@@ -126,7 +126,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         </div>}
 
         <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-nowrap gap-2 overflow-x-auto pb-2">
-          {(isCashier ? ['bookings' as const] : ['schedule', 'bookings', 'services', 'staff', 'settings', ...(role === 'owner' ? ['reviews' as const, 'activity' as const] : [])] as const).map((tabKey) => (
+          {(isCashier ? ['bookings' as const] : ['schedule', 'bookings', 'services', 'staff', ...(role === 'owner' ? ['settings' as const, 'reviews' as const, 'activity' as const] : [])] as const).map((tabKey) => (
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}
@@ -142,7 +142,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         {tab === 'services' && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
         {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} />{role === 'owner' && <StaffAccountControls salonId={salonId} />}</div>}
         {tab === 'schedule' && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} /></div>}
-        {tab === 'settings' && <div className="mt-6"><SettingsPanel salonId={salonId} isOwner={role === 'owner'} /></div>}
+        {tab === 'settings' && role === 'owner' && <div className="mt-6"><SettingsPanel salonId={salonId} isOwner /></div>}
         {tab === 'reviews' && role === 'owner' && <ReviewsModeration salonId={salonId} />}
         {tab === 'activity' && role === 'owner' && <ActivityHistory salonId={salonId} />}
 
