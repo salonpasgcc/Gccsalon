@@ -3,8 +3,8 @@ import { CalendarClock, Save } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
 
-type StaffRow = { id: string; display_name: string };
-type ServiceRow = { id: string; name: string; is_active: boolean };
+type StaffRow = { id: string; display_name: string; display_name_ar: string | null };
+type ServiceRow = { id: string; name: string; name_ar: string | null; is_active: boolean };
 type HoursRow = { id: string; staff_id: string; weekday: number; start_time: string; end_time: string; is_day_off: boolean };
 type DaySchedule = { off: boolean; start: string; end: string };
 
@@ -31,8 +31,8 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
       if (!supabase) { setError(t('Supabase is not configured.')); setLoading(false); return; }
       setLoading(true); setError('');
       const [staffResult, serviceResult] = await Promise.all([
-        supabase.from('staff').select('id,display_name').eq('salon_id', salonId).eq('is_active', true).order('display_name'),
-        supabase.from('services').select('id,name,is_active').eq('salon_id', salonId).order('name'),
+        supabase.from('staff').select('id,display_name,display_name_ar').eq('salon_id', salonId).eq('is_active', true).order('display_name'),
+        supabase.from('services').select('id,name,name_ar,is_active').eq('salon_id', salonId).order('name'),
       ]);
       if (!alive) return;
       if (staffResult.error || serviceResult.error) {
@@ -111,7 +111,7 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
   return <section className="space-y-5" dir={dir}>
     <div className="glass rounded-2xl p-5">
       <div className="mb-4 flex items-center gap-2"><CalendarClock size={17} className="text-gold-300"/><h2 className="font-medium text-pearl-50">{t('Staff schedule & service assignments')}</h2></div>
-      <label className="block max-w-sm"><span className="micro-label mb-2 block" >{t('Select specialist')}</span><select className="field" value={selected} onChange={(event) => setSelected(event.target.value)}>{staff.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}</select></label>
+      <label className="block max-w-sm"><span className="micro-label mb-2 block" >{t('Select specialist')}</span><select className="field" value={selected} onChange={(event) => setSelected(event.target.value)}>{staff.map((person) => <option key={person.id} value={person.id}>{isArabic && person.display_name_ar ? person.display_name_ar : person.display_name}</option>)}</select></label>
     </div>
     <div className="glass rounded-2xl p-5">
       <h3 className="mb-4 text-sm font-medium text-pearl-50">{t('Weekly working hours')}</h3>
@@ -126,7 +126,7 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
     </div>
     <div className="glass rounded-2xl p-5">
       <h3 className="mb-3 text-sm font-medium text-pearl-50">{t('Services this specialist can perform')}</h3>
-      {activeServices.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{activeServices.map((service) => <label key={service.id} className="flex items-center gap-3 rounded-xl border border-white/10 p-3 text-sm text-pearl-200"><input type="checkbox" checked={assigned.includes(service.id)} onChange={(event) => setAssigned((current) => event.target.checked ? [...current, service.id] : current.filter((id) => id !== service.id))}/>{service.name}</label>)}</div> : <p className="text-sm text-pearl-400" >{t('No active services. Add services first.')}</p>}
+      {activeServices.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{activeServices.map((service) => <label key={service.id} className="flex items-center gap-3 rounded-xl border border-white/10 p-3 text-sm text-pearl-200"><input type="checkbox" checked={assigned.includes(service.id)} onChange={(event) => setAssigned((current) => event.target.checked ? [...current, service.id] : current.filter((id) => id !== service.id))}/ >{isArabic && service.name_ar ? service.name_ar : service.name}</label>)}</div> : <p className="text-sm text-pearl-400" >{t('No active services. Add services first.')}</p>}
     </div>
     {error && <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
     {message && <p role="status" className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-xs text-emerald-200">{message}</p>}
