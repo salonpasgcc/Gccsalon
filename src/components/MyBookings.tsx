@@ -68,13 +68,14 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
     return () => { active = false; };
   }, [open, isArabic, t]);
 
-  if (!open) return null;
   const grouped = (bookingId: string) => lines.filter((line) => line.booking_id === bookingId);
   const statusLabel = (status: string) => t(status.charAt(0).toUpperCase() + status.slice(1).toLowerCase());
   const paymentLabel = (status: string) => status === 'paid' ? t('Paid') : t('Payment pending');
   const dateTime = (value: string) => new Intl.DateTimeFormat(isArabic ? 'ar' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
   const { upcoming, history } = useMemo(() => { const now = Date.now(); const next: BookingRow[] = []; const past: BookingRow[] = []; for (const booking of bookings) { const cancelled = ['cancelled', 'canceled', 'no-show'].includes(booking.status.toLowerCase()); if (new Date(booking.starts_at).getTime() >= now && !cancelled) next.push(booking); else past.push(booking); } next.sort((a,b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime()); past.sort((a,b) => new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime()); return { upcoming: next, history: past }; }, [bookings]);
   const visibleBookings = activeTab === 'upcoming' ? upcoming : history;
+
+  if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" dir={isArabic ? 'rtl' : 'ltr'}>
