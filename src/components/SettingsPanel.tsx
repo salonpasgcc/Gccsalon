@@ -7,6 +7,7 @@ import {
   Settings, useBrand,
 } from '../brand';
 import { useStore } from '../store';
+import { useI18n } from '../i18n';
 
 const CURRENCIES = ['AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'USD'] as const;
 
@@ -25,6 +26,7 @@ function Lbl({ children }: { children: React.ReactNode }) {
 
 export function SettingsPanel({ salonId }: { salonId: string }) {
   const { settings, update, reset, logoSrc, logoPx } = useBrand();
+  const { t, dir, isArabic } = useI18n();
   const { toast } = useStore().toastApi;
   const fileRef = useRef<HTMLInputElement>(null);
   const [logoErr, setLogoErr] = useState('');
@@ -36,9 +38,9 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
     try {
       const savedLogoUrl = await saveSalonSettings(salonId, settings);
       update({ logoUrl: savedLogoUrl ?? '', logoDataUrl: '' });
-      toast('Settings saved to salon database');
+      toast(t('Settings saved to salon database'));
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Unable to save salon settings.', 'error');
+      toast(error instanceof Error ? error.message : t('Unable to save salon settings.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -71,13 +73,13 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
   const hasLogo = !!logoSrc;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" dir={dir}>
       {/* LOGO */}
       <Section title="Logo">
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-4">
             <div>
-              <Lbl>Upload from device (PNG / JPG / SVG / WebP)</Lbl>
+              <Lbl>{t('Upload from device (PNG / JPG / SVG / WebP)')}</Lbl>
               <input
                 ref={fileRef}
                 type="file"
@@ -91,11 +93,11 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
               {logoErr && <p className="mt-2 text-xs text-red-300">{logoErr}</p>}
             </div>
             <div>
-              <Lbl>Or paste a logo image URL</Lbl>
-              <input {...input('logoUrl')} placeholder="https://…/logo.png" />
+              <Lbl>{t('Or paste a logo image URL')}</Lbl>
+              <input {...input('logoUrl')} placeholder={t('Logo image URL')} />
             </div>
             <div>
-              <Lbl>Logo size</Lbl>
+              <Lbl>{t('Logo size')}</Lbl>
               <div className="grid grid-cols-3 overflow-hidden rounded-xl border border-white/10">
                 {(['Small', 'Medium', 'Large'] as const).map((sz) => (
                   <button
@@ -105,7 +107,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
                       settings.logoSize === sz ? 'bg-gold-400 text-obsidian-900' : 'bg-white/5 text-pearl-300 hover:text-pearl-50'
                     }`}
                   >
-                    {sz}
+                    {t(sz)}
                   </button>
                 ))}
               </div>
@@ -113,7 +115,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
             <button
               onClick={() => {
                 update({ logoDataUrl: '', logoUrl: '' });
-                toast('Logo removed — using text monogram', 'info');
+                toast(t('Logo removed — using text monogram'), 'info');
               }}
               disabled={!hasLogo}
               className="btn-ghost flex w-full items-center justify-center gap-2 py-3 text-sm"
@@ -125,7 +127,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
           {/* Live logo preview: header + pass */}
           <div className="space-y-4">
             <div>
-              <Lbl>Live preview — dark header</Lbl>
+              <Lbl>{t('Live preview — dark header')}</Lbl>
               <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-obsidian-900 px-5 py-4">
                 {hasLogo ? (
                   <img src={logoSrc} alt="Logo preview" style={{ height: logoPx, width: 'auto' }} className="rounded-lg object-contain" />
@@ -143,7 +145,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
               </div>
             </div>
             <div>
-              <Lbl>Live preview — appointment pass</Lbl>
+              <Lbl>{t('Live preview — appointment pass')}</Lbl>
               <div className="rounded-2xl border border-gold-400/30 bg-gradient-to-br from-gold-400/10 to-transparent p-5">
                 <div className="flex items-center gap-3">
                   {hasLogo ? (
@@ -171,19 +173,19 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
       <Section title="Salon Identity">
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
-            <Lbl>Salon name (English)</Lbl>
+            <Lbl>{t('Salon name (English)')}</Lbl>
             <input {...input('salonName')} />
           </label>
           <label>
-            <Lbl>Salon name (Arabic)</Lbl>
+            <Lbl>{t('Salon name (Arabic)')}</Lbl>
             <input className="field" dir="rtl" value={settings.salonNameAr ?? ''} onChange={(e) => update({ salonNameAr: e.target.value })} />
           </label>
           <label>
-            <Lbl>Tagline / subtitle (English)</Lbl>
+            <Lbl>{t('Tagline / subtitle (English)')}</Lbl>
             <input {...input('tagline')} />
           </label>
           <label>
-            <Lbl>Tagline / subtitle (Arabic)</Lbl>
+            <Lbl>{t('Tagline / subtitle (Arabic)')}</Lbl>
             <input className="field" dir="rtl" value={settings.taglineAr ?? ''} onChange={(e) => update({ taglineAr: e.target.value })} />
           </label>
         </div>
@@ -194,28 +196,28 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
       <Section title="Contact, Location & Socials">
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
-            <Lbl>Address</Lbl>
+            <Lbl>{t('Address')}</Lbl>
             <input {...input('address')} />
           </label>
           <label>
-            <Lbl>City & country</Lbl>
+            <Lbl>{t('City & country')}</Lbl>
             <input {...input('cityCountry')} />
           </label>
           <label>
-            <Lbl>Phone number</Lbl>
-            <input {...input('phone')} placeholder="+971 …" />
+            <Lbl>{t('Phone number')}</Lbl>
+            <input {...input('phone')} placeholder={t('+971 …')} />
           </label>
           <label>
-            <Lbl>WhatsApp number (with country code)</Lbl>
-            <input {...input('whatsapp')} placeholder="9715xxxxxxxxx" />
+            <Lbl>{t('WhatsApp number (with country code)')}</Lbl>
+            <input {...input('whatsapp')} placeholder={t('9715xxxxxxxxx')} />
           </label>
           <label>
-            <Lbl>Email address</Lbl>
+            <Lbl>{t('Email address')}</Lbl>
             <input {...input('email')} />
           </label>
           <label>
-            <Lbl>Instagram handle</Lbl>
-            <input {...input('instagram')} placeholder="@yoursalon" />
+            <Lbl>{t('Instagram handle')}</Lbl>
+            <input {...input('instagram')} placeholder={t('@yoursalon')} />
           </label>
         </div>
       </Section>
@@ -224,7 +226,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
       <Section title="Multi-Currency & VAT / Tax">
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
-            <Lbl>Default currency</Lbl>
+            <Lbl>{t('Default currency')}</Lbl>
             <select
               className="field"
               value={settings.currency}
@@ -236,7 +238,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
             </select>
           </label>
           <label>
-            <Lbl>Tax / VAT percent (0 to disable)</Lbl>
+            <Lbl>{t('Tax / VAT percent (0 to disable)')}</Lbl>
             <div className="flex items-center gap-3">
               <input
                 type="number"
@@ -244,7 +246,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
                 max={100}
                 className="field w-28"
                 value={settings.taxPercent}
-                onChange={(e) => update({ taxPercent: Math.max(0, Number(e.target.value) || 0), taxEnabled: (Number(e.target.value) || 0) > 0 })}
+                onChange={(e) => update({ taxPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)), taxEnabled: (Number(e.target.value) || 0) > 0 })}
               />
               <label className="flex items-center gap-2 text-sm text-pearl-200">
                 <input
@@ -267,16 +269,16 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
       <Section title="Business Hours & Accepted Payments">
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
-            <Lbl>Opening time</Lbl>
+            <Lbl>{t('Opening time')}</Lbl>
             <input type="time" className="field" value={settings.openTime} onChange={(e) => update({ openTime: e.target.value })} />
           </label>
           <label>
-            <Lbl>Closing time</Lbl>
+            <Lbl>{t('Closing time')}</Lbl>
             <input type="time" className="field" value={settings.closeTime} onChange={(e) => update({ closeTime: e.target.value })} />
           </label>
         </div>
         <div className="mt-4">
-          <Lbl>Accepted payment methods</Lbl>
+          <Lbl>{t('Accepted payment methods')}</Lbl>
           <div className="flex flex-wrap gap-4">
             {(
               [
@@ -292,7 +294,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
                   onChange={(e) => update({ [key]: e.target.checked } as Partial<Settings>)}
                   className="h-4 w-4 accent-gold-400"
                 />
-                {label}
+                {t(label)}
               </label>
             ))}
           </div>
@@ -306,12 +308,12 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
           disabled={saving}
           className="btn-gold flex items-center gap-2 px-6 py-3 text-sm"
         >
-          <Save size={15} /> {saving ? 'Saving…' : 'Save Settings'}
+          <Save size={15} /> {saving ? t('Saving…') : t('Save Settings')}
         </button>
         <button
           onClick={() => {
             reset();
-            toast('Settings reset to defaults', 'info');
+            toast(t('Settings reset to defaults'), 'info');
           }}
           className="btn-ghost flex items-center gap-2 px-6 py-3 text-sm"
         >
