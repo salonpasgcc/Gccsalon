@@ -8,6 +8,8 @@ import {
 } from '../brand';
 import { useStore } from '../store';
 import { useI18n } from '../i18n';
+import { supabase } from '../lib/supabase';
+import { KeyRound } from 'lucide-react';
 
 const CURRENCIES = ['AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'USD'] as const;
 
@@ -24,13 +26,15 @@ function Lbl({ children }: { children: React.ReactNode }) {
   return <span className="micro-label mb-2 block">{children}</span>;
 }
 
-export function SettingsPanel({ salonId }: { salonId: string }) {
+export function SettingsPanel({ salonId, isOwner = false }: { salonId: string; isOwner?: boolean }) {
   const { settings, update, reset, logoSrc, logoPx } = useBrand();
   const { t, dir, isArabic } = useI18n();
   const { toast } = useStore().toastApi;
   const fileRef = useRef<HTMLInputElement>(null);
   const [logoErr, setLogoErr] = useState('');
   const [saving, setSaving] = useState(false);
+  const [passwordResetBusy, setPasswordResetBusy] = useState(false);
+  const [passwordResetMessage, setPasswordResetMessage] = useState('');
 
   const save = async () => {
     if (saving) return;
@@ -43,6 +47,27 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
       toast(error instanceof Error ? error.message : t('Unable to save salon settings.'), 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const sendOwnerPasswordReset = async () => {
+    if (!supabase || passwordResetBusy) return;
+    setPasswordResetBusy(true);
+    setPasswordResetMessage('');
+    try {
+      const { data, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      const ownerEmail = data.user?.email;
+      if (!ownerEmail) throw new Error(t('Unable to identify the signed-in owner email.'));
+      const { error } = await supabase.auth.resetPasswordForEmail(ownerEmail, {
+        redirectTo: 'https://gccsalon.vercel.app',
+      });
+      if (error) throw error;
+      setPasswordResetMessage(t('A secure password reset link has been sent to your owner email.'));
+    } catch (error) {
+      setPasswordResetMessage(error instanceof Error ? error.message : t('Unable to send the password reset email.'));
+    } finally {
+      setPasswordResetBusy(false);
     }
   };
 
@@ -75,6 +100,16 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
 
   return (
     <div className="space-y-5" dir={dir}>
+      {isOwner && (
+        <Section title={t('Owner Account Security')}>
+          <p className="mb-3 text-sm leading-6 text-pearl-300">{t('Send a secure password reset link to the email address currently signed in as the owner. The link expires according to your authentication settings.')}</p>
+          <button type="button" onClick={() => void sendOwnerPasswordReset()} disabled={passwordResetBusy || !supabase} className="btn-ghost flex items-center gap-2 px-5 py-3 text-sm disabled:opacity-50">
+            <KeyRound size={15} /> {passwordResetBusy ? t('Sending reset link…') : t('Reset Owner Password')}
+          </button>
+          {passwordResetMessage && <p role="status" className="mt-3 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-5 text-pearl-200">{passwordResetMessage}</p>}
+        </Section>
+      )}
+
       {/* LOGO */}
       <Section title={t('Logo')}>
         <div className="grid gap-5 sm:grid-cols-2">
