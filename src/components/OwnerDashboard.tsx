@@ -214,12 +214,12 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
             services={services}
             specialists={specialists}
             cur={cur}
-            onTogglePayment={(b) => setDetail(b)}
+            
             onStatus={(b, s) => {
               setBookingStatus(b.id, s);
               toast(`${t('Status set to')} ${t(s)}`);
             }}
-            onOpen={setDetail}
+            onOpen={(b) => { setSelectedPaymentMethod('Cash'); setDetail(b); }}
           />
         ) : (
           <TimelineView bookings={filtered} specialists={specialists} onOpen={setDetail} />
@@ -345,13 +345,12 @@ function Info({ label, value }: { label: string; value: string }) {
 }
 
 function ListView({
-  bookings, services, specialists, cur, onTogglePayment, onStatus, onOpen,
+  bookings, services, specialists, cur, onStatus, onOpen,
 }: {
   bookings: Booking[];
   services: Service[];
   specialists: Specialist[];
   cur: Settings['currency'];
-  onTogglePayment: (b: Booking) => void;
   onStatus: (b: Booking, s: BookingStatus) => void;
   onOpen: (b: Booking) => void;
 }) {
