@@ -130,7 +130,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
               <Lbl>{t('Live preview — dark header')}</Lbl>
               <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-obsidian-900 px-5 py-4">
                 {hasLogo ? (
-                  <img src={logoSrc} alt="Logo preview" style={{ height: logoPx, width: 'auto' }} className="rounded-lg object-contain" />
+                  <img src={logoSrc} alt={t('Logo preview')} style={{ height: logoPx, width: 'auto' }} className="rounded-lg object-contain" />
                 ) : (
                   <span
                     style={{ height: logoPx, width: logoPx }}
