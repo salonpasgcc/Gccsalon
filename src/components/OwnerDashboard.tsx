@@ -26,7 +26,7 @@ type PayFilter = 'All' | 'Paid' | 'Unpaid';
 
 const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
 
-export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owner' | 'manager' }) {
+export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owner' | 'manager' | 'cashier' }) {
   const { bookings, services, specialists, setBookingPayment, setBookingStatus, loadManagedBookings, toastApi } = useStore();
   const { t, dir } = useI18n();
   const { toast } = toastApi;
@@ -43,6 +43,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const [detail, setDetail] = useState<Booking | null>(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'Cash' | 'Visa' | 'Mastercard'>('Cash');
   const [walkInOpen, setWalkInOpen] = useState(false);
+  const isCashier = role === 'cashier';
 
   useEffect(() => {
     void loadManagedBookings(salonId).catch((error: unknown) => {
@@ -105,15 +106,13 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="micro-label text-gold-300">{t('Operations Center')}</p>
-            <h1 className="mt-2 font-display text-4xl text-pearl-50">{t('Owner Dashboard')}</h1>
+            <h1 className="mt-2 font-display text-4xl text-pearl-50">{t(isCashier ? 'Cashier Workspace' : 'Owner Dashboard')}</h1>
           </div>
-          <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm">
-            <Plus size={15} /> {t('Add Walk-in')}
-          </button>
+          {!isCashier && <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm"><Plus size={15} /> {t('Add Walk-in')}</button>}
         </div>
 
         {/* KPIs */}
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {!isCashier && <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {kpis.map((k) => (
             <div key={k.label} className="glass rounded-2xl p-5 transition-all duration-300 hover:border-gold-400/40">
               <div className="flex items-center justify-between">
@@ -124,10 +123,10 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               <p className="mt-1 text-xs text-pearl-400">{k.sub}</p>
             </div>
           ))}
-        </div>
+        </div>}
 
         <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-nowrap gap-2 overflow-x-auto pb-2">
-          {(['schedule', 'bookings', 'services', 'staff', 'settings', ...(role === 'owner' ? ['reviews' as const, 'activity' as const] : [])] as const).map((tabKey) => (
+          {(isCashier ? ['bookings' as const] : ['schedule', 'bookings', 'services', 'staff', 'settings', ...(role === 'owner' ? ['reviews' as const, 'activity' as const] : [])] as const).map((tabKey) => (
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}
@@ -219,6 +218,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               setBookingStatus(b.id, s);
               toast(`${t('Status set to')} ${t(s)}`);
             }}
+            isCashier={isCashier}
             onOpen={(b) => { setSelectedPaymentMethod('Cash'); setDetail(b); }}
           />
         ) : (
@@ -276,7 +276,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-pearl-200">{detail.notes}</p>
               </div>
             )}
-            <div>
+            {!isCashier && <div>
               <p className="micro-label mb-2">{t('Update status')}</p>
               <div className="flex flex-wrap gap-2">
                 {STATUS_OPTIONS.map((s) => (
@@ -297,7 +297,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                   </button>
                 ))}
               </div>
-            </div>
+            </div>}
             {detail.payment === 'Unpaid' && detail.paymentMethod === 'At Salon' && (
               <div>
                 <label className="micro-label mb-2 block" htmlFor="payment-method-collected">{t('Payment received by')}</label>
@@ -330,7 +330,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         )}
       </Drawer>
 
-      <WalkInDrawer open={walkInOpen} onClose={() => setWalkInOpen(false)} />
+      {!isCashier && <WalkInDrawer open={walkInOpen} onClose={() => setWalkInOpen(false)} />}
     </div>
   );
 }
@@ -345,7 +345,7 @@ function Info({ label, value }: { label: string; value: string }) {
 }
 
 function ListView({
-  bookings, services, specialists, cur, onStatus, onOpen,
+  bookings, services, specialists, cur, onStatus, onOpen, isCashier,
 }: {
   bookings: Booking[];
   services: Service[];
@@ -353,6 +353,7 @@ function ListView({
   cur: Settings['currency'];
   onStatus: (b: Booking, s: BookingStatus) => void;
   onOpen: (b: Booking) => void;
+  isCashier: boolean;
 }) {
   const { t, dir } = useI18n();
   return (
@@ -387,15 +388,13 @@ function ListView({
               </td>
               <td className="px-5 py-4 font-medium text-gold-300">{formatPrice(bookingTotal(b, services), cur)}</td>
               <td className="px-5 py-4">
-                <select
+                {isCashier ? <span className="text-pearl-300">{t(b.status)}</span> : <select
                   value={b.status}
                   onChange={(e) => onStatus(b, e.target.value as BookingStatus)}
                   className="rounded-lg border border-white/10 bg-obsidian-800 px-2 py-1 text-xs text-pearl-100 outline-none focus:border-gold-400/60"
                 >
-                  {STATUS_OPTIONS.map((s) => (
-                    <option key={s} value={s}>{t(s)}</option>
-                  ))}
-                </select>
+                  {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{t(s)}</option>)}
+                </select>}
               </td>
               <td className="px-5 py-4">
                 <button
