@@ -27,7 +27,7 @@ type PayFilter = 'All' | 'Paid' | 'Unpaid';
 const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
 
 export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owner' | 'manager' }) {
-  const { bookings, services, specialists, togglePayment, setBookingStatus, loadManagedBookings, toastApi } = useStore();
+  const { bookings, services, specialists, setBookingPayment, setBookingStatus, loadManagedBookings, toastApi } = useStore();
   const { t, dir } = useI18n();
   const { toast } = toastApi;
   const { settings } = useBrand();
@@ -41,6 +41,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const [staffFilter, setStaffFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState(todayISO());
   const [detail, setDetail] = useState<Booking | null>(null);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'Cash' | 'Visa' | 'Mastercard'>('Cash');
   const [walkInOpen, setWalkInOpen] = useState(false);
 
   useEffect(() => {
@@ -85,9 +86,10 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
       .sort((a, b) => a.time.localeCompare(b.time));
   }, [bookings, dateFilter, statusFilter, payFilter, staffFilter, query, services]);
 
-  const handleTogglePayment = (b: Booking) => {
-    togglePayment(b.id);
-    toast(b.payment === 'Paid' ? t('Marked as Unpaid') : t('Marked as Paid'));
+  const handleTogglePayment = (b: Booking, method: 'Cash' | 'Visa' | 'Mastercard') => {
+    const nextPayment = b.payment === 'Paid' ? 'Unpaid' : 'Paid';
+    setBookingPayment(b.id, nextPayment, method);
+    toast(nextPayment === 'Paid' ? t('Marked as Paid') : t('Marked as Unpaid'));
   };
 
   const kpis = [
@@ -212,7 +214,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
             services={services}
             specialists={specialists}
             cur={cur}
-            onTogglePayment={handleTogglePayment}
+            onTogglePayment={(b) => setDetail(b)}
             onStatus={(b, s) => {
               setBookingStatus(b.id, s);
               toast(`${t('Status set to')} ${t(s)}`);
@@ -248,7 +250,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               <Info label={t('Phone')} value={detail.customerPhone} />
               <Info label={t('Email')} value={detail.customerEmail} />
               <Info label={t('Specialist')} value={specialists.find((s) => s.id === detail.specialistId)?.name ?? t('Any Available')} />
-              <Info label={t('Payment method')} value={detail.paymentMethod === 'Online' ? t('Paid Online') : t('At Salon')} />
+              <Info label={t('Payment method')} value={t(detail.paymentMethod)} />
             </div>
             <div>
               <p className="micro-label mb-2">{t('Services')}</p>
@@ -296,10 +298,29 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 ))}
               </div>
             </div>
+            {detail.payment === 'Unpaid' && detail.paymentMethod === 'At Salon' && (
+              <div>
+                <label className="micro-label mb-2 block" htmlFor="payment-method-collected">{t('Payment received by')}</label>
+                <select
+                  id="payment-method-collected"
+                  value={selectedPaymentMethod}
+                  onChange={(e) => setSelectedPaymentMethod(e.target.value as 'Cash' | 'Visa' | 'Mastercard')}
+                  className="field"
+                >
+                  <option value="Cash">{t('Cash')}</option>
+                  <option value="Visa">{t('Visa')}</option>
+                  <option value="Mastercard">{t('Mastercard')}</option>
+                </select>
+              </div>
+            )}
             <button
               onClick={() => {
-                handleTogglePayment(detail);
-                setDetail({ ...detail, payment: detail.payment === 'Paid' ? 'Unpaid' : 'Paid' });
+                handleTogglePayment(detail, selectedPaymentMethod);
+                setDetail({
+                  ...detail,
+                  payment: detail.payment === 'Paid' ? 'Unpaid' : 'Paid',
+                  paymentMethod: detail.payment === 'Paid' ? 'At Salon' : selectedPaymentMethod,
+                });
               }}
               className="btn-gold w-full py-3 text-sm"
             >
