@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarPlus, Clock, DollarSign, Instagram, Mail, MapPin, MessageCircle, Phone, Plus, Sparkles, Star, Users,
 } from 'lucide-react';
@@ -10,10 +10,11 @@ import { useBrand } from '../brand';
 import { BookingDrawer } from './BookingDrawer';
 import { MyBookings } from './MyBookings';
 import { useI18n } from '../i18n';
+import { supabase } from '../lib/supabase';
 
 type Filter = 'All' | Category;
 
-export function CustomerPortal({ signedIn, customerEmail, customerName, onSignIn, onCreateAccount, onOpenVisits, visitsOpen, onCloseVisits }: { signedIn: boolean; customerEmail: string | null; customerName: string; onSignIn: () => void; onCreateAccount: () => void; onOpenVisits: () => void; visitsOpen: boolean; onCloseVisits: () => void }) {
+export function CustomerPortal({ signedIn, customerEmail, customerName, onSignIn, onCreateAccount, onOpenVisits, visitsOpen, onCloseVisits, salonId }: { salonId: string | null; signedIn: boolean; customerEmail: string | null; customerName: string; onSignIn: () => void; onCreateAccount: () => void; onOpenVisits: () => void; visitsOpen: boolean; onCloseVisits: () => void }) {
   const { services, specialists, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings } = useBrand();
@@ -21,6 +22,21 @@ export function CustomerPortal({ signedIn, customerEmail, customerName, onSignIn
   const [filter, setFilter] = useState<Filter>('All');
   const [bookingOpen, setBookingOpen] = useState(false);
   const [preselect, setPreselect] = useState<string | undefined>(undefined);
+  const [ratingSummary, setRatingSummary] = useState<{ salonAverage: number | null; salonCount: number; staff: Record<string, { average: number; count: number }> }>({ salonAverage: null, salonCount: 0, staff: {} });
+
+  useEffect(() => {
+    if (!salonId || !supabase) return;
+    let active = true;
+    void supabase.from('public_booking_ratings').select('salon_id,staff_id,salon_rating,staff_rating').eq('salon_id', salonId).then(({ data, error }) => {
+      if (!active || error || !data) return;
+      const salonTotal = data.reduce((sum, row) => sum + Number(row.salon_rating), 0);
+      const staffTotals: Record<string, { total: number; count: number }> = {};
+      data.forEach((row) => { const current = staffTotals[row.staff_id] ?? { total: 0, count: 0 }; current.total += Number(row.staff_rating); current.count += 1; staffTotals[row.staff_id] = current; });
+      const staff = Object.fromEntries(Object.entries(staffTotals).map(([id, value]) => [id, { average: value.total / value.count, count: value.count }]));
+      setRatingSummary({ salonAverage: data.length ? salonTotal / data.length : null, salonCount: data.length, staff });
+    });
+    return () => { active = false; };
+  }, [salonId]);
 
   const visible = useMemo(
     () => services.filter((s) => s.active && (filter === 'All' || s.category === filter)),
@@ -46,7 +62,7 @@ export function CustomerPortal({ signedIn, customerEmail, customerName, onSignIn
     setBookingOpen(true);
   };
 
-  const rating = 4.9;
+  const rating = ratingSummary.salonAverage === null ? '—' : ratingSummary.salonAverage.toFixed(1);
 
 
 
@@ -89,7 +105,7 @@ export function CustomerPortal({ signedIn, customerEmail, customerName, onSignIn
           </div>
           <div className="mt-14 grid max-w-2xl grid-cols-3 gap-4 animate-fade-up" style={{ animationDelay: '120ms' }}>
             {[
-              { icon: <Star size={16} />, stat: `${rating} / 5`, label: t('Client Rating') },
+              { icon: <Star size={16} />, stat: `${rating} / 5`, label: `${t('Client Rating')} (${ratingSummary.salonCount})` },
               { icon: <Users size={16} />, stat: String(specialists.length), label: t('Specialists') },
               { icon: <Sparkles size={16} />, stat: '60 sec', label: t('Instant Booking') },
             ].map((s) => (
@@ -194,7 +210,7 @@ export function CustomerPortal({ signedIn, customerEmail, customerName, onSignIn
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-medium text-pearl-50">{isArabic && sp.nameAr ? sp.nameAr : sp.name}</h3>
                   <span className="flex items-center gap-1 text-sm text-gold-300">
-                    <Star size={13} fill="currentColor" /> {sp.rating.toFixed(1)}
+                    <Star size={13} fill="currentColor" /> {ratingSummary.staff[sp.id] ? `${ratingSummary.staff[sp.id].average.toFixed(1)} (${ratingSummary.staff[sp.id].count})` : '—'}
                   </span>
                 </div>
                 <p className="text-xs text-pearl-300">{isArabic && sp.roleAr ? sp.roleAr : t(sp.role)}</p>
