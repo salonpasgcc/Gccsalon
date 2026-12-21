@@ -177,6 +177,7 @@ const ar: Record<string, string> = {
   "Password must be at least 8 characters.": "يجب ألا تقل كلمة المرور عن 8 أحرف.",
   "Passwords do not match.": "كلمتا المرور غير متطابقتين.",
   "Password updated successfully. You can now sign in with your new password.": "تم تحديث كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول باستخدام كلمة المرور الجديدة.",
+  "Unable to update your password. Please try again.": "تعذر تحديث كلمة المرور. يرجى المحاولة مرة أخرى.",
   "Updating password…": "جارٍ تحديث كلمة المرور…",
   "Update password": "تحديث كلمة المرور",
   "Dashboard sections": "أقسام لوحة التحكم",
