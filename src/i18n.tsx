@@ -56,6 +56,10 @@ const ar: Record<string, string> = {
   "Loading staff accounts…": "جارٍ تحميل حسابات الموظفين…",
   "Add a staff profile first, then assign its login email here.": "أضف ملف الموظف أولاً، ثم خصص له بريداً إلكترونياً لتسجيل الدخول.",
   "Staff email address": "البريد الإلكتروني للموظف",
+  "Cashier": "أمين الصندوق",
+  "Cashier Workspace": "مساحة عمل أمين الصندوق",
+  "Staff": "موظف",
+  "Manager": "مدير",
 
   "Supabase is not configured.": "لم يتم إعداد Supabase.",
   "Unable to load staff operations.": "تعذر تحميل إعدادات الموظفين.",
