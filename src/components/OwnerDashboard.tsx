@@ -399,7 +399,7 @@ function ListView({
               </td>
               <td className="px-5 py-4">
                 <button
-                  onClick={() => onTogglePayment(b)}
+                  onClick={() => onOpen(b)}
                   className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-all ${
                     b.payment === 'Paid'
                       ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300 hover:border-emerald-400/60'
