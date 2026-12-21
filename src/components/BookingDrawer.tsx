@@ -21,7 +21,6 @@ type Props = {
   onClose: () => void;
   preselectedSpecialistId?: string;
   preselectedServiceIds?: string[];
-  slotTimes?: string[];
 };
 
 type PayOption = 'Online' | 'At Salon';
@@ -44,7 +43,7 @@ function salonWallTimeToIso(date: string, time: string, timeZone: string): strin
   return new Date(target - (represented - target)).toISOString();
 }
 
-export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselectedSpecialistId, preselectedServiceIds, slotTimes }: Props) {
+export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselectedSpecialistId, preselectedServiceIds }: Props) {
   const { services, specialists, addBooking, isSlotTaken, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings, logoSrc } = useBrand();
