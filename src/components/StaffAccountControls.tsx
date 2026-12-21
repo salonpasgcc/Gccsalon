@@ -4,7 +4,7 @@ import { listManagedStaff, type ManagedStaff } from '../lib/admin-data';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
 
-type AccountRow = ManagedStaff & { login_email: string };
+type AccountRow = ManagedStaff & { login_email: string; access_role: 'manager' | 'staff' | 'cashier' };
 
 export function StaffAccountControls({ salonId }: { salonId: string }) {
   const { t } = useI18n();
@@ -21,16 +21,16 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
     try {
       const staff = await listManagedStaff(salonId);
       const [{ data: links, error: linkError }, { data: statuses, error: statusError }] = await Promise.all([
-        supabase.from('staff_account_links').select('staff_id,email').eq('salon_id', salonId),
+        supabase.from('staff_account_links').select('staff_id,email,access_role').eq('salon_id', salonId),
         supabase.rpc('get_staff_account_link_status', { p_salon_id: salonId }),
       ]);
       if (linkError) throw linkError;
       if (statusError) throw statusError;
-      const linkRows = (links ?? []) as { staff_id: string; email: string }[];
+      const linkRows = (links ?? []) as { staff_id: string; email: string; access_role?: 'manager' | 'staff' | 'cashier' }[];
       const statusRows = (statuses ?? []) as { staff_id: string; is_linked: boolean }[];
       const emails = new Map<string, string>(linkRows.map((link) => [link.staff_id, link.email]));
       const linked = new Map<string, boolean>(statusRows.map((status) => [status.staff_id, status.is_linked]));
-      setItems(staff.map((person) => ({ ...person, account_linked: linked.get(person.id) ?? false, login_email: emails.get(person.id) ?? '' })));
+      setItems(staff.map((person) => ({ ...person, account_linked: linked.get(person.id) ?? false, login_email: emails.get(person.id) ?? '', access_role: linkRows.find((link) => link.staff_id === person.id)?.access_role ?? 'staff' })));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to load staff account links.');
     } finally {
@@ -51,7 +51,7 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
       if (person.account_linked) throw new Error('This staff profile is already linked to an account. Deactivate it in the Staff tab to revoke access.');
       const { error: saveError } = await supabase.from('staff_account_links').upsert(
-        { staff_id: person.id, salon_id: salonId, email },
+        { staff_id: person.id, salon_id: salonId, email, access_role: person.access_role },
         { onConflict: 'staff_id' },
       );
       if (saveError) throw saveError;
@@ -81,6 +81,12 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
             </div>
             <input type="email" className="field min-w-0 flex-1" placeholder={t('Staff email address')} value={person.login_email} readOnly={Boolean(person.account_linked)}
               onChange={(event) => setItems((current) => current.map((item) => item.id === person.id ? { ...item, login_email: event.target.value } : item))}/>
+            <select className="field w-auto" value={person.access_role} disabled={Boolean(person.account_linked)}
+              onChange={(event) => setItems((current) => current.map((item) => item.id === person.id ? { ...item, access_role: event.target.value as 'manager' | 'staff' | 'cashier' } : item))}>
+              <option value="staff">{t('Staff')}</option>
+              <option value="cashier">{t('Cashier')}</option>
+              <option value="manager">{t('Manager')}</option>
+            </select>
             <button type="button" disabled={busyId === person.id || !person.is_active || Boolean(person.account_linked) || !person.login_email.trim()} onClick={() => void save(person)} className="btn-gold flex items-center justify-center gap-2 px-4 py-2.5 text-xs disabled:opacity-40"><Save size={13}/>{person.account_linked ? t('Account linked') : busyId === person.id ? t('Saving…') : t('Save email')}</button>
           </div>
         ))}
