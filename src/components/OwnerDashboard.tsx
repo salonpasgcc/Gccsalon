@@ -313,7 +313,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 </select>
               </div>
             )}
-            <button
+            {(!isCashier || detail.payment !== 'Paid') && <button
               onClick={() => {
                 handleTogglePayment(detail, selectedPaymentMethod);
                 setDetail({
@@ -325,7 +325,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               className="btn-gold w-full py-3 text-sm"
             >
               {t('Mark as')} {detail.payment === 'Paid' ? t('Unpaid') : t('Paid')}
-            </button>
+            </button>}
           </div>
         )}
       </Drawer>
