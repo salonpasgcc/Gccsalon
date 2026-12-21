@@ -44,7 +44,7 @@ function salonWallTimeToIso(date: string, time: string, timeZone: string): strin
 }
 
 export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselectedSpecialistId, preselectedServiceIds }: Props) {
-  const { services, specialists, addBooking, isSlotTaken, toastApi } = useStore();
+  const { services, specialists, catalogueStatus, addBooking, isSlotTaken, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings, logoSrc } = useBrand();
   const { t, isArabic } = useI18n();
@@ -83,7 +83,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselec
   }, [open, signedIn, customerEmail]);
 
   useEffect(() => {
-    if (!open || step !== 2 || selectedIds.length === 0) return;
+    if (!open || step !== 2 || selectedIds.length === 0 || catalogueStatus !== 'ready') return;
     let active = true;
     setAvailabilityLoading(true);
     setAvailabilityLoaded(false);
@@ -116,7 +116,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselec
       }
     })();
     return () => { active = false; };
-  }, [open, step, selectedIds, date, specialistId]);
+  }, [open, step, selectedIds, date, specialistId, catalogueStatus]);
 
   const total = useMemo(
     () => withTax(bookingTotal({ serviceIds: selectedIds }, services), settings),
@@ -222,7 +222,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselec
 
   const canNext =
     step === 0
-      ? selectedIds.length > 0
+      ? catalogueStatus === 'ready' && selectedIds.length > 0
       : step === 1
         ? true
         : step === 2
@@ -304,7 +304,9 @@ export function BookingDrawer({ open, signedIn, customerEmail, onClose, preselec
         </div>
       )}
 
-      {step === 0 && (
+      {step === 0 && catalogueStatus === 'loading' && <p className="py-8 text-center text-sm text-pearl-300">{t('Loading services…')}</p>}
+      {step === 0 && catalogueStatus === 'error' && <p role="alert" className="py-8 text-center text-sm text-rose-300">{t('Unable to load salon services. Please refresh and try again.')}</p>}
+      {step === 0 && catalogueStatus === 'ready' && (
         <div className="space-y-3">
           {services.filter((s) => s.active).map((svc) => {
             const picked = selectedIds.includes(svc.id);
