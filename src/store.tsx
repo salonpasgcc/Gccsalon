@@ -20,7 +20,7 @@ type Store = {
   catalogueStatus: 'loading' | 'ready' | 'error';
   bookings: Booking[];
   addBooking: (input: NewBookingInput) => Booking;
-  loadManagedBookings: (salonId: string) => Promise<void>;
+  loadManagedBookings: (salonId: string) => Promise<Booking[]>;
   setBookingStatus: (id: string, status: BookingStatus) => void;
   setBookingPayment: (id: string, payment: PaymentStatus, method?: PaymentMethod) => void;
   saveService: (svc: Service) => void;
@@ -90,6 +90,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSalonId(id);
     const liveBookings = await listManagedBookings(id);
     setBookings(liveBookings);
+    return liveBookings;
   };
 
   const setBookingStatus: Store['setBookingStatus'] = (id, status) => {
