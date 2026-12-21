@@ -396,6 +396,9 @@ const ar: Record<string, string> = {
   'Unable to sign in. Check your email and password.': 'تعذر تسجيل الدخول. تحقق من بريدك الإلكتروني وكلمة المرور.',
   'Unable to send the password reset email. Please try again.': 'تعذر إرسال رسالة إعادة تعيين كلمة المرور. يرجى المحاولة مرة أخرى.',
 
+  'Unable to update booking status. Please try again.': 'تعذر تحديث حالة الحجز. يرجى المحاولة مرة أخرى.',
+  'Unable to update payment status. Please try again.': 'تعذر تحديث حالة الدفع. يرجى المحاولة مرة أخرى.',
+
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
