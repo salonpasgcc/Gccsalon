@@ -18,7 +18,6 @@ const ar: Record<string, string> = {
   "Tell us about your experience": "أخبرنا عن تجربتك",
   "Submitting…": "جارٍ الإرسال…",
   "Submit rating": "إرسال التقييم",
-  "Cancel": "إلغاء",
   "Please sign in to submit a rating.": "يرجى تسجيل الدخول لإرسال التقييم.",
   "Enter a staff email address before saving.": "أدخل البريد الإلكتروني للموظف قبل الحفظ.",
   "Enter a valid email address.": "أدخل عنوان بريد إلكتروني صالحاً.",
