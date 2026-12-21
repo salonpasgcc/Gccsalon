@@ -5,6 +5,21 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  "Rate": "تقييم",
+  "Select a rating": "اختر التقييم",
+  "You have already rated this visit.": "لقد قمت بتقييم هذه الزيارة بالفعل.",
+  "Unable to submit your rating.": "تعذر إرسال تقييمك.",
+  "Thank you for your review.": "شكراً لك على مراجعتك.",
+  "Rate this visit": "قيّم هذه الزيارة",
+  "Share your experience": "شاركنا تجربتك",
+  "Rate the salon": "قيّم الصالون",
+  "Rate the specialist": "قيّم الأخصائي",
+  "Review (optional)": "المراجعة (اختياري)",
+  "Tell us about your experience": "أخبرنا عن تجربتك",
+  "Submitting…": "جارٍ الإرسال…",
+  "Submit rating": "إرسال التقييم",
+  "Cancel": "إلغاء",
+  "Please sign in to submit a rating.": "يرجى تسجيل الدخول لإرسال التقييم.",
   "Enter a staff email address before saving.": "أدخل البريد الإلكتروني للموظف قبل الحفظ.",
   "Enter a valid email address.": "أدخل عنوان بريد إلكتروني صالحاً.",
   "This staff profile is already linked to an account. Deactivate it in the Staff tab to revoke access.": "ملف الموظف مرتبط بالفعل بحساب. عطّل ملف الموظف من تبويب الموظفين لإلغاء الصلاحية.",
