@@ -59,6 +59,9 @@ const ar: Record<string, string> = {
   "Owner-only. Assign a unique email and role to each team member. Managers manage salon operations, cashiers can view bookings and record payments only, and staff can view their assigned appointments. Access is activated only after the assigned email is verified. Deactivate the staff profile to revoke access.": "للمالك فقط. خصص بريداً إلكترونياً فريداً وصلاحية لكل عضو في الفريق. يدير المدير عمليات الصالون، ويمكن لأمين الصندوق عرض الحجوزات وتسجيل المدفوعات فقط، بينما يمكن للموظف عرض المواعيد المخصصة له. يتم تفعيل الدخول بعد التحقق من البريد الإلكتروني المخصص. عطّل ملف الموظف لإلغاء الصلاحية.",
   "Team role updated. The new permissions apply to the next request.": "تم تحديث صلاحية الفريق. ستُطبق الصلاحيات الجديدة في الطلب التالي.",
   "Cashier": "أمين الصندوق",
+  "Unable to sign out. Please try again.": "تعذر تسجيل الخروج. يُرجى المحاولة مرة أخرى.",
+  "You have been signed out.": "تم تسجيل خروجك بنجاح.",
+
   "Cashier Workspace": "مساحة عمل أمين الصندوق",
   "Staff": "موظف",
   "Manager": "مدير",
