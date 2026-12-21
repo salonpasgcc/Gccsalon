@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CheckCircle2, Clock3, CreditCard, LoaderCircle, ShieldCheck, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatMoney, useBrand } from '../brand';
@@ -26,6 +26,7 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
   const [staffNames, setStaffNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState<'upcoming' | 'history'>('upcoming');
 
   useEffect(() => {
     if (!open || !supabase) return;
@@ -72,6 +73,8 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
   const statusLabel = (status: string) => t(status.charAt(0).toUpperCase() + status.slice(1).toLowerCase());
   const paymentLabel = (status: string) => status === 'paid' ? t('Paid') : t('Payment pending');
   const dateTime = (value: string) => new Intl.DateTimeFormat(isArabic ? 'ar' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+  const { upcoming, history } = useMemo(() => { const now = Date.now(); const next: BookingRow[] = []; const past: BookingRow[] = []; for (const booking of bookings) { const cancelled = ['cancelled', 'canceled', 'no-show'].includes(booking.status.toLowerCase()); if (new Date(booking.starts_at).getTime() >= now && !cancelled) next.push(booking); else past.push(booking); } next.sort((a,b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime()); past.sort((a,b) => new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime()); return { upcoming: next, history: past }; }, [bookings]);
+  const visibleBookings = activeTab === 'upcoming' ? upcoming : history;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" dir={isArabic ? 'rtl' : 'ltr'}>
@@ -97,26 +100,40 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
             </div>
           ) : (
             <div className="space-y-4">
-              {bookings.map((booking) => {
-                const services = grouped(booking.id);
-                return (
-                  <article key={booking.id} className="rounded-2xl border border-white/10 bg-white/[0.035] p-4 sm:p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div><p className="micro-label text-gold-300">{t('Appointment')}</p><p className="mt-1 font-semibold text-pearl-50">{dateTime(booking.starts_at)}</p></div>
-                      <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-pearl-200">{statusLabel(booking.status)}</span>
-                    </div>
-                    <div className="mt-4 space-y-2">
-                      {services.map((line, index) => <div key={booking.id + line.service_name + index} className="flex items-center justify-between gap-3 text-sm"><span className="text-pearl-200">{line.service_name}<span className="ms-2 text-xs text-pearl-400">{line.duration_minutes} {t('min')}</span></span><span className="text-pearl-300">{formatMoney(Number(line.unit_price), settings.currency)}</span></div>)}
-                    </div>
-                    <div className="mt-4 grid grid-cols-1 gap-2 border-t border-white/10 pt-4 text-xs text-pearl-300 sm:grid-cols-2">
-                      <div className="flex items-center gap-2"><CalendarDays size={14}/>{t('Specialist')}: {staffNames[booking.staff_id] ?? t('Assigned specialist')}</div>
-                      <div className="flex items-center gap-2"><Clock3 size={14}/>{dateTime(booking.ends_at)}</div>
-                      <div className="flex items-center gap-2"><CreditCard size={14}/>{paymentLabel(booking.payment_status)}</div>
-                      <div className="flex items-center gap-2"><CheckCircle2 size={14}/>{t('Total')}: <strong className="text-gold-300">{formatMoney(Number(booking.total), settings.currency)}</strong></div>
-                    </div>
-                  </article>
-                );
-              })}
+              <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-black/10 p-1.5" role="tablist" aria-label={t('Booking categories')}>
+                <button type="button" role="tab" aria-selected={activeTab === 'upcoming'} onClick={() => setActiveTab('upcoming')} className={activeTab === 'upcoming' ? 'rounded-xl bg-gold-400 px-3 py-3 text-sm font-medium text-obsidian-950 shadow-lg' : 'rounded-xl px-3 py-3 text-sm font-medium text-pearl-300 hover:bg-white/5'}>{t('Upcoming')} <span className="ms-1 opacity-75">({upcoming.length})</span></button>
+                <button type="button" role="tab" aria-selected={activeTab === 'history'} onClick={() => setActiveTab('history')} className={activeTab === 'history' ? 'rounded-xl bg-gold-400 px-3 py-3 text-sm font-medium text-obsidian-950 shadow-lg' : 'rounded-xl px-3 py-3 text-sm font-medium text-pearl-300 hover:bg-white/5'}>{t('History')} <span className="ms-1 opacity-75">({history.length})</span></button>
+              </div>
+              {visibleBookings.length === 0 ? (
+                <div className="rounded-2xl border border-white/10 bg-white/[0.025] py-10 text-center">
+                  <CalendarDays size={24} className="mx-auto text-gold-300"/>
+                  <p className="mt-3 text-sm font-medium text-pearl-100">{activeTab === 'upcoming' ? t('No upcoming appointments.') : t('No appointment history yet.')}</p>
+                  <p className="mt-1 text-xs text-pearl-400">{activeTab === 'upcoming' ? t('Your new confirmed bookings will appear here.') : t('Completed and past appointments will appear here.')}</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {visibleBookings.map((booking) => {
+                    const services = grouped(booking.id);
+                    return (
+                      <article key={booking.id} className="rounded-2xl border border-white/10 bg-white/[0.035] p-4 sm:p-5">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div><p className="micro-label text-gold-300">{t('Appointment')}</p><p className="mt-1 font-semibold text-pearl-50">{dateTime(booking.starts_at)}</p></div>
+                          <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-pearl-200">{statusLabel(booking.status)}</span>
+                        </div>
+                        <div className="mt-4 space-y-2">
+                          {services.map((line, index) => <div key={booking.id + line.service_name + index} className="flex items-center justify-between gap-3 text-sm"><span className="text-pearl-200">{line.service_name}<span className="ms-2 text-xs text-pearl-400">{line.duration_minutes} {t('min')}</span></span><span className="text-pearl-300">{formatMoney(Number(line.unit_price), settings.currency)}</span></div>)}
+                        </div>
+                        <div className="mt-4 grid grid-cols-1 gap-2 border-t border-white/10 pt-4 text-xs text-pearl-300 sm:grid-cols-2">
+                          <div className="flex items-center gap-2"><CalendarDays size={14}/>{t('Specialist')}: {staffNames[booking.staff_id] ?? t('Assigned specialist')}</div>
+                          <div className="flex items-center gap-2"><Clock3 size={14}/>{dateTime(booking.ends_at)}</div>
+                          <div className="flex items-center gap-2"><CreditCard size={14}/>{paymentLabel(booking.payment_status)}</div>
+                          <div className="flex items-center gap-2"><CheckCircle2 size={14}/>{t('Total')}: <strong className="text-gold-300">{formatMoney(Number(booking.total), settings.currency)}</strong></div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
