@@ -133,14 +133,16 @@ function Shell() {
     const client = supabase;
     if (!client) return;
     let active = true;
-    const syncCustomerSession = async (userId: string | undefined, email: string | undefined, emailConfirmedAt: string | undefined, fullName: string | undefined) => {
-      if (!active || !userId || !email || !emailConfirmedAt) {
+    const syncCustomerSession = async (userId: string | undefined, email: string | undefined, fullName: string | undefined) => {
+      if (!active || !userId) {
         if (active) { setIsAuthenticated(false); setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false); }
         return;
       }
+      // A Supabase session means the user is signed in. Do not gate the header
+      // state on email confirmation metadata, which can be absent on a valid session.
+      setIsAuthenticated(true);
       const { data: memberships } = await client.from('salon_members').select('role').eq('user_id', userId).eq('is_active', true).limit(1);
       if (active) {
-        setIsAuthenticated(true);
         const role = memberships?.[0]?.role;
         // A verified authenticated session completes sign-in for customers and salon members.
         // Close the modal for every account type so owner/manager logins do not leave it looping.
@@ -152,10 +154,11 @@ function Shell() {
         setCustomerName(memberships?.length ? '' : (fullName?.trim() ?? ''));
       }
     };
-    void client.auth.getSession().then(({ data }) => syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.email_confirmed_at, data.session?.user.user_metadata?.full_name));
+    void client.auth.getSession().then(({ data }) => syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.user_metadata?.full_name));
     const { data: authListener } = client.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') setPasswordRecoveryOpen(true);
-      void syncCustomerSession(session?.user.id, session?.user.email, session?.user.email_confirmed_at, session?.user.user_metadata?.full_name);
+      setIsAuthenticated(Boolean(session?.user));
+      void syncCustomerSession(session?.user.id, session?.user.email, session?.user.user_metadata?.full_name);
     });
     return () => { active = false; authListener.subscription.unsubscribe(); };
   }, []);
