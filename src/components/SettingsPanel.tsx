@@ -26,7 +26,7 @@ function Lbl({ children }: { children: React.ReactNode }) {
 
 export function SettingsPanel({ salonId }: { salonId: string }) {
   const { settings, update, reset, logoSrc, logoPx } = useBrand();
-  const { t, dir, isArabic } = useI18n();
+  const { t, dir } = useI18n();
   const { toast } = useStore().toastApi;
   const fileRef = useRef<HTMLInputElement>(null);
   const [logoErr, setLogoErr] = useState('');
@@ -50,11 +50,11 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
     setLogoErr('');
     if (!f) return;
     if (!['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'].includes(f.type)) {
-      setLogoErr('Please use PNG, JPG, SVG or WebP.');
+      setLogoErr(t('Please use PNG, JPG, SVG or WebP.'));
       return;
     }
     if (f.size > 1_500_000) {
-      setLogoErr('Image too large (max 1.5 MB).');
+      setLogoErr(t('Image too large (max 1.5 MB).'));
       return;
     }
     const reader = new FileReader();
@@ -75,7 +75,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
   return (
     <div className="space-y-5" dir={dir}>
       {/* LOGO */}
-      <Section title="Logo">
+      <Section title={t('Logo')}>
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-4">
             <div>
@@ -155,7 +155,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
                       {settings.salonName.trim().charAt(0).toUpperCase() || 'L'}
                     </span>
                   )}
-                  <p className="micro-label text-gold-300">Digital Appointment Pass</p>
+                  <p className="micro-label text-gold-300">{t('Digital Appointment Pass')}</p>
                 </div>
                 <p className="mt-2 font-display text-xl text-pearl-50">{settings.salonName}</p>
               </div>
@@ -170,7 +170,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
       </Section>
 
       {/* IDENTITY */}
-      <Section title="Salon Identity">
+      <Section title={t('Salon Identity')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
             <Lbl>{t('Salon name (English)')}</Lbl>
@@ -193,7 +193,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
       </Section>
 
       {/* CONTACT */}
-      <Section title="Contact, Location & Socials">
+      <Section title={t('Contact, Location & Socials')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
             <Lbl>{t('Address')}</Lbl>
@@ -223,7 +223,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
       </Section>
 
       {/* CURRENCY & TAX */}
-      <Section title="Multi-Currency & VAT / Tax">
+      <Section title={t('Multi-Currency & VAT / Tax')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
             <Lbl>{t('Default currency')}</Lbl>
@@ -266,7 +266,7 @@ export function SettingsPanel({ salonId }: { salonId: string }) {
       </Section>
 
       {/* HOURS & PAYMENTS */}
-      <Section title="Business Hours & Accepted Payments">
+      <Section title={t('Business Hours & Accepted Payments')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
             <Lbl>{t('Opening time')}</Lbl>
