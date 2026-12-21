@@ -118,6 +118,7 @@ function Shell() {
   const [customerAuthOpen, setCustomerAuthOpen] = useState(false);
   const [customerAuthEmail, setCustomerAuthEmail] = useState('');
   const [customerAuthName, setCustomerAuthName] = useState('');
+  const [customerAuthMobile, setCustomerAuthMobile] = useState('');
   const [customerAuthPassword, setCustomerAuthPassword] = useState('');
   const [customerAuthMode, setCustomerAuthMode] = useState<'signin' | 'signup'>('signin');
   const [customerAuthMessage, setCustomerAuthMessage] = useState('');
@@ -178,7 +179,7 @@ function Shell() {
               event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Authentication is not configured yet.')); return; }
               setCustomerAuthBusy(true); setCustomerAuthMessage('');
               if (customerAuthMode === 'signup') {
-                const { data, error } = await supabase.auth.signUp({ email: customerAuthEmail.trim(), password: customerAuthPassword, options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { full_name: customerAuthName.trim() } } });
+                const { data, error } = await supabase.auth.signUp({ email: customerAuthEmail.trim(), password: customerAuthPassword, options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { full_name: customerAuthName.trim(), phone: customerAuthMobile.trim() } } });
                 setCustomerAuthBusy(false);
                 const existingAccount = !error && Boolean(data.user) && (data.user?.identities?.length ?? 0) === 0;
                 setCustomerAccountExists(existingAccount);
@@ -190,6 +191,7 @@ function Shell() {
               }
             }}>
               {customerAuthMode === 'signup' && <label className="block"><span className="micro-label mb-2 block">{t('Full name')}</span><input className="field" type="text" value={customerAuthName} onChange={(event) => setCustomerAuthName(event.target.value)} autoComplete="name" required maxLength={120} /></label>}
+              {customerAuthMode === 'signup' && <label className="block"><span className="micro-label mb-2 block">{t('Mobile number')}</span><input className="field" type="tel" value={customerAuthMobile} onChange={(event) => setCustomerAuthMobile(event.target.value)} autoComplete="tel" inputMode="tel" required maxLength={25} placeholder="+971 5X XXX XXXX" /></label>}
               <label className="block"><span className="micro-label mb-2 block">{t('Email')}</span><input className="field" type="email" value={customerAuthEmail} onChange={(event) => setCustomerAuthEmail(event.target.value)} autoComplete="email" required placeholder="you@example.com" /></label>
               <label className="block"><span className="micro-label mb-2 block">{t('Password')}</span><input className="field" type="password" value={customerAuthPassword} onChange={(event) => setCustomerAuthPassword(event.target.value)} autoComplete={customerAuthMode === 'signup' ? 'new-password' : 'current-password'} required minLength={customerAuthMode === 'signup' ? 8 : undefined} /></label>
               {customerAuthMessage && <p role="status" className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{customerAuthMessage}</p>}
