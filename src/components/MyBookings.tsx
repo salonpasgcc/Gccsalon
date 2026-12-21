@@ -3,6 +3,7 @@ import { CalendarDays, CheckCircle2, Clock3, CreditCard, LoaderCircle, ShieldChe
 import { supabase } from '../lib/supabase';
 import { formatMoney, useBrand } from '../brand';
 import { useI18n } from '../i18n';
+import { BookingRatingPanel } from './BookingRatingPanel';
 
 type BookingRow = {
   id: string;
@@ -14,6 +15,7 @@ type BookingRow = {
   total: number | string;
   customer_name: string;
   staff_id: string;
+  salon_id: string;
 };
 type ServiceLine = { booking_id: string; service_name: string; duration_minutes: number; unit_price: number | string };
 type StaffRow = { id: string; display_name: string; display_name_ar: string | null };
@@ -27,6 +29,7 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'upcoming' | 'history'>('upcoming');
+  const [ratedIds, setRatedIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!open || !supabase) return;
@@ -41,7 +44,7 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
       }
       const { data, error: bookingError } = await supabase
         .from('bookings')
-        .select('id,starts_at,ends_at,status,payment_status,payment_method,total,customer_name,staff_id')
+        .select('id,starts_at,ends_at,status,payment_status,payment_method,total,customer_name,staff_id,salon_id')
         .order('starts_at', { ascending: false });
       if (bookingError) {
         if (active) { setError(bookingError.message); setLoading(false); }
@@ -50,9 +53,10 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
       const rows = (data ?? []) as BookingRow[];
       const ids = rows.map((row) => row.id);
       const staffIds = [...new Set(rows.map((row) => row.staff_id))];
-      const [serviceResult, staffResult] = await Promise.all([
+      const [serviceResult, staffResult, ratingResult] = await Promise.all([
         ids.length ? supabase.from('booking_services').select('booking_id,service_name,duration_minutes,unit_price').in('booking_id', ids) : Promise.resolve({ data: [], error: null }),
         staffIds.length ? supabase.from('staff').select('id,display_name,display_name_ar').in('id', staffIds) : Promise.resolve({ data: [], error: null }),
+        ids.length ? supabase.from('booking_ratings').select('booking_id').in('booking_id', ids) : Promise.resolve({ data: [], error: null }),
       ]);
       if (!active) return;
       if (serviceResult.error) setError(serviceResult.error.message);
@@ -62,6 +66,7 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
         ((staffResult.data ?? []) as StaffRow[]).forEach((person) => { names[person.id] = isArabic && person.display_name_ar ? person.display_name_ar : person.display_name; });
         setStaffNames(names);
       }
+      setRatedIds(new Set((ratingResult.data ?? []).map((rating: { booking_id: string }) => rating.booking_id)));
       setBookings(rows);
       setLoading(false);
     })();
@@ -130,6 +135,7 @@ export function MyBookings({ open, onClose }: { open: boolean; onClose: () => vo
                           <div className="flex items-center gap-2"><CreditCard size={14}/>{paymentLabel(booking.payment_status)}</div>
                           <div className="flex items-center gap-2"><CheckCircle2 size={14}/>{t('Total')}: <strong className="text-gold-300">{formatMoney(Number(booking.total), settings.currency)}</strong></div>
                         </div>
+                        {booking.status.toLowerCase() === 'completed' && <BookingRatingPanel bookingId={booking.id} salonId={booking.salon_id} staffId={booking.staff_id} alreadyRated={ratedIds.has(booking.id)} onSaved={() => setRatedIds((previous) => new Set(previous).add(booking.id))}/>}
                       </article>
                     );
                   })}
