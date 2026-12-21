@@ -262,6 +262,7 @@ const ar: Record<string, string> = {
   'Open Tue–Sun,': 'مفتوح من الثلاثاء إلى الأحد،',
   'Where beauty is sculpted, not rushed.': 'حيث يُصاغ الجمال بعناية ودون استعجال.',
   'Logo': 'الشعار',
+  'Logo preview': 'معاينة الشعار',
   'Upload from device (PNG / JPG / SVG / WebP)': 'رفع من الجهاز (PNG / JPG / SVG / WebP)',
   'Choose image': 'اختيار صورة',
   'Or paste a logo image URL': 'أو الصق رابط صورة الشعار',
