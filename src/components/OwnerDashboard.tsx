@@ -124,24 +124,24 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
           ))}
         </div>
 
-        <div className="mt-8 flex flex-wrap gap-2">
-          {(['bookings', 'services', 'staff', 'schedule', 'settings', ...(role === 'owner' ? ['reviews' as const, 'activity' as const] : [])] as const).map((tabKey) => (
+        <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-nowrap gap-2 overflow-x-auto pb-2">
+          {(['schedule', 'bookings', 'services', 'staff', 'settings', ...(role === 'owner' ? ['reviews' as const, 'activity' as const] : [])] as const).map((tabKey) => (
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}
-              className={`rounded-full border px-4 py-2 text-xs font-medium capitalize transition-all ${
+              className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-medium capitalize transition-all ${
                 tab === tabKey ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
               }`}
             >
               {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : t(tabKey)}
             </button>
           ))}
-        </div>
+        </nav>
 
         {tab === 'services' && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
         {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} />{role === 'owner' && <StaffAccountControls salonId={salonId} />}</div>}
         {tab === 'schedule' && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} /></div>}
-        {tab === 'settings' && <div className="mt-6"><SettingsPanel salonId={salonId} /></div>}
+        {tab === 'settings' && <div className="mt-6"><SettingsPanel salonId={salonId} isOwner={role === 'owner'} /></div>}
         {tab === 'reviews' && role === 'owner' && <ReviewsModeration salonId={salonId} />}
         {tab === 'activity' && role === 'owner' && <ActivityHistory salonId={salonId} />}
 
