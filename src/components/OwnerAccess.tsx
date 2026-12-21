@@ -9,6 +9,9 @@ type SalonRole = 'owner' | 'manager' | 'staff';
 type AccessMode = 'signin' | 'signup';
 type Props = { salonId: string; salonName: string };
 
+// Keep staff verification emails on the public production domain, never a protected preview URL.
+const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app';
+
 async function resolveSalonRole(salonId: string, userId: string): Promise<SalonRole> {
   if (!supabase) throw new Error('Supabase is not configured.');
   const client = supabase;
@@ -80,7 +83,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
         const { error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: AUTH_REDIRECT_URL },
         });
         if (signUpError) throw signUpError;
         setPassword('');
