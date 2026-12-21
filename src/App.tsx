@@ -201,14 +201,17 @@ function Shell() {
               if (newPassword !== confirmNewPassword) { setPasswordRecoveryMessage(t('Passwords do not match.')); return; }
               setPasswordRecoveryBusy(true);
               setPasswordRecoveryMessage('');
-              const { error } = await supabase.auth.updateUser({ password: newPassword });
-              setPasswordRecoveryBusy(false);
-              if (error) setPasswordRecoveryMessage(error.message);
-              else {
+              try {
+                const { error } = await supabase.auth.updateUser({ password: newPassword });
+                if (error) throw error;
                 setPasswordRecoveryMessage(t('Password updated successfully. You can now sign in with your new password.'));
                 setNewPassword('');
                 setConfirmNewPassword('');
                 window.setTimeout(() => setPasswordRecoveryOpen(false), 1800);
+              } catch {
+                setPasswordRecoveryMessage(t('Unable to update your password. Please try again.'));
+              } finally {
+                setPasswordRecoveryBusy(false);
               }
             }}>
               <label className="block"><span className="micro-label mb-2 block">{t('New password')}</span><input className="field" type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
