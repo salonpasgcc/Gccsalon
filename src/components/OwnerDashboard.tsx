@@ -17,6 +17,7 @@ import { useBrand } from '../brand';
 import { Settings } from '../brand';
 import { ActivityHistory } from './ActivityHistory';
 import { StaffAccountControls } from './StaffAccountControls';
+import { ReviewsModeration } from './ReviewsModeration';
 import { useI18n } from '../i18n';
 
 type ViewMode = 'list' | 'timeline';
@@ -33,7 +34,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const cur = settings.currency;
 
   const [view, setView] = useState<ViewMode>('list');
-  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity'>('bookings');
+  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity' | 'reviews'>('bookings');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [payFilter, setPayFilter] = useState<PayFilter>('All');
@@ -124,7 +125,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         </div>
 
         <div className="mt-8 flex flex-wrap gap-2">
-          {(['bookings', 'services', 'staff', 'schedule', 'settings', ...(role === 'owner' ? ['activity' as const] : [])] as const).map((tabKey) => (
+          {(['bookings', 'services', 'staff', 'schedule', 'settings', ...(role === 'owner' ? ['reviews' as const, 'activity' as const] : [])] as const).map((tabKey) => (
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}
@@ -132,7 +133,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 tab === tabKey ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
               }`}
             >
-              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : t(tabKey)}
+              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : t(tabKey)}
             </button>
           ))}
         </div>
@@ -141,6 +142,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} />{role === 'owner' && <StaffAccountControls salonId={salonId} />}</div>}
         {tab === 'schedule' && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} /></div>}
         {tab === 'settings' && <div className="mt-6"><SettingsPanel salonId={salonId} /></div>}
+        {tab === 'reviews' && role === 'owner' && <ReviewsModeration salonId={salonId} />}
         {tab === 'activity' && role === 'owner' && <ActivityHistory salonId={salonId} />}
 
         {tab === 'bookings' && (<>
