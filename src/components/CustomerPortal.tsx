@@ -121,7 +121,7 @@ export function CustomerPortal({ signedIn, customerEmail, onSignIn, onCreateAcco
                     : 'border-white/10 bg-white/5 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300'
                 }`}
               >
-                {c}
+                {t(c)}
               </button>
             ))}
           </div>
