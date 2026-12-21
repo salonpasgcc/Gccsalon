@@ -27,6 +27,13 @@ const ar: Record<string, string> = {
   "Staff email address": "البريد الإلكتروني للموظف",
 
   "My Appointments": "مواعيدي",
+  "Upcoming": "القادمة",
+  "History": "السجل السابق",
+  "Booking categories": "أقسام الحجوزات",
+  "No upcoming appointments.": "لا توجد مواعيد قادمة.",
+  "No appointment history yet.": "لا يوجد سجل للمواعيد بعد.",
+  "Your new confirmed bookings will appear here.": "ستظهر حجوزاتك الجديدة المؤكدة هنا.",
+  "Completed and past appointments will appear here.": "ستظهر هنا المواعيد المكتملة والسابقة.",
   "In Service": "قيد الخدمة",
   "Completed": "مكتمل",
   "Cancelled": "ملغى",
