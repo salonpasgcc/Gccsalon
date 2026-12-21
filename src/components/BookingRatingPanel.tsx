@@ -16,7 +16,7 @@ export function BookingRatingPanel({ bookingId, salonId, staffId, alreadyRated, 
   const stars = (value: number, setValue: (value: number) => void, label: string) => (
     <div className="mt-2 flex items-center gap-1" role="group" aria-label={label}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" aria-label={t('Rate')} + ' ' + n onClick={() => setValue(n)} className="rounded-md p-1 text-gold-300 transition-transform hover:scale-110">
+        <button key={n} type="button" aria-label={`${t('Rate')} ${n}`} onClick={() => setValue(n)} className="rounded-md p-1 text-gold-300 transition-transform hover:scale-110">
           <Star size={24} fill={n <= value ? 'currentColor' : 'none'} />
         </button>
       ))}
@@ -27,10 +27,11 @@ export function BookingRatingPanel({ bookingId, salonId, staffId, alreadyRated, 
   const submit = async () => {
     if (!supabase || salonRating < 1 || staffRating < 1) return;
     setBusy(true); setError('');
-    const { data: auth } = await supabase.auth.getUser();
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || !auth.user) { setBusy(false); setError(t('Please sign in to submit a rating.')); return; }
     const { error: saveError } = await supabase.from('booking_ratings').insert({
       booking_id: bookingId, salon_id: salonId, staff_id: staffId,
-      customer_id: auth.user?.id, salon_rating: salonRating, staff_rating: staffRating,
+      customer_id: auth.user.id, salon_rating: salonRating, staff_rating: staffRating,
       review: review.trim() || null,
     });
     setBusy(false);
