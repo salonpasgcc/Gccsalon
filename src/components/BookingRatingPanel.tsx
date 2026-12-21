@@ -39,7 +39,7 @@ export function BookingRatingPanel({ bookingId, salonId, staffId, alreadyRated, 
     setSaved(true); setOpen(false); onSaved();
   };
 
-  if (saved) return <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-emerald-300"><Star size={14} fill="currentColor"/>{t('Thank you for your review.')}</div>;
+  if (saved) return <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-emerald-300"><Star size={14} fill="currentColor"/>{t('Your review was submitted and is pending owner approval.')}</div>;
   return <div className="mt-4 border-t border-white/10 pt-4">
     {!open ? <button type="button" onClick={() => setOpen(true)} className="btn-ghost flex w-full items-center justify-center gap-2 py-3 text-sm"><Star size={15}/>{t('Rate this visit')}</button> : (
       <div className="space-y-4">
