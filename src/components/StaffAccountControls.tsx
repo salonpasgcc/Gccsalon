@@ -4,7 +4,8 @@ import { listManagedStaff, type ManagedStaff } from '../lib/admin-data';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
 
-type AccountRow = ManagedStaff & { login_email: string; access_role: 'manager' | 'staff' | 'cashier' };
+type TeamRole = 'manager' | 'staff' | 'cashier';
+type AccountRow = ManagedStaff & { login_email: string; access_role: TeamRole };
 
 export function StaffAccountControls({ salonId }: { salonId: string }) {
   const { t } = useI18n();
@@ -40,6 +41,21 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
 
   useEffect(() => { void reload(); }, [salonId]);
 
+  const changeRole = async (person: AccountRow, access_role: TeamRole) => {
+    if (!supabase) return;
+    setError(''); setMessage('');
+    if (person.account_linked) {
+      setBusyId(person.id);
+      const { error: roleError } = await supabase.rpc('set_staff_access_role', {
+        p_salon_id: salonId, p_staff_id: person.id, p_role: access_role,
+      });
+      setBusyId(null);
+      if (roleError) { setError(roleError.message); return; }
+      setMessage(t('Team role updated. The new permissions apply to the next request.'));
+    }
+    setItems((current) => current.map((item) => item.id === person.id ? { ...item, access_role } : item));
+  };
+
   const save = async (person: AccountRow) => {
     if (!supabase) return;
     setBusyId(person.id);
@@ -68,7 +84,7 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
     <section className="glass mt-5 rounded-2xl p-5">
       <div>
         <h3 className="font-semibold text-pearl-50">{t('Staff login access')}</h3>
-        <p className="mt-1 text-xs leading-5 text-pearl-400">{t('Owner-only. Assign each staff member a unique email. They can create their login from Team Access, verify that email, then sign in there. Only the exact assigned email can activate access to that staff profile. Once linked, deactivate the staff profile to revoke access. Email changes do not transfer an already linked account.')}</p>
+        <p className="mt-1 text-xs leading-5 text-pearl-400">{t('Owner-only. Assign a unique email and role to each team member. Managers manage salon operations, cashiers can view bookings and record payments only, and staff can view their assigned appointments. Access is activated only after the assigned email is verified. Deactivate the staff profile to revoke access.')}</p>
       </div>
       {error && <p role="alert" className="mt-4 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
       {message && <p role="status" className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3 text-xs text-emerald-200">{message}</p>}
@@ -81,8 +97,8 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
             </div>
             <input type="email" className="field min-w-0 flex-1" placeholder={t('Staff email address')} value={person.login_email} readOnly={Boolean(person.account_linked)}
               onChange={(event) => setItems((current) => current.map((item) => item.id === person.id ? { ...item, login_email: event.target.value } : item))}/>
-            <select className="field w-auto" value={person.access_role} disabled={Boolean(person.account_linked)}
-              onChange={(event) => setItems((current) => current.map((item) => item.id === person.id ? { ...item, access_role: event.target.value as 'manager' | 'staff' | 'cashier' } : item))}>
+            <select className="field w-auto" value={person.access_role} disabled={busyId === person.id}
+              onChange={(event) => void changeRole(person, event.target.value as TeamRole)}>
               <option value="staff">{t('Staff')}</option>
               <option value="cashier">{t('Cashier')}</option>
               <option value="manager">{t('Manager')}</option>
