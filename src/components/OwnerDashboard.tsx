@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BadgeDollarSign, Bell, CalendarCheck, DollarSign, Plus, Search, Users,
 } from 'lucide-react';
@@ -47,7 +47,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [newBookings, setNewBookings] = useState<Booking[]>([]);
   const [unreadBookingIds, setUnreadBookingIds] = useState<string[]>([]);
-  const knownBookingIds = React.useRef<Set<string> | null>(null);
+  const knownBookingIds = useRef<Set<string> | null>(null);
   const [notificationsReady, setNotificationsReady] = useState(false);
   const isCashier = role === 'cashier';
 
