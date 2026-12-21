@@ -5,6 +5,7 @@ import {
   SEED_BOOKINGS, SERVICES, SPECIALISTS,
 } from './data';
 import { resolveSalonTenant } from './lib/tenant';
+import { useI18n } from './i18n';
 import { fetchPublicSalonData } from './lib/salon-data';
 import { listManagedBookings, updateManagedBookingPayment, updateManagedBookingStatus } from './lib/admin-data';
 
@@ -40,6 +41,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const [bookings, setBookings] = useLocalStorage<Booking[]>('lumiere.bookings.v1', () => SEED_BOOKINGS);
   const toastApi = useToasts();
+  const { t } = useI18n();
   const [salonId, setSalonId] = React.useState<string | null>(null);
   const [catalogueStatus, setCatalogueStatus] = React.useState<'loading' | 'ready' | 'error'>('loading');
 
@@ -94,20 +96,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const setBookingStatus: Store['setBookingStatus'] = (id, status) => {
-    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
     if (salonId && /^[0-9a-f-]{36}$/i.test(id)) {
       void updateManagedBookingStatus(salonId, id, status)
-        .catch((error: unknown) => toastApi.toast(error instanceof Error ? error.message : 'Unable to update booking status.', 'error'));
+        .then(() => setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b))))
+        .catch(() => toastApi.toast(t('Unable to update booking status. Please try again.'), 'error'));
+      return;
     }
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
   };
 
   const setBookingPayment: Store['setBookingPayment'] = (id, payment, method) => {
     const nextMethod: PaymentMethod = payment === 'Paid' ? (method ?? 'Cash') : 'At Salon';
-    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, payment, paymentMethod: nextMethod } : b)));
     if (salonId && /^[0-9a-f-]{36}$/i.test(id)) {
       void updateManagedBookingPayment(salonId, id, payment === 'Paid', nextMethod)
-        .catch((error: unknown) => toastApi.toast(error instanceof Error ? error.message : 'Unable to update payment status.', 'error'));
+        .then(() => setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, payment, paymentMethod: nextMethod } : b))))
+        .catch(() => toastApi.toast(t('Unable to update payment status. Please try again.'), 'error'));
+      return;
     }
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, payment, paymentMethod: nextMethod } : b)));
   };
 
   const saveService: Store['saveService'] = (svc) => {
