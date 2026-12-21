@@ -90,10 +90,10 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   };
 
   const kpis = [
-    { icon: <CalendarCheck size={16} />, label: "{t("Today's Bookings")}", value: String(todays.length), sub: `${todays.filter((b) => b.status === 'Confirmed').length} confirmed` },
-    { icon: <DollarSign size={16} />, label: "{t("Today's Revenue")}", value: formatPrice(revenuePaid + revenueUnpaid, cur), sub: `${formatPrice(revenuePaid, cur)} {t('paid')} · ${formatPrice(revenueUnpaid, cur)} {t('unpaid')}` },
-    { icon: <Users size={16} />, label: '{t('Active Specialists')}', value: `${activeSpecialists}/${specialists.length}`, sub: '{t('on duty now')}' },
-    { icon: <BadgeDollarSign size={16} />, label: '{t('Pending Payments')}', value: String(pendingPayments.length), sub: formatPrice(revenueUnpaid, cur) + ' {t('outstanding')}' },
+    { icon: <CalendarCheck size={16} />, label: t("Today's Bookings"), value: String(todays.length), sub: `${todays.filter((b) => b.status === 'Confirmed').length} ${t('confirmed')}` },
+    { icon: <DollarSign size={16} />, label: t("Today's Revenue"), value: formatPrice(revenuePaid + revenueUnpaid, cur), sub: `${formatPrice(revenuePaid, cur)} ${t('paid')} · ${formatPrice(revenueUnpaid, cur)} ${t('unpaid')}` },
+    { icon: <Users size={16} />, label: t('Active Specialists'), value: `${activeSpecialists}/${specialists.length}`, sub: t('on duty now') },
+    { icon: <BadgeDollarSign size={16} />, label: t('Pending Payments'), value: String(pendingPayments.length), sub: `${formatPrice(revenueUnpaid, cur)} ${t('outstanding')}` },
   ];
 
   return (
@@ -126,13 +126,13 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         <div className="mt-8 flex flex-wrap gap-2">
           {(['bookings', 'services', 'staff', 'schedule', 'settings', ...(role === 'owner' ? ['activity' as const] : [])] as const).map((t) => (
             <button
-              key={t}
-              onClick={() => setTab(t)}
+              key={tabKey}
+              onClick={() => setTab(tabKey)}
               className={`rounded-full border px-4 py-2 text-xs font-medium capitalize transition-all ${
-                tab === t ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
+                tab === tabKey ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
               }`}
             >
-              {t === 'settings' ? 'Settings' : t === 'schedule' ? t('Schedule') : t === 'activity' ? t('Activity History') : t}
+              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : t(tabKey)}
             </button>
           ))}
         </div>
@@ -245,8 +245,8 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               <Info label={t('Time')} value={formatTime(detail.time)} />
               <Info label={t('Phone')} value={detail.customerPhone} />
               <Info label={t('Email')} value={detail.customerEmail} />
-              <Info label={t('Specialist')} value={specialists.find((s) => s.id === detail.specialistId)?.name ?? t(t('Any Available'))} />
-              <Info label="Payment method" value={detail.paymentMethod === 'Online' ? t('Paid Online') : t('At Salon')} />
+              <Info label={t('Specialist')} value={specialists.find((s) => s.id === detail.specialistId)?.name ?? t('Any Available')} />
+              <Info label={t('Payment method')} value={detail.paymentMethod === 'Online' ? t('Paid Online') : t('At Salon')} />
             </div>
             <div>
               <p className="micro-label mb-2">{t('Services')}</p>
