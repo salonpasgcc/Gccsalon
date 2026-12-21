@@ -124,7 +124,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         </div>
 
         <div className="mt-8 flex flex-wrap gap-2">
-          {(['bookings', 'services', 'staff', 'schedule', 'settings', ...(role === 'owner' ? ['activity' as const] : [])] as const).map((t) => (
+          {(['bookings', 'services', 'staff', 'schedule', 'settings', ...(role === 'owner' ? ['activity' as const] : [])] as const).map((tabKey) => (
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}
@@ -335,7 +335,7 @@ function ListView({
   const { t, dir } = useI18n();
   return (
     <div className="glass mt-6 overflow-x-auto rounded-2xl" dir={dir}>
-      <table className="w-full min-w-[860px] text-left text-sm">
+      <table className="w-full min-w-[860px] text-start text-sm">
         <thead>
           <tr className="border-b border-white/10 text-[10px] uppercase tracking-[0.18em] text-pearl-400">
             <th className="px-5 py-4 font-semibold">{t('Time')}</th>
@@ -371,7 +371,7 @@ function ListView({
                   className="rounded-lg border border-white/10 bg-obsidian-800 px-2 py-1 text-xs text-pearl-100 outline-none focus:border-gold-400/60"
                 >
                   {STATUS_OPTIONS.map((s) => (
-                    <option key={s} value={s}>{s}</option>
+                    <option key={s} value={s}>{t(s)}</option>
                   ))}
                 </select>
               </td>
@@ -439,11 +439,11 @@ function TimelineView({
                     {b ? (
                       <button
                         onClick={() => onOpen(b)}
-                        className="w-full rounded-xl border border-gold-400/30 bg-gold-400/10 px-3 py-2 text-left text-xs transition-all hover:border-gold-400/70"
+                        className="w-full rounded-xl border border-gold-400/30 bg-gold-400/10 px-3 py-2 text-start text-xs transition-all hover:border-gold-400/70"
                       >
                         <p className="font-medium text-pearl-50">{b.customerName}</p>
                         <p className="mt-0.5 text-[10px] text-pearl-300">
-                          {b.serviceIds.length} svc · {b.payment}
+                          {b.serviceIds.length} {t('services')} · {t(b.payment)}
                         </p>
                       </button>
                     ) : (
