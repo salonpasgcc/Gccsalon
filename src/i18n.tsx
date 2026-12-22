@@ -5,6 +5,10 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  "No availability": "لا توجد مواعيد متاحة",
+  "Available": "متاح",
+  "Checking dates…": "جارٍ التحقق من التواريخ…",
+  "Green dot: available · Faded dates: fully booked or unavailable.": "النقطة الخضراء: متاح · التواريخ الباهتة: محجوزة بالكامل أو غير متاحة.",
   "Daily Closing": "الإغلاق اليومي",
   "End-of-day register": "سجل نهاية اليوم",
   "Daily expenses & closing": "المصروفات والإغلاق اليومي",
