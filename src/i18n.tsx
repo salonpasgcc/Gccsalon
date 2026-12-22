@@ -324,6 +324,10 @@ const ar: Record<string, string> = {
   'vat_enabled': 'ضريبة القيمة المضافة مفعلة', 'vat_percent': 'نسبة الضريبة',
   'currency': 'العملة', 'phone': 'الهاتف', 'email': 'البريد الإلكتروني',
 
+  'View pending payments': 'عرض المدفوعات المعلقة',
+  'Payment follow-up': 'متابعة المدفوعات',
+  'unpaid bookings': 'حجوزات غير مدفوعة',
+  'No pending payments.': 'لا توجد مدفوعات معلقة.',
   'Customer Portal': 'بوابة العملاء', 'Owner Dashboard': 'لوحة تحكم المالك',
   'Sign In': 'تسجيل الدخول', 'Your Visits': 'زياراتك', 'Sign out': 'تسجيل الخروج',
   'Customer account': 'حساب العميل', 'Enter your email and we will send you a secure sign-in link.': 'أدخل بريدك الإلكتروني وسنرسل إليك رابط تسجيل دخول آمن.',
