@@ -23,7 +23,7 @@ type Store = {
   addBooking: (input: NewBookingInput) => Booking;
   loadManagedBookings: (salonId: string) => Promise<Booking[]>;
   setBookingStatus: (id: string, status: BookingStatus) => void;
-  setBookingPayment: (id: string, payment: PaymentStatus, method?: PaymentMethod) => void;
+  setBookingPayment: (id: string, payment: PaymentStatus, method?: PaymentMethod) => Promise<void>;
   saveService: (svc: Service) => void;
   toggleServiceActive: (id: string) => void;
   toggleStaffDuty: (id: string) => void;
@@ -105,13 +105,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
   };
 
-  const setBookingPayment: Store['setBookingPayment'] = (id, payment, method) => {
+  const setBookingPayment: Store['setBookingPayment'] = async (id, payment, method) => {
     const nextMethod: PaymentMethod = payment === 'Paid' ? (method ?? 'Cash') : 'At Salon';
     if (salonId && /^[0-9a-f-]{36}$/i.test(id)) {
-      void updateManagedBookingPayment(salonId, id, payment === 'Paid', nextMethod)
-        .then(() => setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, payment, paymentMethod: nextMethod } : b))))
-        .catch(() => toastApi.toast(t('Unable to update payment status. Please try again.'), 'error'));
-      return;
+      await updateManagedBookingPayment(salonId, id, payment === 'Paid', nextMethod);
     }
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, payment, paymentMethod: nextMethod } : b)));
   };
