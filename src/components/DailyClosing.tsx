@@ -105,7 +105,7 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose }
     }
     void load();
     return () => { active = false; };
-  }, [salonId, date, canClose, t]);
+  }, [salonId, date, t]);
 
   const collections = useMemo(() => {
     const paid = bookings.filter((booking) => booking.payment === 'Paid' && (booking.paymentDate ?? booking.date) === date);
@@ -155,7 +155,7 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose }
     if (!supabase || savingClosing || closing) return;
     const opening = Number(openingCash);
     const actual = Number(actualCash);
-    if (!Number.isFinite(opening) || opening < 0 || !Number.isFinite(actual) || actual < 0) {
+    if (!Number.isFinite(opening) || opening < 0 || actualCash.trim() === '' || !Number.isFinite(actual) || actual < 0) {
       setError(t('Enter valid opening and counted cash amounts.'));
       return;
     }
