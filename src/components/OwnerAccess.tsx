@@ -74,12 +74,23 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   }, [salonId, t]);
 
   const handleSignOut = async () => {
-    if (!supabase) return;
-    setBusy(true); setError('');
-    const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
-    setBusy(false);
-    if (signOutError) { setError(t('Unable to sign out. Please try again.')); return; }
-    setRole(null);
+    if (!supabase || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      // Clear only this device's session, then return the owner to the team sign-in screen.
+      const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
+      if (signOutError) throw signOutError;
+      setRole(null);
+      setEmail('');
+      setPassword('');
+      setMode('signin');
+    } catch (cause) {
+      console.error('Owner sign out failed:', cause);
+      setError(t('Unable to sign out. Please try again.'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const submit = async (event: FormEvent) => {
