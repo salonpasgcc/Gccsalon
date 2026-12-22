@@ -88,7 +88,7 @@ using (
 
 create policy "Owners read daily closings"
 on public.daily_closings for select to authenticated
-using (public.has_salon_role(salon_id, array['owner']::public.salon_role[]));
+using (public.has_salon_role(salon_id, array['owner','manager']::public.salon_role[]));
 
 
 create or replace function public.prevent_expense_changes_after_closing()
