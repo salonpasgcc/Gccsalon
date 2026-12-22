@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BadgeDollarSign, Bell, CalendarCheck, DollarSign, Plus, Search, Users,
+  BadgeDollarSign, Bell, CalendarCheck, CreditCard, DollarSign, Plus, Search, Users,
 } from 'lucide-react';
 import { useStore } from '../store';
 import {
@@ -35,12 +35,15 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const cur = settings.currency;
 
   const [view, setView] = useState<ViewMode>('list');
-  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity' | 'reviews'>('bookings');
+  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity' | 'reviews' | 'sales'>('bookings');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [payFilter, setPayFilter] = useState<PayFilter>('All');
   const [staffFilter, setStaffFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState(todayISO());
+  const monthStart = `${todayISO().slice(0, 7)}-01`;
+  const [salesStart, setSalesStart] = useState(monthStart);
+  const [salesEnd, setSalesEnd] = useState(todayISO());
   const [detail, setDetail] = useState<Booking | null>(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'Cash' | 'Card'>('Cash');
   const [walkInOpen, setWalkInOpen] = useState(false);
@@ -103,6 +106,33 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
     .filter((b) => b.payment === 'Paid')
     .reduce((sum, b) => sum + bookingTotal(b, services), 0);
   const revenueUnpaid = pendingPayments.reduce((sum, b) => sum + bookingTotal(b, services), 0);
+
+
+  const salesBookings = useMemo(
+    () => bookings.filter((booking) => booking.payment === 'Paid' && booking.date >= salesStart && booking.date <= salesEnd),
+    [bookings, salesStart, salesEnd],
+  );
+  const salesSummary = useMemo(() => {
+    const total = salesBookings.reduce((sum, booking) => sum + bookingTotal(booking, services), 0);
+    const cash = salesBookings.filter((booking) => booking.paymentMethod === 'Cash')
+      .reduce((sum, booking) => sum + bookingTotal(booking, services), 0);
+    const card = salesBookings.filter((booking) => ['Card', 'Visa', 'Mastercard'].includes(booking.paymentMethod))
+      .reduce((sum, booking) => sum + bookingTotal(booking, services), 0);
+    const days = new Map<string, { amount: number; count: number }>();
+    salesBookings.forEach((booking) => {
+      const current = days.get(booking.date) ?? { amount: 0, count: 0 };
+      current.amount += bookingTotal(booking, services);
+      current.count += 1;
+      days.set(booking.date, current);
+    });
+    return { total, cash, card, count: salesBookings.length, days: [...days.entries()].sort((a, b) => b[0].localeCompare(a[0])) };
+  }, [salesBookings, services]);
+
+  const setSalesPreset = (preset: 'today' | 'month') => {
+    const todayDate = todayISO();
+    setSalesStart(preset === 'today' ? todayDate : `${todayDate.slice(0, 7)}-01`);
+    setSalesEnd(todayDate);
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -177,7 +207,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         </div>}
 
         <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-nowrap gap-2 overflow-x-auto pb-2">
-          {(isCashier ? ['bookings' as const] : ['schedule', 'bookings', 'services', 'staff', ...(role === 'owner' ? ['settings' as const, 'reviews' as const, 'activity' as const] : [])] as const).map((tabKey) => (
+          {(isCashier ? ['bookings' as const] : ['schedule', 'bookings', 'services', 'staff', ...(role === 'owner' ? ['sales' as const, 'settings' as const, 'reviews' as const, 'activity' as const] : [])] as const).map((tabKey) => (
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}
@@ -185,7 +215,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 tab === tabKey ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
               }`}
             >
-              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : t(tabKey)}
+              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : tabKey === 'sales' ? t('Sales & Revenue') : t(tabKey)}
             </button>
           ))}
         </nav>
@@ -196,6 +226,62 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         {tab === 'settings' && role === 'owner' && <div className="mt-6"><SettingsPanel salonId={salonId} isOwner /></div>}
         {tab === 'reviews' && role === 'owner' && <ReviewsModeration salonId={salonId} />}
         {tab === 'activity' && role === 'owner' && <ActivityHistory salonId={salonId} />}
+
+        {tab === 'sales' && role === 'owner' && (
+          <section className="mt-6 space-y-5">
+            <div className="glass rounded-2xl p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-2xl text-pearl-50">{t('Sales & Revenue')}</h2>
+                  <p className="mt-1 text-xs text-pearl-400">{t('Paid bookings grouped by appointment date.')}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setSalesPreset('today')} className="rounded-full border border-white/10 px-3 py-2 text-xs text-pearl-200 hover:border-gold-400/60">{t('Today')}</button>
+                  <button type="button" onClick={() => setSalesPreset('month')} className="rounded-full border border-white/10 px-3 py-2 text-xs text-pearl-200 hover:border-gold-400/60">{t('This Month')}</button>
+                </div>
+              </div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <label className="text-xs text-pearl-300">{t('From date')}
+                  <input type="date" className="field mt-2" value={salesStart} max={salesEnd} onChange={(event) => setSalesStart(event.target.value)} />
+                </label>
+                <label className="text-xs text-pearl-300">{t('To date')}
+                  <input type="date" className="field mt-2" value={salesEnd} min={salesStart} max={todayISO()} onChange={(event) => setSalesEnd(event.target.value)} />
+                </label>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="glass rounded-2xl p-5 sm:col-span-2">
+                <p className="micro-label">{t('Total collected')}</p>
+                <p className="mt-3 text-3xl font-semibold text-gold-300">{formatPrice(salesSummary.total, cur)}</p>
+                <p className="mt-1 text-xs text-pearl-400">{salesSummary.count} {t('paid bookings')}</p>
+              </div>
+              <div className="glass rounded-2xl p-5">
+                <div className="flex items-center gap-2 text-pearl-300"><DollarSign size={15} /><p className="micro-label">{t('Cash')}</p></div>
+                <p className="mt-3 text-2xl font-semibold text-pearl-50">{formatPrice(salesSummary.cash, cur)}</p>
+              </div>
+              <div className="glass rounded-2xl p-5">
+                <div className="flex items-center gap-2 text-pearl-300"><CreditCard size={15} /><p className="micro-label">{t('Visa / Mastercard')}</p></div>
+                <p className="mt-3 text-2xl font-semibold text-pearl-50">{formatPrice(salesSummary.card, cur)}</p>
+              </div>
+            </div>
+            <div className="glass overflow-hidden rounded-2xl">
+              <div className="border-b border-white/10 px-5 py-4">
+                <h3 className="text-sm font-semibold text-pearl-50">{t('Daily sales')}</h3>
+                <p className="mt-1 text-xs text-pearl-400">{t('Collected payments by appointment date')}</p>
+              </div>
+              {salesSummary.days.length === 0 ? <p className="px-5 py-12 text-center text-sm text-pearl-400">{t('No paid bookings in this date range.')}</p> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[420px] text-start text-sm">
+                    <thead><tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-pearl-400"><th className="px-5 py-3 font-medium">{t('Date')}</th><th className="px-5 py-3 font-medium">{t('Paid bookings')}</th><th className="px-5 py-3 text-end font-medium">{t('Collected')}</th></tr></thead>
+                    <tbody>{salesSummary.days.map(([date, day]) => <tr key={date} className="border-b border-white/5"><td className="px-5 py-3 text-pearl-100">{formatDateLabel(date)}</td><td className="px-5 py-3 text-pearl-300">{day.count}</td><td className="px-5 py-3 text-end font-medium text-gold-300">{formatPrice(day.amount, cur)}</td></tr>)}</tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            <p className="text-xs text-pearl-500">{t('Sales report uses the appointment date, not the exact date the payment was recorded.')}</p>
+          </section>
+        )}
+
 
         {tab === 'bookings' && (<>
         {/* Filters + view toggle */}
