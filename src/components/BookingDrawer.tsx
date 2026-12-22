@@ -659,7 +659,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
               <div>
                 <p className="micro-label">{t('When')}</p>
                 <p className="mt-1 text-pearl-100">
-                  {formatSalonDate(date, salonTimeZone, isArabic)} · {formatSalonTime(salonWallTimeToIso(date, time, salonTimeZone), salonTimeZone, isArabic)}
+                  {date && time ? `${formatSalonDate(date, salonTimeZone, isArabic)} · ${formatSalonTime(salonWallTimeToIso(date, time, salonTimeZone), salonTimeZone, isArabic)}` : '—'}
                 </p>
               </div>
               <div>
