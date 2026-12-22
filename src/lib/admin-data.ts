@@ -181,6 +181,7 @@ export async function listManagedBookings(salonId: string): Promise<Booking[]> {
       payment: row.payment_status === 'paid' ? 'Paid' : 'Unpaid',
       paymentMethod: row.payment_method === 'pay_at_salon' ? 'At Salon'
         : row.payment_method === 'cash' ? 'Cash'
+        : row.payment_method === 'card' ? 'Card'
         : row.payment_method === 'visa' ? 'Visa'
         : row.payment_method === 'mastercard' ? 'Mastercard' : 'Online',
       source: row.source === 'walk_in' ? 'Walk-in' : 'Online',
@@ -248,7 +249,7 @@ export async function updateManagedBookingPayment(
     ? method === 'Visa' ? 'visa'
       : method === 'Mastercard' ? 'mastercard'
       : method === 'Cash' ? 'cash'
-      : method === 'Online' ? 'card' : 'cash'
+      : method === 'Card' || method === 'Online' ? 'card' : 'cash'
     : 'pay_at_salon';
   const { error } = await client().rpc('record_booking_payment', {
     p_salon_id: salonId, p_booking_id: id, p_paid: paid, p_method: dbMethod,
