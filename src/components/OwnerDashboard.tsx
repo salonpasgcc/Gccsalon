@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BadgeDollarSign, Bell, CalendarCheck, CreditCard, DollarSign, Plus, Search, Users, X,
+  BadgeDollarSign, Bell, CalendarCheck, CreditCard, DollarSign, Plus, ReceiptText, Search, Users, X,
 } from 'lucide-react';
 import { useStore } from '../store';
 import {
