@@ -96,7 +96,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $expense_trigger$
 declare
   v_salon_id uuid;
   v_expense_date date;
@@ -117,7 +117,7 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$;
+$expense_trigger$;
 
 revoke all on function public.prevent_expense_changes_after_closing() from public;
 drop trigger if exists prevent_expense_changes_after_closing on public.salon_expenses;
