@@ -260,6 +260,7 @@ function Shell() {
               <label className="block"><span className="micro-label mb-2 block">{t('Email')}</span><input className="field" type="email" value={customerAuthEmail} onChange={(event) => setCustomerAuthEmail(event.target.value)} autoComplete="email" required placeholder="you@example.com" /></label>
               <label className="block"><span className="micro-label mb-2 block">{t('Password')}</span><input className="field" type="password" value={customerAuthPassword} onChange={(event) => setCustomerAuthPassword(event.target.value)} autoComplete={customerAuthMode === 'signup' ? 'new-password' : 'current-password'} required minLength={customerAuthMode === 'signup' ? 8 : undefined} /></label>
               {customerAuthMessage && <p role="status" className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{customerAuthMessage}</p>}
+              <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Please wait…') : t(customerAuthMode === 'signup' ? 'Create Account' : 'Sign In')}</button>
               {(customerAccountExists || customerAuthMode === 'signin') && <button type="button" disabled={customerAuthBusy || !customerAuthEmail.trim()} onClick={async () => {
                 if (!supabase) return;
                 setCustomerAuthBusy(true);
@@ -273,7 +274,6 @@ function Shell() {
                   setCustomerAuthBusy(false);
                 }
               }} className="w-full rounded-xl border border-gold-400/30 px-4 py-3 text-xs font-semibold text-gold-300 hover:bg-gold-400/10 disabled:opacity-50">{t('Forgot password? Send reset link')}</button>}
-              <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Please wait…') : t(customerAuthMode === 'signup' ? 'Create Account' : 'Sign In')}</button>
             </form>
           </section>
         </div>
