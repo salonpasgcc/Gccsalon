@@ -398,6 +398,8 @@ const ar: Record<string, string> = {
 
   'Unable to update booking status. Please try again.': 'تعذر تحديث حالة الحجز. يرجى المحاولة مرة أخرى.',
   'Unable to update payment status. Please try again.': 'تعذر تحديث حالة الدفع. يرجى المحاولة مرة أخرى.',
+  'Unable to load available times.': 'تعذر تحميل المواعيد المتاحة.',
+  'Unable to confirm this booking. Please try again.': 'تعذر تأكيد هذا الحجز. يرجى المحاولة مرة أخرى.',
 
 };
 
