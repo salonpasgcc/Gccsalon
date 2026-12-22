@@ -40,7 +40,8 @@ begin
 
   update public.bookings
      set payment_status = (case when p_paid then 'paid' else 'unpaid' end)::public.payment_status,
-         payment_method = v_method
+         payment_method = v_method,
+         paid_at = case when p_paid then now() else null end
    where id = p_booking_id and salon_id = p_salon_id;
 
   if not found then
