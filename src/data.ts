@@ -36,6 +36,7 @@ export type Booking = {
   serviceIds: string[];
   specialistId: string;
   date: string; // YYYY-MM-DD
+  paymentDate?: string; // YYYY-MM-DD in the salon timezone
   time: string; // HH:MM
   customerName: string;
   customerPhone: string;
