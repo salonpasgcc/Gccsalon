@@ -6,7 +6,7 @@ const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
   'Sales & Revenue': 'المبيعات والإيرادات',
-  'Paid bookings grouped by appointment date.': 'الحجوزات المدفوعة مرتبة حسب تاريخ الموعد.',
+  'Paid bookings grouped by payment date.': 'الحجوزات المدفوعة مرتبة حسب تاريخ الدفع.',
   'Today': 'اليوم',
   'This Month': 'هذا الشهر',
   'From date': 'من تاريخ',
@@ -14,10 +14,10 @@ const ar: Record<string, string> = {
   'Total collected': 'إجمالي المبالغ المحصلة',
   'paid bookings': 'حجوزات مدفوعة',
   'Daily sales': 'المبيعات اليومية',
-  'Collected payments by appointment date': 'المدفوعات المحصلة حسب تاريخ الموعد',
+  'Collected payments by payment date': 'المدفوعات المحصلة حسب تاريخ الدفع',
   'No paid bookings in this date range.': 'لا توجد حجوزات مدفوعة ضمن هذه الفترة.',
   'Collected': 'المبلغ المحصل',
-  'Sales report uses the appointment date, not the exact date the payment was recorded.': 'يعتمد تقرير المبيعات على تاريخ الموعد وليس التاريخ الفعلي لتسجيل الدفع.',
+  'Older payments without a recorded payment date are grouped by appointment date.': 'تُعرض المدفوعات القديمة التي لا تحتوي على تاريخ تسجيل الدفع حسب تاريخ الموعد.',
   'Booking notifications': 'إشعارات الحجوزات',
   'Unread notifications': 'الإشعارات غير المقروءة',
   'New bookings': 'الحجوزات الجديدة',
