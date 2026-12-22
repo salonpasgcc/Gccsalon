@@ -109,7 +109,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
 
 
   const salesBookings = useMemo(
-    () => bookings.filter((booking) => booking.payment === 'Paid' && booking.date >= salesStart && booking.date <= salesEnd),
+    () => bookings.filter((booking) => booking.payment === 'Paid' && (booking.paymentDate ?? booking.date) >= salesStart && (booking.paymentDate ?? booking.date) <= salesEnd),
     [bookings, salesStart, salesEnd],
   );
   const salesSummary = useMemo(() => {
@@ -120,10 +120,11 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
       .reduce((sum, booking) => sum + bookingTotal(booking, services), 0);
     const days = new Map<string, { amount: number; count: number }>();
     salesBookings.forEach((booking) => {
-      const current = days.get(booking.date) ?? { amount: 0, count: 0 };
+      const paymentDate = booking.paymentDate ?? booking.date;
+      const current = days.get(paymentDate) ?? { amount: 0, count: 0 };
       current.amount += bookingTotal(booking, services);
       current.count += 1;
-      days.set(booking.date, current);
+      days.set(paymentDate, current);
     });
     return { total, cash, card, count: salesBookings.length, days: [...days.entries()].sort((a, b) => b[0].localeCompare(a[0])) };
   }, [salesBookings, services]);
@@ -233,7 +234,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-display text-2xl text-pearl-50">{t('Sales & Revenue')}</h2>
-                  <p className="mt-1 text-xs text-pearl-400">{t('Paid bookings grouped by appointment date.')}</p>
+                  <p className="mt-1 text-xs text-pearl-400">{t('Paid bookings grouped by payment date.')}</p>
                 </div>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => setSalesPreset('today')} className="rounded-full border border-white/10 px-3 py-2 text-xs text-pearl-200 hover:border-gold-400/60">{t('Today')}</button>
@@ -267,7 +268,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
             <div className="glass overflow-hidden rounded-2xl">
               <div className="border-b border-white/10 px-5 py-4">
                 <h3 className="text-sm font-semibold text-pearl-50">{t('Daily sales')}</h3>
-                <p className="mt-1 text-xs text-pearl-400">{t('Collected payments by appointment date')}</p>
+                <p className="mt-1 text-xs text-pearl-400">{t('Collected payments by payment date')}</p>
               </div>
               {salesSummary.days.length === 0 ? <p className="px-5 py-12 text-center text-sm text-pearl-400">{t('No paid bookings in this date range.')}</p> : (
                 <div className="overflow-x-auto">
@@ -278,7 +279,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 </div>
               )}
             </div>
-            <p className="text-xs text-pearl-500">{t('Sales report uses the appointment date, not the exact date the payment was recorded.')}</p>
+            <p className="text-xs text-pearl-500">{t('Older payments without a recorded payment date are grouped by appointment date.')}</p>
           </section>
         )}
 
