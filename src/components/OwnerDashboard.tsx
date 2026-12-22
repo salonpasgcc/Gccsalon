@@ -46,6 +46,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const [salesEnd, setSalesEnd] = useState(todayISO());
   const [detail, setDetail] = useState<Booking | null>(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'Cash' | 'Card'>('Cash');
+  const [paymentSaving, setPaymentSaving] = useState(false);
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [newBookings, setNewBookings] = useState<Booking[]>([]);
@@ -157,10 +158,23 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
       .sort((a, b) => a.time.localeCompare(b.time));
   }, [bookings, dateFilter, statusFilter, payFilter, staffFilter, query, services]);
 
-  const handleTogglePayment = (b: Booking, method: 'Cash' | 'Card') => {
+  const handleTogglePayment = async (b: Booking, method: 'Cash' | 'Card') => {
     const nextPayment = b.payment === 'Paid' ? 'Unpaid' : 'Paid';
-    setBookingPayment(b.id, nextPayment, method);
-    toast(nextPayment === 'Paid' ? t('Marked as Paid') : t('Marked as Unpaid'));
+    if (paymentSaving) return;
+    setPaymentSaving(true);
+    try {
+      await setBookingPayment(b.id, nextPayment, method);
+      setDetail({
+        ...b,
+        payment: nextPayment,
+        paymentMethod: nextPayment === 'Paid' ? method : 'At Salon',
+      });
+      toast(nextPayment === 'Paid' ? t('Marked as Paid') : t('Marked as Unpaid'));
+    } catch {
+      toast(t('Unable to update payment status. Please try again.'), 'error');
+    } finally {
+      setPaymentSaving(false);
+    }
   };
 
   const kpis = [
@@ -451,17 +465,12 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               </div>
             )}
             {(!isCashier || detail.payment !== 'Paid') && <button
-              onClick={() => {
-                handleTogglePayment(detail, selectedPaymentMethod);
-                setDetail({
-                  ...detail,
-                  payment: detail.payment === 'Paid' ? 'Unpaid' : 'Paid',
-                  paymentMethod: detail.payment === 'Paid' ? 'At Salon' : selectedPaymentMethod,
-                });
-              }}
-              className="btn-gold w-full py-3 text-sm"
+              type="button"
+              disabled={paymentSaving}
+              onClick={() => { void handleTogglePayment(detail, selectedPaymentMethod); }}
+              className="btn-gold w-full py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {t('Mark as')} {detail.payment === 'Paid' ? t('Unpaid') : t('Paid')}
+              {paymentSaving ? t('Saving…') : <>{t('Mark as')} {detail.payment === 'Paid' ? t('Unpaid') : t('Paid')}</>}
             </button>}
           </div>
         )}
