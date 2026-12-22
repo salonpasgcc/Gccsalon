@@ -1,0 +1,145 @@
+# Salon Pas — Booking & Daily Operations Workflow
+# صالون باس — سير عمل الحجوزات والعمليات اليومية
+
+This document describes the expected end-to-end workflow for customers, cashiers, staff, managers, and the owner.
+يوضح هذا المستند سير العمل الكامل المتوقع للعملاء وأمين الصندوق والموظفين والمدير والمالك.
+
+## 1. Customer journey | رحلة العميل
+
+1. **Register / Sign in — التسجيل / تسجيل الدخول**
+   - The customer creates an account or signs in with their existing account.
+   - ينشئ العميل حساباً أو يسجل الدخول باستخدام حسابه الحالي.
+
+2. **Create a booking — إنشاء حجز**
+   - Select a service, preferred staff member (if applicable), date, and available time.
+   - يختار العميل الخدمة والموظف المفضل (إن وجد) والتاريخ والوقت المتاح.
+
+3. **Booking confirmation — تأكيد الحجز**
+   - The system validates availability and saves the booking.
+   - The booking appears in the salon's bookings list with the appropriate booking status.
+   - يتحقق النظام من توفر الموعد ويحفظ الحجز.
+   - يظهر الحجز في قائمة حجوزات الصالون بالحالة المناسبة.
+
+4. **View the appointment — عرض الموعد**
+   - The customer can review the appointment in **Your Visits / My Bookings**.
+   - يمكن للعميل مراجعة الموعد في صفحة **زياراتك / حجوزاتي**.
+
+5. **Visit and receive the service — الحضور واستلام الخدمة**
+   - The customer arrives at the salon and the team checks the booking.
+   - يحضر العميل إلى الصالون ويتحقق الفريق من تفاصيل الحجز.
+
+6. **Review — التقييم**
+   - After the service, the customer may submit a rating and review. Reviews follow the salon's approval process before public display.
+   - بعد الخدمة، يمكن للعميل إرسال تقييم ومراجعة. وتخضع المراجعات لعملية موافقة الصالون قبل عرضها للعامة.
+
+## 2. Today's Bookings — مسؤوليات حجوزات اليوم
+
+| Action / الإجراء | Responsible role / المسؤول |
+|---|---|
+| Booking is created and availability is validated / إنشاء الحجز والتحقق من التوفر | System / النظام |
+| Confirm or manage booking status / تأكيد الحجز أو إدارة حالته | Owner or Manager / المالك أو المدير |
+| Record customer arrival / تسجيل وصول العميل | Cashier, Manager, or assigned Staff / أمين الصندوق أو المدير أو الموظف المكلّف |
+| Mark payment as paid / تسجيل الدفع كمدفوع | Cashier, Manager, or Owner / أمين الصندوق أو المدير أو المالك |
+| Update service to In Progress / تحديث الخدمة إلى قيد التنفيذ | Assigned Staff, Manager, or Owner / الموظف المكلّف أو المدير أو المالك |
+| Mark service Completed / تسجيل اكتمال الخدمة | Assigned Staff, Manager, or Owner / الموظف المكلّف أو المدير أو المالك |
+| Cancel or make exceptional booking changes / إلغاء الحجز أو إجراء تغييرات استثنائية | Owner or Manager / المالك أو المدير |
+
+### Important status rules | قواعد مهمة للحالات
+
+- **Booking status and payment status are separate.** A booking marked **Confirmed** is not automatically **Paid**.
+- **حالة الحجز وحالة الدفع منفصلتان.** تأكيد الحجز لا يعني أنه مدفوع تلقائياً.
+- **Confirmed** means the appointment is accepted and scheduled; it does not prove that payment was collected.
+- تعني حالة **مؤكد** أن الموعد تم قبوله وجدولته، ولا تعني استلام المبلغ.
+- **Paid** may only be set after the salon has actually received or verified the payment.
+- لا يجوز تسجيل حالة **مدفوع** إلا بعد استلام المبلغ أو التحقق من الدفع فعلياً.
+- Payment method must be recorded accurately, such as **Cash** or **Visa / Mastercard**.
+- يجب تسجيل طريقة الدفع بدقة، مثل **نقداً** أو **Visa / Mastercard**.
+- Keep an audit trail of who changed a payment or appointment status and when.
+- يجب الاحتفاظ بسجل يوضح من قام بتغيير حالة الدفع أو الموعد ووقت التغيير.
+
+## 3. Cashier workflow | سير عمل أمين الصندوق
+
+1. Sign in using the cashier account. / تسجيل الدخول باستخدام حساب أمين الصندوق.
+2. Open **Today's Bookings** and check the customer's booking details. / فتح **حجوزات اليوم** والتحقق من تفاصيل حجز العميل.
+3. When payment is received, choose the correct method (**Cash** or **Visa / Mastercard**) and use **Mark as Paid**. / عند استلام الدفع، اختيار الطريقة الصحيحة (**نقداً** أو **Visa / Mastercard**) ثم الضغط على **تسجيل كمدفوع**.
+4. Confirm that the payment status has saved successfully. Do not mark unpaid bookings as paid. / التأكد من حفظ حالة الدفع بنجاح، وعدم تسجيل الحجوزات غير المدفوعة كمدفوعة.
+5. Record the customer's arrival or coordinate with the assigned staff. / تسجيل وصول العميل أو التنسيق مع الموظف المكلّف.
+
+## 4. Staff workflow | سير عمل الموظف
+
+1. Sign in and review assigned appointments. / تسجيل الدخول ومراجعة المواعيد المكلّف بها.
+2. Check the customer and service details. / التحقق من بيانات العميل والخدمة.
+3. Update the appointment to **In Progress** when the service begins, if permitted by the role. / تحديث حالة الموعد إلى **قيد التنفيذ** عند بدء الخدمة، إذا كانت صلاحيات الدور تسمح بذلك.
+4. Update the appointment to **Completed** after the service is finished. / تحديث حالة الموعد إلى **مكتمل** بعد انتهاء الخدمة.
+
+## 5. Owner and manager workflow | سير عمل المالك والمدير
+
+- Monitor today's bookings, pending payments, appointment statuses, and notifications.
+- متابعة حجوزات اليوم والمدفوعات المعلقة وحالات المواعيد والإشعارات.
+- Review sales by day, month, or selected date range, including cash and card collections.
+- مراجعة المبيعات يومياً أو شهرياً أو ضمن نطاق تاريخ محدد، بما يشمل المدفوعات النقدية ومدفوعات البطاقات.
+- Record and review salon expenses with their categories and payment methods.
+- تسجيل ومراجعة مصروفات الصالون مع فئاتها وطرق دفعها.
+- The owner is responsible for reviewing and confirming the final daily closing.
+- المالك مسؤول عن مراجعة واعتماد الإقفال اليومي النهائي.
+
+## 6. Daily cash opening and closing | فتح الصندوق وإقفاله يومياً
+
+### Morning opening cash | رصيد افتتاح الصندوق صباحاً
+
+1. The **Owner or Cashier** counts the physical starting cash, including the change float.
+2. Save the amount as **Opening Cash** before normal daily transactions.
+3. The saved opening amount is used in the evening closing calculation.
+
+1. يقوم **المالك أو أمين الصندوق** بعدّ النقد الموجود فعلياً كبداية لليوم، بما في ذلك مبلغ الفكة.
+2. يتم حفظ المبلغ باسم **الرصيد الافتتاحي** قبل بدء معاملات اليوم.
+3. يستخدم المبلغ المحفوظ في حساب الإقفال المسائي.
+
+### During the day | أثناء اليوم
+
+- Cash collections increase the physical cash drawer.
+- Card collections are recorded separately and are not added to the physical cash drawer.
+- Cash expenses reduce the physical cash drawer; card or bank expenses are recorded separately.
+
+- تزيد المدفوعات النقدية من رصيد الصندوق الفعلي.
+- تسجل مدفوعات البطاقات بشكل منفصل ولا تضاف إلى النقد الموجود في الصندوق.
+- تقلل المصروفات النقدية من رصيد الصندوق الفعلي، بينما تسجل مصروفات البطاقة أو البنك بشكل منفصل.
+
+### Evening closing | الإقفال المسائي
+
+1. Count the actual physical cash in the drawer, including the remaining change float.
+2. Review cash collections, card collections, and expenses.
+3. Compare actual cash with the system's expected cash.
+4. The owner reviews the figures and confirms/locks the daily closing.
+
+1. يتم عدّ النقد الفعلي في الصندوق، بما في ذلك مبلغ الفكة المتبقي.
+2. تتم مراجعة المدفوعات النقدية ومدفوعات البطاقات والمصروفات.
+3. تتم مقارنة النقد الفعلي بالنقد المتوقع في النظام.
+4. يراجع المالك الأرقام ثم يعتمد الإقفال اليومي ويقفله.
+
+**Expected Cash formula / معادلة النقد المتوقع**
+
+`Opening Cash + Cash Collected − Cash Expenses`
+
+`الرصيد الافتتاحي + المدفوعات النقدية − المصروفات النقدية`
+
+Card collections are not part of the physical cash drawer calculation.
+لا تدخل مدفوعات البطاقات ضمن حساب النقد الفعلي في الصندوق.
+
+## 7. End-to-end summary | ملخص سير العمل الكامل
+
+**Customer:** Sign in → Book → Booking confirmation → Visit salon → Receive service → Review  
+**العميل:** تسجيل الدخول ← الحجز ← تأكيد الحجز ← زيارة الصالون ← استلام الخدمة ← التقييم
+
+**Cashier:** Sign in → Today's Bookings → Receive payment → Select payment method → Mark as Paid  
+**أمين الصندوق:** تسجيل الدخول ← حجوزات اليوم ← استلام الدفع ← اختيار طريقة الدفع ← تسجيل كمدفوع
+
+**Staff:** Review assigned booking → Start service → Complete service  
+**الموظف:** مراجعة الحجز المكلّف به ← بدء الخدمة ← إكمال الخدمة
+
+**Owner:** Monitor operations → Review sales and expenses → Verify cash → Confirm daily closing  
+**المالك:** متابعة العمليات ← مراجعة المبيعات والمصروفات ← التحقق من النقد ← اعتماد الإقفال اليومي
+
+---
+**Operational principle / مبدأ تشغيلي:** A booking is not a payment, and a payment is not proof that the service is completed. Each status must reflect the real event and be updated by an authorized role.
+**مبدأ تشغيلي:** الحجز ليس عملية دفع، والدفع لا يعني اكتمال الخدمة. يجب أن تعكس كل حالة الحدث الفعلي وأن يتم تحديثها بواسطة دور مخوّل.
