@@ -100,8 +100,6 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose }
         if (!active) return;
         if (closingResult.error) setError(t('Unable to load daily closing.'));
         setClosing((closingResult.data as Closing | null) ?? null);
-      } else {
-        setClosing(null);
       }
       setLoading(false);
     }
