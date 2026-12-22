@@ -16,6 +16,7 @@ type Expense = {
   payment_method: 'cash' | 'card' | 'bank_transfer';
   created_at: string;
 };
+type OpeningCash = { id: string; amount: number; opened_by: string; opened_at: string };
 type Closing = {
   id: string;
   opening_cash: number;
@@ -42,18 +43,22 @@ function dateInZone(timeZone: string): string {
   return fields.year + '-' + fields.month + '-' + fields.day;
 }
 
-export function DailyClosing({ salonId, bookings, services, currency, canClose }: {
+export function DailyClosing({ salonId, bookings, services, currency, canClose, canOpenCash, canManageExpenses }: {
   salonId: string;
   bookings: Booking[];
   services: Parameters<typeof bookingTotal>[1];
   currency: CurrencyCode;
   canClose: boolean;
+  canOpenCash: boolean;
+  canManageExpenses: boolean;
 }) {
   const { t, dir } = useI18n();
   const [date, setDate] = useState(todayISO());
   const [timezone, setTimezone] = useState('Asia/Dubai');
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [closing, setClosing] = useState<Closing | null>(null);
+  const [openingRecord, setOpeningRecord] = useState<OpeningCash | null>(null);
+  const [savingOpening, setSavingOpening] = useState(false);
   const [loading, setLoading] = useState(true);
   const [savingExpense, setSavingExpense] = useState(false);
   const [savingClosing, setSavingClosing] = useState(false);
@@ -86,6 +91,7 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose }
       setError('');
       setExpenses([]);
       setClosing(null);
+      setOpeningRecord(null);
       const expenseResult = await supabase.from('salon_expenses')
         .select('id,expense_date,category,description,amount,payment_method,created_at')
         .eq('salon_id', salonId).eq('expense_date', date).order('created_at', { ascending: false });
@@ -96,6 +102,14 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose }
         return;
       }
       setExpenses((expenseResult.data ?? []) as Expense[]);
+      const openingResult = await supabase.from('salon_opening_cash').select('id,amount,opened_by,opened_at').eq('salon_id', salonId).eq('opening_date', date).maybeSingle();
+      if (!active) return;
+      if (openingResult.error) setError(t('Unable to load opening cash.'));
+      else {
+        const record = (openingResult.data as OpeningCash | null) ?? null;
+        setOpeningRecord(record);
+        if (record) setOpeningCash(String(record.amount));
+      }
       {
         const closingResult = await supabase.from('daily_closings').select('*')
           .eq('salon_id', salonId).eq('closing_date', date).maybeSingle();
@@ -150,6 +164,20 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose }
       setAmount('');
     }
     setSavingExpense(false);
+  };
+
+  const saveOpeningCash = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!supabase || savingOpening || openingRecord || closing || !canOpenCash) return;
+    const value = Number(openingCash);
+    if (!Number.isFinite(value) || value < 0 || openingCash.trim() === '') { setError(t('Enter a valid opening cash amount.')); return; }
+    setSavingOpening(true); setError('');
+    try {
+      const { data, error: insertError } = await supabase.from('salon_opening_cash').insert({ salon_id: salonId, opening_date: date, amount: value, opened_by: (await supabase.auth.getUser()).data.user?.id }).select('id,amount,opened_by,opened_at').single();
+      if (insertError) throw insertError;
+      const record = data as OpeningCash; setOpeningRecord(record); setOpeningCash(String(record.amount));
+    } catch (cause) { console.error('Opening cash save failed:', cause); setError(t('Unable to save opening cash. It may already have been recorded for this date.')); }
+    finally { setSavingOpening(false); }
   };
 
   const closeDay = async (event: FormEvent) => {
@@ -212,7 +240,15 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose }
 
       {error && <p role="alert" className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200">{error}</p>}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      {canOpenCash && <div className="glass rounded-2xl p-5">
+        <h3 className="mb-3 font-semibold text-pearl-50">{t('Morning opening cash')}</h3>
+        {openingRecord ? <div className="space-y-2"><p className="text-2xl font-semibold text-emerald-300">{formatPrice(Number(openingRecord.amount), currency)}</p><p className="text-xs text-pearl-400">{t('Opening cash saved and locked for this date.')}</p><p className="text-xs text-pearl-500">{t('Saved at')}: {new Date(openingRecord.opened_at).toLocaleString()}</p></div> : closing ? <p className="text-sm text-pearl-300">{t('This day is closed.')}</p> : <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={(event) => { void saveOpeningCash(event); }}>
+          <label className="flex-1 text-xs text-pearl-300">{t('Starting cash float')}<input className="field mt-2" type="number" min="0" step="0.01" value={openingCash} onChange={(event) => setOpeningCash(event.target.value)} /></label>
+          <button type="submit" disabled={savingOpening || loading} className="btn-gold px-5 py-3 text-sm disabled:opacity-50">{savingOpening ? t('Saving…') : t('Save opening cash')}</button>
+        </form>}
+      </div>}
+
+      {canManageExpenses && <div className="grid gap-5 lg:grid-cols-2">
         <div className="glass rounded-2xl p-5">
           <div className="mb-4 flex items-center gap-2"><ReceiptText size={17} className="text-gold-300"/><h3 className="font-semibold text-pearl-50">{t('Record an expense')}</h3></div>
           {closing ? <p className="text-sm text-pearl-300">{t('This day is closed. Expenses are locked.')}</p> : (
