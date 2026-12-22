@@ -22,7 +22,7 @@ type Store = {
   bookings: Booking[];
   addBooking: (input: NewBookingInput) => Booking;
   loadManagedBookings: (salonId: string) => Promise<Booking[]>;
-  setBookingStatus: (id: string, status: BookingStatus) => void;
+  setBookingStatus: (id: string, status: BookingStatus) => Promise<void>;
   setBookingPayment: (id: string, payment: PaymentStatus, method?: PaymentMethod) => Promise<void>;
   saveService: (svc: Service) => void;
   toggleServiceActive: (id: string) => void;
@@ -95,12 +95,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return liveBookings;
   };
 
-  const setBookingStatus: Store['setBookingStatus'] = (id, status) => {
+  const setBookingStatus: Store['setBookingStatus'] = async (id, status) => {
     if (salonId && /^[0-9a-f-]{36}$/i.test(id)) {
-      void updateManagedBookingStatus(salonId, id, status)
-        .then(() => setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b))))
-        .catch(() => toastApi.toast(t('Unable to update booking status. Please try again.'), 'error'));
-      return;
+      await updateManagedBookingStatus(salonId, id, status);
     }
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
   };
