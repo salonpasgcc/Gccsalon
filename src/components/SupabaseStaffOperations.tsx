@@ -42,7 +42,7 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
       ]);
       if (!alive) return;
       if (staffResult.error || serviceResult.error) {
-        setError(staffResult.error?.message ?? serviceResult.error?.message ?? t('Unable to load staff operations.'));
+        setError(t('Unable to load staff operations.'));
       } else {
         const staffRows = (staffResult.data ?? []) as StaffRow[];
         setStaff(staffRows); setServices((serviceResult.data ?? []) as ServiceRow[]);
@@ -52,7 +52,7 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
     }
     void load();
     return () => { alive = false; };
-  }, [salonId]);
+  }, [salonId, t]);
 
   useEffect(() => {
     let alive = true;
@@ -65,7 +65,7 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
       ]);
       if (!alive) return;
       if (hoursResult.error || assignmentResult.error || timeOffResult.error) {
-        setError(hoursResult.error?.message ?? assignmentResult.error?.message ?? timeOffResult.error?.message ?? t('Unable to load schedule.'));
+        setError(t('Unable to load schedule.'));
         return;
       }
       const next = DAYS.map(() => ({ ...DEFAULT_DAY }));
@@ -79,7 +79,7 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
     }
     void loadSelected();
     return () => { alive = false; };
-  }, [salonId, selected]);
+  }, [salonId, selected, t]);
 
   const addTimeOff = async () => {
     if (!supabase || !selected || !timeOffStart || !timeOffEnd) return;
@@ -95,7 +95,7 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
       ends_at: end.toISOString(), reason: timeOffReason.trim() || null,
     }).select('id,starts_at,ends_at,reason').single();
     setTimeOffSaving(false);
-    if (insertError) { setError(insertError.message); return; }
+    if (insertError) { setError(t('Unable to save staff schedule.')); return; }
     setTimeOff((current) => [...current, data as TimeOffRow].sort((a, b) => a.starts_at.localeCompare(b.starts_at)));
     setTimeOffStart(''); setTimeOffEnd(''); setTimeOffReason('');
     setMessage(t('Time off saved.'));
@@ -106,7 +106,7 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
     setError(''); setMessage('');
     const { error: deleteError } = await supabase.from('staff_time_off').delete()
       .eq('id', id).eq('salon_id', salonId).eq('staff_id', selected);
-    if (deleteError) { setError(deleteError.message); return; }
+    if (deleteError) { setError(t('Unable to save staff schedule.')); return; }
     setTimeOff((current) => current.filter((item) => item.id !== id));
     setMessage(t('Time off removed.'));
   };
@@ -119,7 +119,7 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
         if (!day.off && day.end <= day.start) throw new Error(t('End time must be later than start time for every working day.'));
       }
       const deleteHours = await supabase.from('staff_working_hours').delete().eq('salon_id', salonId).eq('staff_id', selected);
-      if (deleteHours.error) throw new Error(deleteHours.error.message);
+      if (deleteHours.error) throw new Error(t('Unable to save staff schedule.'));
       const rows = schedule.map((day, weekday) => ({
         salon_id: salonId, staff_id: selected, weekday,
         start_time: day.off ? '09:00' : day.start,
@@ -127,19 +127,19 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
         is_day_off: day.off,
       }));
       const insertHours = await supabase.from('staff_working_hours').insert(rows);
-      if (insertHours.error) throw new Error(insertHours.error.message);
+      if (insertHours.error) throw new Error(t('Unable to save staff schedule.'));
 
       const deleteAssignments = await supabase.from('staff_services').delete().eq('salon_id', salonId).eq('staff_id', selected);
-      if (deleteAssignments.error) throw new Error(deleteAssignments.error.message);
+      if (deleteAssignments.error) throw new Error(t('Unable to save staff schedule.'));
       if (assigned.length) {
         const insertAssignments = await supabase.from('staff_services').insert(
           assigned.map((service_id) => ({ salon_id: salonId, staff_id: selected, service_id })),
         );
-        if (insertAssignments.error) throw new Error(insertAssignments.error.message);
+        if (insertAssignments.error) throw new Error(t('Unable to save staff schedule.'));
       }
       setMessage(t('Schedule and service assignments saved.'));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('Unable to save staff schedule.'));
+      setError(cause instanceof Error && cause.message === t('End time must be later than start time for every working day.') ? cause.message : t('Unable to save staff schedule.'));
     } finally { setSaving(false); }
   };
 
