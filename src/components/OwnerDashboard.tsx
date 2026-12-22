@@ -354,8 +354,8 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
             </select>
             <select className="field w-auto" value={paymentMethodFilter} onChange={(e) => setPaymentMethodFilter(e.target.value as PaymentMethodFilter)}>
               <option value="All" className="bg-obsidian-800">{t('All Methods')}</option>
-              <option value="Cash" className="bg-obsidian-800">{t('Cash')}</option>
-              <option value="Card" className="bg-obsidian-800">{t('Card')}</option>
+              <option value="Cash" className="bg-obsidian-800">{t('Paid by Cash')}</option>
+              <option value="Card" className="bg-obsidian-800">{t('Paid by Card (Visa/Mastercard)')}</option>
             </select>
             <select className="field w-auto" value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)}>
               <option value="All" className="bg-obsidian-800">{t('All Staff')}</option>
