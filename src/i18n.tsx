@@ -302,7 +302,7 @@ const ar: Record<string, string> = {
   'Slots are filtered for the selected specialist. Choose “Any Available Specialist” to see all openings.': 'تمت تصفية الأوقات حسب الأخصائي المحدد. اختر «أي أخصائي متاح» لعرض جميع الأوقات.',
   'You\'re booked': 'تم حجز موعدك', 'Digital Appointment Pass': 'بطاقة الموعد الرقمية',
   'Payment': 'الدفع', 'Status': 'الحالة', 'When': 'الموعد', 'Paid Online': 'مدفوع إلكترونياً',
-  'Payment received by': 'تم استلام الدفع بواسطة', 'Cash': 'نقداً', 'Visa': 'فيزا', 'Mastercard': 'ماستركارد', 'Online': 'إلكترونياً',
+  'Payment received by': 'تم استلام الدفع بواسطة', 'Cash': 'نقداً', 'Visa': 'فيزا', 'Mastercard': 'ماستركارد', 'Visa / Mastercard': 'فيزا / ماستركارد', 'Card': 'بطاقة', 'Online': 'إلكترونياً',
   'Due at Salon': 'مستحق في الصالون', 'Payment pending': 'بانتظار الدفع',
   'Subtotal': 'المجموع الفرعي', 'VAT': 'ضريبة القيمة المضافة',
   'Any Specialist': 'أي أخصائي', 'Your booking is confirmed.': 'تم تأكيد حجزك.',
