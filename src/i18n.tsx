@@ -260,7 +260,6 @@ const ar: Record<string, string> = {
   "Customer": "العميل",
   "Payment method": "طريقة الدفع",
   "At Salon": "في الصالون",
-  "Notes": "ملاحظات",
   "Update status": "تحديث الحالة",
   "Mark as": "تحديد كـ",
   "Details": "التفاصيل",
