@@ -133,6 +133,9 @@ function Shell() {
     const client = supabase;
     if (!client) return;
     let active = true;
+    // Prevent a slow initial getSession() response from overwriting a newer
+    // sign-in/sign-out event emitted by Supabase.
+    let authEventReceived = false;
     const syncCustomerSession = async (userId: string | undefined, email: string | undefined, fullName: string | undefined) => {
       if (!active || !userId) {
         if (active) { setIsAuthenticated(false); setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false); }
@@ -154,8 +157,13 @@ function Shell() {
         setCustomerName(memberships?.length ? '' : (fullName?.trim() ?? ''));
       }
     };
-    void client.auth.getSession().then(({ data }) => syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.user_metadata?.full_name));
+    void client.auth.getSession().then(({ data }) => {
+      if (!authEventReceived) {
+        void syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.user_metadata?.full_name);
+      }
+    });
     const { data: authListener } = client.auth.onAuthStateChange((event, session) => {
+      authEventReceived = true;
       if (event === 'PASSWORD_RECOVERY') setPasswordRecoveryOpen(true);
       setIsAuthenticated(Boolean(session?.user));
       void syncCustomerSession(session?.user.id, session?.user.email, session?.user.user_metadata?.full_name);
