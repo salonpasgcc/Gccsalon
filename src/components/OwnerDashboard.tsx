@@ -42,7 +42,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const [staffFilter, setStaffFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState(todayISO());
   const [detail, setDetail] = useState<Booking | null>(null);
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'Cash' | 'Visa' | 'Mastercard'>('Cash');
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'Cash' | 'Card'>('Cash');
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [newBookings, setNewBookings] = useState<Booking[]>([]);
@@ -126,7 +126,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
       .sort((a, b) => a.time.localeCompare(b.time));
   }, [bookings, dateFilter, statusFilter, payFilter, staffFilter, query, services]);
 
-  const handleTogglePayment = (b: Booking, method: 'Cash' | 'Visa' | 'Mastercard') => {
+  const handleTogglePayment = (b: Booking, method: 'Cash' | 'Card') => {
     const nextPayment = b.payment === 'Paid' ? 'Unpaid' : 'Paid';
     setBookingPayment(b.id, nextPayment, method);
     toast(nextPayment === 'Paid' ? t('Marked as Paid') : t('Marked as Unpaid'));
@@ -355,12 +355,11 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 <select
                   id="payment-method-collected"
                   value={selectedPaymentMethod}
-                  onChange={(e) => setSelectedPaymentMethod(e.target.value as 'Cash' | 'Visa' | 'Mastercard')}
+                  onChange={(e) => setSelectedPaymentMethod(e.target.value as 'Cash' | 'Card')}
                   className="field"
                 >
                   <option value="Cash">{t('Cash')}</option>
-                  <option value="Visa">{t('Visa')}</option>
-                  <option value="Mastercard">{t('Mastercard')}</option>
+                  <option value="Card">{t('Visa / Mastercard')}</option>
                 </select>
               </div>
             )}
