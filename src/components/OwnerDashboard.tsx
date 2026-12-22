@@ -18,6 +18,7 @@ import { Settings } from '../brand';
 import { ActivityHistory } from './ActivityHistory';
 import { StaffAccountControls } from './StaffAccountControls';
 import { ReviewsModeration } from './ReviewsModeration';
+import { DailyClosing } from './DailyClosing';
 import { useI18n } from '../i18n';
 import { supabase } from '../lib/supabase';
 
@@ -36,7 +37,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const cur = settings.currency;
 
   const [view, setView] = useState<ViewMode>('list');
-  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity' | 'reviews' | 'sales'>('bookings');
+  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity' | 'reviews' | 'sales' | 'closing'>('bookings');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [payFilter, setPayFilter] = useState<PayFilter>('All');
@@ -237,7 +238,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         </div>}
 
         <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-nowrap gap-2 overflow-x-auto pb-2">
-          {(isCashier ? ['bookings' as const] : ['schedule', 'bookings', 'services', 'staff', ...(role === 'owner' ? ['sales' as const, 'settings' as const, 'reviews' as const, 'activity' as const] : [])] as const).map((tabKey) => (
+          {(isCashier ? ['bookings' as const] : ['schedule', 'bookings', 'services', 'staff', ...(role === 'owner' ? ['sales' as const, 'closing' as const, 'settings' as const, 'reviews' as const, 'activity' as const] : role === 'manager' ? ['closing' as const] : [])] as const).map((tabKey) => (
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}
@@ -245,7 +246,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 tab === tabKey ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
               }`}
             >
-              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : tabKey === 'sales' ? t('Sales & Revenue') : t(tabKey)}
+              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : tabKey === 'sales' ? t('Sales & Revenue') : tabKey === 'closing' ? t('Daily Closing') : t(tabKey)}
             </button>
           ))}
         </nav>
@@ -255,6 +256,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         {tab === 'schedule' && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} /></div>}
         {tab === 'settings' && role === 'owner' && <div className="mt-6"><SettingsPanel salonId={salonId} isOwner /></div>}
         {tab === 'reviews' && role === 'owner' && <ReviewsModeration salonId={salonId} />}
+        {tab === 'closing' && !isCashier && <DailyClosing salonId={salonId} bookings={bookings} services={services} currency={cur} canClose={role === 'owner'} />}
         {tab === 'activity' && role === 'owner' && <ActivityHistory salonId={salonId} />}
 
         {tab === 'sales' && role === 'owner' && (
