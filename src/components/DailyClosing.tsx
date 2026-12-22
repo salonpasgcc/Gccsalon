@@ -94,7 +94,7 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose }
         return;
       }
       setExpenses((expenseResult.data ?? []) as Expense[]);
-      if (canClose) {
+      {
         const closingResult = await supabase.from('daily_closings').select('*')
           .eq('salon_id', salonId).eq('closing_date', date).maybeSingle();
         if (!active) return;
