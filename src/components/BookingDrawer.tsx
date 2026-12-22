@@ -28,10 +28,35 @@ type PayOption = 'Online' | 'At Salon';
 
 const STEPS = ['Services', 'Specialist', 'Date & Time', 'Details', 'Confirmed'];
 
-function formatSalonTime(iso: string, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso));
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return values.hour + ':' + values.minute;
+function datePartsInTimeZone(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date);
+  return Object.fromEntries(parts.map((part) => [part.type, part.value]));
+}
+
+function todayInTimeZone(timeZone: string): string {
+  const parts = datePartsInTimeZone(new Date(), timeZone);
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+function addCalendarDays(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + days));
+  return next.toISOString().slice(0, 10);
+}
+
+function formatSalonTime(iso: string, timeZone: string, isArabic: boolean): string {
+  return new Intl.DateTimeFormat(isArabic ? 'ar-AE' : 'en-AE', {
+    timeZone, hour: 'numeric', minute: '2-digit', hour12: true,
+  }).format(new Date(iso));
+}
+
+function formatSalonDate(date: string, timeZone: string, isArabic: boolean): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Intl.DateTimeFormat(isArabic ? 'ar-AE' : 'en-AE', {
+    timeZone, weekday: 'short', month: 'short', day: 'numeric',
+  }).format(new Date(Date.UTC(year, month - 1, day, 12)));
 }
 
 function salonWallTimeToIso(date: string, time: string, timeZone: string): string {
@@ -57,6 +82,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [specialistId, setSpecialistId] = useState<string | null>(preselectedSpecialistId ?? null);
   const [date, setDate] = useState(todayISO());
+  const [salonTimeZone, setSalonTimeZone] = useState('Asia/Dubai');
   const [time, setTime] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -77,6 +103,14 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
     if (!signedIn) { onClose(); return; }
     if (customerEmail) setEmail(customerEmail);
     setName(customerName.trim());
+    let active = true;
+    void resolveSalonTenant().then((tenant) => {
+      if (active && tenant?.timezone) {
+        setSalonTimeZone(tenant.timezone);
+        setDate((current) => current === todayISO() ? todayInTimeZone(tenant.timezone) : current);
+      }
+    }).catch(() => undefined);
+    return () => { active = false; };
     if (preselectedSpecialistId) setSpecialistId(preselectedSpecialistId);
     if (preselectedServiceIds?.length) {
       setSelectedIds((prev) => Array.from(new Set([...prev, ...preselectedServiceIds])));
@@ -107,7 +141,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
         });
         if (!active) return;
         setAvailableSlots(rows.map((row) => ({
-          time: formatSalonTime(row.startsAt, tenant.timezone),
+          time: formatSalonTime(row.startsAt, tenant.timezone, isArabic),
           staffId: row.staffId,
         })));
         setAvailabilityLoaded(true);
@@ -118,7 +152,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
       }
     })();
     return () => { active = false; };
-  }, [open, step, selectedIds, date, specialistId, catalogueStatus, t]);
+  }, [open, step, selectedIds, date, specialistId, catalogueStatus, t, isArabic]);
 
   const total = useMemo(
     () => withTax(bookingTotal({ serviceIds: selectedIds }, services), settings),
@@ -152,7 +186,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
     setStep(0);
     setSelectedIds([]);
     setSpecialistId(null);
-    setDate(todayISO());
+    setDate(todayInTimeZone(salonTimeZone));
     setTime(null);
     setName('');
     setPhone('');
@@ -240,8 +274,9 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
   const goBack = () => setStep((s) => Math.max(0, s - 1));
 
   const dates = useMemo(() => {
-    return Array.from({ length: 14 }, (_, i) => toISODate(new Date(Date.now() + i * 86400_000)));
-  }, []);
+    const firstDay = todayInTimeZone(salonTimeZone);
+    return Array.from({ length: 14 }, (_, i) => addCalendarDays(firstDay, i));
+  }, [salonTimeZone]);
 
   useEffect(() => {
     if (pay === 'Online' && !settings.payCard) setPay('At Salon');
@@ -413,8 +448,10 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
             </p>
             <div className="flex gap-2 overflow-x-auto pb-2">
               {dates.map((d) => {
-                const label = formatDateLabel(d);
-                const [w, , day] = label.split(' ');
+                const label = formatSalonDate(d, salonTimeZone, isArabic);
+                const labelParts = label.split(' ');
+                const day = labelParts[labelParts.length - 1];
+                const w = labelParts.slice(0, -1).join(' ');
                 const isSel = d === date;
                 return (
                   <button
@@ -458,15 +495,14 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
                           : 'border-white/10 bg-white/5 text-pearl-100 hover:border-gold-400/50 hover:text-gold-300'
                     }`}
                   >
-                    {formatTime(t)}
+                    {t}
                   </button>
                 );
               })}
             </div>
             {specialistId && (
               <p className="mt-3 text-xs text-pearl-400">
-                Slots are filtered for the selected specialist. Choose “Any Available Specialist” to see all
-                openings.
+                {t('Times are shown in the salon local time')} ({salonTimeZone}). {t('Slots are filtered for the selected specialist. Choose “Any Available Specialist” to see all openings.')}
               </p>
             )}
           </div>
@@ -603,7 +639,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
               <div>
                 <p className="micro-label">{t('When')}</p>
                 <p className="mt-1 text-pearl-100">
-                  {formatDateLabel(date)} · {formatTime(time!)}
+                  {formatSalonDate(date, salonTimeZone, isArabic)} · {time}
                 </p>
               </div>
               <div>
