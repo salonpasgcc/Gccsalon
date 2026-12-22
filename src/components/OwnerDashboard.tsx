@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BadgeDollarSign, CalendarCheck, DollarSign, Plus, Search, Users,
+  BadgeDollarSign, Bell, CalendarCheck, CreditCard, DollarSign, Plus, Search, Users,
 } from 'lucide-react';
 import { useStore } from '../store';
 import {
@@ -10,32 +10,94 @@ import {
 import { PaymentBadge, StatusBadge } from './Badges';
 import { Drawer } from './Drawer';
 import { WalkInDrawer } from './WalkInDrawer';
-import { ServicesManager, StaffManager } from './ManageTabs';
+import { SupabaseServicesManager, SupabaseStaffManager } from './SupabaseManagement';
+import { SupabaseStaffOperations } from './SupabaseStaffOperations';
 import { SettingsPanel } from './SettingsPanel';
 import { useBrand } from '../brand';
 import { Settings } from '../brand';
+import { ActivityHistory } from './ActivityHistory';
+import { StaffAccountControls } from './StaffAccountControls';
+import { ReviewsModeration } from './ReviewsModeration';
+import { DailyClosing } from './DailyClosing';
+import { useI18n } from '../i18n';
+import { supabase } from '../lib/supabase';
 
 type ViewMode = 'list' | 'timeline';
 type StatusFilter = 'All' | BookingStatus;
 type PayFilter = 'All' | 'Paid' | 'Unpaid';
+type PaymentMethodFilter = 'All' | 'Cash' | 'Card';
 
 const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
 
-export function OwnerDashboard() {
-  const { bookings, services, specialists, togglePayment, setBookingStatus, toastApi } = useStore();
+export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owner' | 'manager' | 'cashier' }) {
+  const { bookings, services, specialists, setBookingPayment, setBookingStatus, loadManagedBookings, toastApi } = useStore();
+  const { t, dir } = useI18n();
   const { toast } = toastApi;
   const { settings } = useBrand();
   const cur = settings.currency;
 
   const [view, setView] = useState<ViewMode>('list');
-  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'settings'>('bookings');
+  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity' | 'reviews' | 'sales' | 'closing'>('bookings');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [payFilter, setPayFilter] = useState<PayFilter>('All');
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState<PaymentMethodFilter>('All');
   const [staffFilter, setStaffFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState(todayISO());
+  const monthStart = `${todayISO().slice(0, 7)}-01`;
+  const [salesStart, setSalesStart] = useState(monthStart);
+  const [salesEnd, setSalesEnd] = useState(todayISO());
   const [detail, setDetail] = useState<Booking | null>(null);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'Cash' | 'Card'>('Cash');
+  const [paymentSaving, setPaymentSaving] = useState(false);
   const [walkInOpen, setWalkInOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [newBookings, setNewBookings] = useState<Booking[]>([]);
+  const [unreadBookingIds, setUnreadBookingIds] = useState<string[]>([]);
+  const knownBookingIds = useRef<Set<string> | null>(null);
+  const [notificationsReady, setNotificationsReady] = useState(false);
+  const isCashier = role === 'cashier';
+
+  useEffect(() => {
+    let active = true;
+    void loadManagedBookings(salonId).then((loaded) => {
+      if (!active) return;
+      knownBookingIds.current = new Set(loaded.map((booking) => booking.id));
+      setNotificationsReady(true);
+    }).catch((error: unknown) => {
+      toast(error instanceof Error ? error.message : t('Unable to load bookings.'), 'error');
+    });
+    // Load once per salon session; the store action is intentionally not a reactive dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { active = false; };
+  }, [salonId]);
+
+  useEffect(() => {
+    if (!notificationsReady || !knownBookingIds.current) return;
+    const known = knownBookingIds.current;
+    const added = bookings.filter((booking) => !known.has(booking.id));
+    if (added.length) {
+      setNewBookings((current) => [...added.filter((item) => !current.some((existing) => existing.id === item.id)), ...current]);
+      setUnreadBookingIds((current) => [...new Set([...current, ...added.map((item) => item.id)])]);
+    }
+    bookings.forEach((booking) => known.add(booking.id));
+  }, [bookings, notificationsReady]);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return;
+    const refresh = () => { void loadManagedBookings(salonId).catch(() => undefined); };
+    const channel = client.channel(`owner-booking-alerts-${salonId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bookings', filter: `salon_id=eq.${salonId}` }, refresh)
+      .subscribe();
+    // Poll as a fallback for sessions where Realtime is unavailable or disconnected.
+    const poll = window.setInterval(refresh, 30000);
+    return () => {
+      window.clearInterval(poll);
+      void client.removeChannel(channel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [salonId]);
 
   const today = todayISO();
 
@@ -49,6 +111,45 @@ export function OwnerDashboard() {
     .reduce((sum, b) => sum + bookingTotal(b, services), 0);
   const revenueUnpaid = pendingPayments.reduce((sum, b) => sum + bookingTotal(b, services), 0);
 
+  const selectedDatePayments = useMemo(() => {
+    const paidOnDate = bookings.filter((booking) => booking.payment === 'Paid' && (booking.paymentDate ?? booking.date) === dateFilter);
+    return {
+      cash: paidOnDate.filter((booking) => booking.paymentMethod === 'Cash')
+        .reduce((sum, booking) => sum + bookingTotal(booking, services), 0),
+      card: paidOnDate.filter((booking) => ['Card', 'Visa', 'Mastercard'].includes(booking.paymentMethod))
+        .reduce((sum, booking) => sum + bookingTotal(booking, services), 0),
+      count: paidOnDate.length,
+    };
+  }, [bookings, dateFilter, services]);
+
+
+  const salesBookings = useMemo(
+    () => bookings.filter((booking) => booking.payment === 'Paid' && (booking.paymentDate ?? booking.date) >= salesStart && (booking.paymentDate ?? booking.date) <= salesEnd),
+    [bookings, salesStart, salesEnd],
+  );
+  const salesSummary = useMemo(() => {
+    const total = salesBookings.reduce((sum, booking) => sum + bookingTotal(booking, services), 0);
+    const cash = salesBookings.filter((booking) => booking.paymentMethod === 'Cash')
+      .reduce((sum, booking) => sum + bookingTotal(booking, services), 0);
+    const card = salesBookings.filter((booking) => ['Card', 'Visa', 'Mastercard'].includes(booking.paymentMethod))
+      .reduce((sum, booking) => sum + bookingTotal(booking, services), 0);
+    const days = new Map<string, { amount: number; count: number }>();
+    salesBookings.forEach((booking) => {
+      const paymentDate = booking.paymentDate ?? booking.date;
+      const current = days.get(paymentDate) ?? { amount: 0, count: 0 };
+      current.amount += bookingTotal(booking, services);
+      current.count += 1;
+      days.set(paymentDate, current);
+    });
+    return { total, cash, card, count: salesBookings.length, days: [...days.entries()].sort((a, b) => b[0].localeCompare(a[0])) };
+  }, [salesBookings, services]);
+
+  const setSalesPreset = (preset: 'today' | 'month') => {
+    const todayDate = todayISO();
+    setSalesStart(preset === 'today' ? todayDate : `${todayDate.slice(0, 7)}-01`);
+    setSalesEnd(todayDate);
+  };
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return bookings
@@ -56,6 +157,8 @@ export function OwnerDashboard() {
         if (b.date !== dateFilter) return false;
         if (statusFilter !== 'All' && b.status !== statusFilter) return false;
         if (payFilter !== 'All' && b.payment !== payFilter) return false;
+        if (paymentMethodFilter === 'Cash' && !(b.payment === 'Paid' && b.paymentMethod === 'Cash')) return false;
+        if (paymentMethodFilter === 'Card' && !(b.payment === 'Paid' && ['Card', 'Visa', 'Mastercard'].includes(b.paymentMethod))) return false;
         if (staffFilter !== 'All') {
           if (staffFilter === 'any') {
             if (b.specialistId !== 'any') return false;
@@ -69,35 +172,59 @@ export function OwnerDashboard() {
         return true;
       })
       .sort((a, b) => a.time.localeCompare(b.time));
-  }, [bookings, dateFilter, statusFilter, payFilter, staffFilter, query, services]);
+  }, [bookings, dateFilter, statusFilter, payFilter, paymentMethodFilter, staffFilter, query, services]);
 
-  const handleTogglePayment = (b: Booking) => {
-    togglePayment(b.id);
-    toast(b.payment === 'Paid' ? 'Marked as Unpaid' : 'Marked as Paid');
+  const handleTogglePayment = async (b: Booking, method: 'Cash' | 'Card') => {
+    const nextPayment = b.payment === 'Paid' ? 'Unpaid' : 'Paid';
+    if (paymentSaving) return;
+    setPaymentSaving(true);
+    try {
+      await setBookingPayment(b.id, nextPayment, method);
+      setDetail({
+        ...b,
+        payment: nextPayment,
+        paymentMethod: nextPayment === 'Paid' ? method : 'At Salon',
+      });
+      toast(nextPayment === 'Paid' ? t('Marked as Paid') : t('Marked as Unpaid'));
+    } catch {
+      toast(t('Unable to update payment status. Please try again.'), 'error');
+    } finally {
+      setPaymentSaving(false);
+    }
   };
 
   const kpis = [
-    { icon: <CalendarCheck size={16} />, label: "Today's Bookings", value: String(todays.length), sub: `${todays.filter((b) => b.status === 'Confirmed').length} confirmed` },
-    { icon: <DollarSign size={16} />, label: "Today's Revenue", value: formatPrice(revenuePaid + revenueUnpaid, cur), sub: `${formatPrice(revenuePaid, cur)} paid · ${formatPrice(revenueUnpaid, cur)} unpaid` },
-    { icon: <Users size={16} />, label: 'Active Specialists', value: `${activeSpecialists}/${specialists.length}`, sub: 'on duty now' },
-    { icon: <BadgeDollarSign size={16} />, label: 'Pending Payments', value: String(pendingPayments.length), sub: formatPrice(revenueUnpaid, cur) + ' outstanding' },
+    { icon: <CalendarCheck size={16} />, label: t("Today's Bookings"), value: String(todays.length), sub: `${todays.filter((b) => b.status === 'Confirmed').length} ${t('confirmed')}` },
+    { icon: <DollarSign size={16} />, label: t("Today's Revenue"), value: formatPrice(revenuePaid + revenueUnpaid, cur), sub: `${formatPrice(revenuePaid, cur)} ${t('paid')} · ${formatPrice(revenueUnpaid, cur)} ${t('unpaid')}` },
+    { icon: <Users size={16} />, label: t('Active Specialists'), value: `${activeSpecialists}/${specialists.length}`, sub: t('on duty now') },
+    { icon: <BadgeDollarSign size={16} />, label: t('Pending Payments'), value: String(pendingPayments.length), sub: `${formatPrice(revenueUnpaid, cur)} ${t('outstanding')}` },
   ];
 
   return (
-    <div className="ambient-glow min-h-screen">
+    <div className="ambient-glow min-h-screen" dir={dir}>
       <div className="mx-auto max-w-7xl px-6 py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="micro-label text-gold-300">Operations Center</p>
-            <h1 className="mt-2 font-display text-4xl text-pearl-50">Owner Dashboard</h1>
+            <p className="micro-label text-gold-300">{t('Operations Center')}</p>
+            <h1 className="mt-2 font-display text-4xl text-pearl-50">{t(isCashier ? 'Cashier Workspace' : 'Owner Dashboard')}</h1>
           </div>
-          <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm">
-            <Plus size={15} /> Add Walk-in
-          </button>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <button type="button" onClick={() => { setNotificationsOpen((open) => !open); setUnreadBookingIds([]); }} aria-label={t('Booking notifications')} aria-expanded={notificationsOpen} className="relative rounded-xl border border-white/10 bg-white/5 p-3 text-pearl-100 transition hover:border-gold-400/50 hover:text-gold-300">
+                <Bell size={19} />
+                {unreadBookingIds.length > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-obsidian-900 bg-red-600 px-1 text-[10px] font-bold text-white" aria-label={t('Unread notifications')}>{unreadBookingIds.length > 99 ? '99+' : unreadBookingIds.length}</span>}
+              </button>
+              {notificationsOpen && <div className="absolute end-0 z-40 mt-2 w-[min(22rem,calc(100vw-3rem))] overflow-hidden rounded-2xl border border-white/10 bg-obsidian-900 shadow-2xl">
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><p className="text-sm font-semibold text-pearl-50">{t('New bookings')}</p><span className="text-xs text-pearl-400">{newBookings.length}</span></div>
+                {newBookings.length === 0 ? <p className="px-4 py-6 text-center text-sm text-pearl-400">{t('No new booking notifications.')}</p> : <div className="max-h-80 overflow-y-auto">{newBookings.slice(0, 20).map((booking) => <button key={booking.id} type="button" onClick={() => { setTab('bookings'); setDateFilter(booking.date); setStatusFilter('All'); setDetail(booking); setNotificationsOpen(false); }} className="block w-full border-b border-white/5 px-4 py-3 text-start transition hover:bg-white/5"><span className="block text-sm font-medium text-pearl-50">{booking.customerName || t('New booking')}</span><span className="mt-1 block text-xs text-pearl-400">{formatDateLabel(booking.date)} · {formatTime(booking.time)}</span></button>)}</div>}
+              </div>}
+            </div>
+            {!isCashier && <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm"><Plus size={15} /> {t('Add Walk-in')}</button>}
+          </div>
         </div>
 
         {/* KPIs */}
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {!isCashier && <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {kpis.map((k) => (
             <div key={k.label} className="glass rounded-2xl p-5 transition-all duration-300 hover:border-gold-400/40">
               <div className="flex items-center justify-between">
@@ -108,25 +235,85 @@ export function OwnerDashboard() {
               <p className="mt-1 text-xs text-pearl-400">{k.sub}</p>
             </div>
           ))}
-        </div>
+        </div>}
 
-        <div className="mt-8 flex flex-wrap gap-2">
-          {(['bookings', 'services', 'staff', 'settings'] as const).map((t) => (
+        <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-nowrap gap-2 overflow-x-auto pb-2">
+          {(isCashier ? ['bookings' as const] : ['schedule', 'bookings', 'services', 'staff', ...(role === 'owner' ? ['sales' as const, 'closing' as const, 'settings' as const, 'reviews' as const, 'activity' as const] : role === 'manager' ? ['closing' as const] : [])] as const).map((tabKey) => (
             <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`rounded-full border px-4 py-2 text-xs font-medium capitalize transition-all ${
-                tab === t ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
+              key={tabKey}
+              onClick={() => setTab(tabKey)}
+              className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-medium capitalize transition-all ${
+                tab === tabKey ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
               }`}
             >
-              {t === 'settings' ? 'Settings' : t}
+              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : tabKey === 'sales' ? t('Sales & Revenue') : tabKey === 'closing' ? t('Daily Closing') : t(tabKey)}
             </button>
           ))}
-        </div>
+        </nav>
 
-        {tab === 'services' && <div className="mt-6"><ServicesManager /></div>}
-        {tab === 'staff' && <div className="mt-6"><StaffManager /></div>}
-        {tab === 'settings' && <div className="mt-6"><SettingsPanel /></div>}
+        {tab === 'services' && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
+        {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} />{role === 'owner' && <StaffAccountControls salonId={salonId} />}</div>}
+        {tab === 'schedule' && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} /></div>}
+        {tab === 'settings' && role === 'owner' && <div className="mt-6"><SettingsPanel salonId={salonId} isOwner /></div>}
+        {tab === 'reviews' && role === 'owner' && <ReviewsModeration salonId={salonId} />}
+        {tab === 'closing' && !isCashier && <DailyClosing salonId={salonId} bookings={bookings} services={services} currency={cur} canClose={role === 'owner'} />}
+        {tab === 'activity' && role === 'owner' && <ActivityHistory salonId={salonId} />}
+
+        {tab === 'sales' && role === 'owner' && (
+          <section className="mt-6 space-y-5">
+            <div className="glass rounded-2xl p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-2xl text-pearl-50">{t('Sales & Revenue')}</h2>
+                  <p className="mt-1 text-xs text-pearl-400">{t('Paid bookings grouped by payment date.')}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setSalesPreset('today')} className="rounded-full border border-white/10 px-3 py-2 text-xs text-pearl-200 hover:border-gold-400/60">{t('Today')}</button>
+                  <button type="button" onClick={() => setSalesPreset('month')} className="rounded-full border border-white/10 px-3 py-2 text-xs text-pearl-200 hover:border-gold-400/60">{t('This Month')}</button>
+                </div>
+              </div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <label className="text-xs text-pearl-300">{t('From date')}
+                  <input type="date" className="field mt-2" value={salesStart} max={salesEnd} onChange={(event) => setSalesStart(event.target.value)} />
+                </label>
+                <label className="text-xs text-pearl-300">{t('To date')}
+                  <input type="date" className="field mt-2" value={salesEnd} min={salesStart} max={todayISO()} onChange={(event) => setSalesEnd(event.target.value)} />
+                </label>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="glass rounded-2xl p-5 sm:col-span-2">
+                <p className="micro-label">{t('Total collected')}</p>
+                <p className="mt-3 text-3xl font-semibold text-gold-300">{formatPrice(salesSummary.total, cur)}</p>
+                <p className="mt-1 text-xs text-pearl-400">{salesSummary.count} {t('paid bookings')}</p>
+              </div>
+              <div className="glass rounded-2xl p-5">
+                <div className="flex items-center gap-2 text-pearl-300"><DollarSign size={15} /><p className="micro-label">{t('Cash')}</p></div>
+                <p className="mt-3 text-2xl font-semibold text-pearl-50">{formatPrice(salesSummary.cash, cur)}</p>
+              </div>
+              <div className="glass rounded-2xl p-5">
+                <div className="flex items-center gap-2 text-pearl-300"><CreditCard size={15} /><p className="micro-label">{t('Visa / Mastercard')}</p></div>
+                <p className="mt-3 text-2xl font-semibold text-pearl-50">{formatPrice(salesSummary.card, cur)}</p>
+              </div>
+            </div>
+            <div className="glass overflow-hidden rounded-2xl">
+              <div className="border-b border-white/10 px-5 py-4">
+                <h3 className="text-sm font-semibold text-pearl-50">{t('Daily sales')}</h3>
+                <p className="mt-1 text-xs text-pearl-400">{t('Collected payments by payment date')}</p>
+              </div>
+              {salesSummary.days.length === 0 ? <p className="px-5 py-12 text-center text-sm text-pearl-400">{t('No paid bookings in this date range.')}</p> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[420px] text-start text-sm">
+                    <thead><tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-pearl-400"><th className="px-5 py-3 font-medium">{t('Date')}</th><th className="px-5 py-3 font-medium">{t('Paid bookings')}</th><th className="px-5 py-3 text-end font-medium">{t('Collected')}</th></tr></thead>
+                    <tbody>{salesSummary.days.map(([date, day]) => <tr key={date} className="border-b border-white/5"><td className="px-5 py-3 text-pearl-100">{formatDateLabel(date)}</td><td className="px-5 py-3 text-pearl-300">{day.count}</td><td className="px-5 py-3 text-end font-medium text-gold-300">{formatPrice(day.amount, cur)}</td></tr>)}</tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            <p className="text-xs text-pearl-500">{t('Older payments without a recorded payment date are grouped by appointment date.')}</p>
+          </section>
+        )}
+
 
         {tab === 'bookings' && (<>
         {/* Filters + view toggle */}
@@ -136,7 +323,7 @@ export function OwnerDashboard() {
               <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-pearl-400" />
               <input
                 className="field pl-10"
-                placeholder="Search customer, service, phone…"
+                placeholder={t('Search customer, service, phone…')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -155,19 +342,24 @@ export function OwnerDashboard() {
               ))}
             </select>
             <select className="field w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}>
-              <option value="All" className="bg-obsidian-800">All Statuses</option>
+              <option value="All" className="bg-obsidian-800">{t('All Statuses')}</option>
               {STATUS_OPTIONS.map((s) => (
                 <option key={s} value={s} className="bg-obsidian-800">{s}</option>
               ))}
             </select>
             <select className="field w-auto" value={payFilter} onChange={(e) => setPayFilter(e.target.value as PayFilter)}>
-              <option value="All" className="bg-obsidian-800">All Payments</option>
-              <option value="Paid" className="bg-obsidian-800">Paid</option>
-              <option value="Unpaid" className="bg-obsidian-800">Unpaid</option>
+              <option value="All" className="bg-obsidian-800">{t('All Payments')}</option>
+              <option value="Paid" className="bg-obsidian-800">{t('Paid')}</option>
+              <option value="Unpaid" className="bg-obsidian-800">{t('Unpaid')}</option>
+            </select>
+            <select className="field w-auto" value={paymentMethodFilter} onChange={(e) => setPaymentMethodFilter(e.target.value as PaymentMethodFilter)}>
+              <option value="All" className="bg-obsidian-800">{t('All Methods')}</option>
+              <option value="Cash" className="bg-obsidian-800">{t('Cash')}</option>
+              <option value="Card" className="bg-obsidian-800">{t('Card')}</option>
             </select>
             <select className="field w-auto" value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)}>
-              <option value="All" className="bg-obsidian-800">All Staff</option>
-              <option value="any" className="bg-obsidian-800">Any Specialist</option>
+              <option value="All" className="bg-obsidian-800">{t('All Staff')}</option>
+              <option value="any" className="bg-obsidian-800">{t('Any Specialist')}</option>
               {specialists.map((s) => (
                 <option key={s.id} value={s.id} className="bg-obsidian-800">{s.name}</option>
               ))}
@@ -181,10 +373,26 @@ export function OwnerDashboard() {
                     view === v ? 'bg-gold-400 text-obsidian-900' : 'bg-white/5 text-pearl-300 hover:text-pearl-50'
                   }`}
                 >
-                  {v} view
+                  {t(v === 'list' ? 'List view' : 'Timeline view')}
                 </button>
               ))}
             </div>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="glass rounded-xl px-4 py-3">
+            <p className="micro-label">{t('Cash in drawer')}</p>
+            <p className="mt-1 text-xl font-semibold text-emerald-300">{formatPrice(selectedDatePayments.cash, cur)}</p>
+          </div>
+          <div className="glass rounded-xl px-4 py-3">
+            <p className="micro-label">{t('Card payments')}</p>
+            <p className="mt-1 text-xl font-semibold text-pearl-50">{formatPrice(selectedDatePayments.card, cur)}</p>
+          </div>
+          <div className="glass rounded-xl px-4 py-3">
+            <p className="micro-label">{t('Payments collected')}</p>
+            <p className="mt-1 text-xl font-semibold text-gold-300">{formatPrice(selectedDatePayments.cash + selectedDatePayments.card, cur)}</p>
+            <p className="mt-1 text-[11px] text-pearl-400">{selectedDatePayments.count} {t('paid bookings')}</p>
           </div>
         </div>
 
@@ -195,12 +403,13 @@ export function OwnerDashboard() {
             services={services}
             specialists={specialists}
             cur={cur}
-            onTogglePayment={handleTogglePayment}
+            
             onStatus={(b, s) => {
               setBookingStatus(b.id, s);
-              toast(`Status set to ${s}`);
+              toast(`${t('Status set to')} ${t(s)}`);
             }}
-            onOpen={setDetail}
+            isCashier={isCashier}
+            onOpen={(b) => { setSelectedPaymentMethod('Cash'); setDetail(b); }}
           />
         ) : (
           <TimelineView bookings={filtered} specialists={specialists} onOpen={setDetail} />
@@ -208,33 +417,33 @@ export function OwnerDashboard() {
 
         {filtered.length === 0 && (
           <p className="py-16 text-center text-sm text-pearl-400">
-            No bookings match these filters on {formatDateLabel(dateFilter)}.
+            {t('No bookings match these filters on')} {formatDateLabel(dateFilter)}.
           </p>
         )}
         </>)}
       </div>
 
       {/* Detail drawer */}
-      <Drawer open={!!detail} onClose={() => setDetail(null)} title={detail?.customerName ?? ''} subtitle="Booking detail">
+      <Drawer open={!!detail} onClose={() => setDetail(null)} title={detail?.customerName ?? ''} subtitle={t('Booking detail')}>
         {detail && (
           <div className="space-y-5">
             <div className="flex flex-wrap gap-2">
               <StatusBadge status={detail.status} />
               <PaymentBadge payment={detail.payment} />
               <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-pearl-300">
-                {detail.source}
+                {t(detail.source)}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-4 text-sm">
-              <Info label="Date" value={formatDateLabel(detail.date)} />
-              <Info label="Time" value={formatTime(detail.time)} />
-              <Info label="Phone" value={detail.customerPhone} />
-              <Info label="Email" value={detail.customerEmail} />
-              <Info label="Specialist" value={specialists.find((s) => s.id === detail.specialistId)?.name ?? 'Any Available'} />
-              <Info label="Payment method" value={detail.paymentMethod === 'Online' ? 'Paid Online' : 'At Salon'} />
+              <Info label={t('Date')} value={formatDateLabel(detail.date)} />
+              <Info label={t('Time')} value={formatTime(detail.time)} />
+              <Info label={t('Phone')} value={detail.customerPhone} />
+              <Info label={t('Email')} value={detail.customerEmail} />
+              <Info label={t('Specialist')} value={specialists.find((s) => s.id === detail.specialistId)?.name ?? t('Any Available')} />
+              <Info label={t('Payment method')} value={t(detail.paymentMethod)} />
             </div>
             <div>
-              <p className="micro-label mb-2">Services</p>
+              <p className="micro-label mb-2">{t('Services')}</p>
               <div className="space-y-2">
                 {detail.serviceIds.map((id) => {
                   const svc = serviceById(id, services);
@@ -246,19 +455,19 @@ export function OwnerDashboard() {
                   ) : null;
                 })}
                 <div className="flex justify-between px-3 pt-1 text-sm font-medium text-pearl-50">
-                  <span>Total</span>
+                  <span>{t('Total')}</span>
                   <span className="text-gold-300">{formatPrice(bookingTotal(detail, services))}</span>
                 </div>
               </div>
             </div>
             {detail.notes && (
               <div>
-                <p className="micro-label mb-2">Notes</p>
+                <p className="micro-label mb-2">{t('Notes')}</p>
                 <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-pearl-200">{detail.notes}</p>
               </div>
             )}
-            <div>
-              <p className="micro-label mb-2">Update status</p>
+            {!isCashier && <div>
+              <p className="micro-label mb-2">{t('Update status')}</p>
               <div className="flex flex-wrap gap-2">
                 {STATUS_OPTIONS.map((s) => (
                   <button
@@ -266,7 +475,7 @@ export function OwnerDashboard() {
                     onClick={() => {
                       setBookingStatus(detail.id, s);
                       setDetail({ ...detail, status: s });
-                      toast(`Status set to ${s}`);
+                      toast(`${t('Status set to')} ${t(s)}`);
                     }}
                     className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
                       detail.status === s
@@ -274,25 +483,38 @@ export function OwnerDashboard() {
                         : 'border-white/15 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300'
                     }`}
                   >
-                    {s}
+                    {t(s)}
                   </button>
                 ))}
               </div>
-            </div>
-            <button
-              onClick={() => {
-                handleTogglePayment(detail);
-                setDetail({ ...detail, payment: detail.payment === 'Paid' ? 'Unpaid' : 'Paid' });
-              }}
-              className="btn-gold w-full py-3 text-sm"
+            </div>}
+            {detail.payment === 'Unpaid' && detail.paymentMethod === 'At Salon' && (
+              <div>
+                <label className="micro-label mb-2 block" htmlFor="payment-method-collected">{t('Payment received by')}</label>
+                <select
+                  id="payment-method-collected"
+                  value={selectedPaymentMethod}
+                  onChange={(e) => setSelectedPaymentMethod(e.target.value as 'Cash' | 'Card')}
+                  className="field"
+                >
+                  <option value="Cash">{t('Cash')}</option>
+                  <option value="Card">{t('Visa / Mastercard')}</option>
+                </select>
+              </div>
+            )}
+            {(!isCashier || detail.payment !== 'Paid') && <button
+              type="button"
+              disabled={paymentSaving}
+              onClick={() => { void handleTogglePayment(detail, selectedPaymentMethod); }}
+              className="btn-gold w-full py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Mark as {detail.payment === 'Paid' ? 'Unpaid' : 'Paid'}
-            </button>
+              {paymentSaving ? t('Saving…') : <>{t('Mark as')} {detail.payment === 'Paid' ? t('Unpaid') : t('Paid')}</>}
+            </button>}
           </div>
         )}
       </Drawer>
 
-      <WalkInDrawer open={walkInOpen} onClose={() => setWalkInOpen(false)} />
+      {!isCashier && <WalkInDrawer open={walkInOpen} onClose={() => setWalkInOpen(false)} />}
     </div>
   );
 }
@@ -307,28 +529,29 @@ function Info({ label, value }: { label: string; value: string }) {
 }
 
 function ListView({
-  bookings, services, specialists, cur, onTogglePayment, onStatus, onOpen,
+  bookings, services, specialists, cur, onStatus, onOpen, isCashier,
 }: {
   bookings: Booking[];
   services: Service[];
   specialists: Specialist[];
   cur: Settings['currency'];
-  onTogglePayment: (b: Booking) => void;
   onStatus: (b: Booking, s: BookingStatus) => void;
   onOpen: (b: Booking) => void;
+  isCashier: boolean;
 }) {
+  const { t, dir } = useI18n();
   return (
-    <div className="glass mt-6 overflow-x-auto rounded-2xl">
-      <table className="w-full min-w-[860px] text-left text-sm">
+    <div className="glass mt-6 overflow-x-auto rounded-2xl" dir={dir}>
+      <table className="w-full min-w-[860px] text-start text-sm">
         <thead>
           <tr className="border-b border-white/10 text-[10px] uppercase tracking-[0.18em] text-pearl-400">
-            <th className="px-5 py-4 font-semibold">Time</th>
-            <th className="px-5 py-4 font-semibold">Customer</th>
-            <th className="px-5 py-4 font-semibold">Services</th>
-            <th className="px-5 py-4 font-semibold">Specialist</th>
-            <th className="px-5 py-4 font-semibold">Total</th>
-            <th className="px-5 py-4 font-semibold">Status</th>
-            <th className="px-5 py-4 font-semibold">Payment</th>
+            <th className="px-5 py-4 font-semibold">{t('Time')}</th>
+            <th className="px-5 py-4 font-semibold">{t('Customer')}</th>
+            <th className="px-5 py-4 font-semibold">{t('Services')}</th>
+            <th className="px-5 py-4 font-semibold">{t('Specialist')}</th>
+            <th className="px-5 py-4 font-semibold">{t('Total')}</th>
+            <th className="px-5 py-4 font-semibold">{t('Status')}</th>
+            <th className="px-5 py-4 font-semibold">{t('Payment')}</th>
             <th className="px-5 py-4" />
           </tr>
         </thead>
@@ -345,35 +568,33 @@ function ListView({
                 {b.serviceIds.map((id) => serviceById(id, services)?.name).filter(Boolean).join(', ')}
               </td>
               <td className="px-5 py-4 text-pearl-300">
-                {specialists.find((s) => s.id === b.specialistId)?.name ?? 'Any Available'}
+                {specialists.find((s) => s.id === b.specialistId)?.name ?? t('Any Available')}
               </td>
               <td className="px-5 py-4 font-medium text-gold-300">{formatPrice(bookingTotal(b, services), cur)}</td>
               <td className="px-5 py-4">
-                <select
+                {isCashier ? <span className="text-pearl-300">{t(b.status)}</span> : <select
                   value={b.status}
                   onChange={(e) => onStatus(b, e.target.value as BookingStatus)}
                   className="rounded-lg border border-white/10 bg-obsidian-800 px-2 py-1 text-xs text-pearl-100 outline-none focus:border-gold-400/60"
                 >
-                  {STATUS_OPTIONS.map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
+                  {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{t(s)}</option>)}
+                </select>}
               </td>
               <td className="px-5 py-4">
                 <button
-                  onClick={() => onTogglePayment(b)}
+                  onClick={() => onOpen(b)}
                   className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-all ${
                     b.payment === 'Paid'
                       ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300 hover:border-emerald-400/60'
                       : 'border-amber-400/30 bg-amber-400/10 text-amber-300 hover:border-amber-400/60'
                   }`}
                 >
-                  {b.payment === 'Paid' ? 'Paid' : 'Unpaid'}
+                  {t(b.payment === 'Paid' ? 'Paid' : 'Unpaid')}
                 </button>
               </td>
               <td className="px-5 py-4 text-right">
                 <button onClick={() => onOpen(b)} className="text-xs text-pearl-300 underline-offset-4 hover:text-gold-300 hover:underline">
-                  Details
+                  {t('Details')}
                 </button>
               </td>
             </tr>
@@ -391,14 +612,15 @@ function TimelineView({
   specialists: { id: string; name: string; onDuty: boolean }[];
   onOpen: (b: Booking) => void;
 }) {
+  const { t, dir } = useI18n();
   const hours = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
 
   return (
-    <div className="glass mt-6 overflow-x-auto rounded-2xl p-4">
+    <div className="glass mt-6 overflow-x-auto rounded-2xl p-4" dir={dir}>
       <table className="w-full min-w-[900px] border-collapse">
         <thead>
           <tr>
-            <th className="w-20 px-3 py-3 text-left text-[10px] uppercase tracking-[0.18em] text-pearl-400">Time</th>
+            <th className="w-20 px-3 py-3 text-left text-[10px] uppercase tracking-[0.18em] text-pearl-400">{t('Time')}</th>
             {specialists.map((s) => (
               <th key={s.id} className="px-3 py-3 text-left">
                 <div className="flex items-center gap-2 text-sm font-medium text-pearl-50">
@@ -422,11 +644,11 @@ function TimelineView({
                     {b ? (
                       <button
                         onClick={() => onOpen(b)}
-                        className="w-full rounded-xl border border-gold-400/30 bg-gold-400/10 px-3 py-2 text-left text-xs transition-all hover:border-gold-400/70"
+                        className="w-full rounded-xl border border-gold-400/30 bg-gold-400/10 px-3 py-2 text-start text-xs transition-all hover:border-gold-400/70"
                       >
                         <p className="font-medium text-pearl-50">{b.customerName}</p>
                         <p className="mt-0.5 text-[10px] text-pearl-300">
-                          {b.serviceIds.length} svc · {b.payment}
+                          {b.serviceIds.length} {t('services')} · {t(b.payment)}
                         </p>
                       </button>
                     ) : (

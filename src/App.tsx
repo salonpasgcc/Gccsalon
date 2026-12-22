@@ -1,22 +1,30 @@
-import { useState } from 'react';
-import { CalendarDays, LayoutDashboard } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CalendarDays, LayoutDashboard, LogIn, LogOut, Mail, Moon, Sun, X } from 'lucide-react';
+import { supabase } from './lib/supabase';
 import { CustomerPortal } from './components/CustomerPortal';
-import { OwnerDashboard } from './components/OwnerDashboard';
 import { ToastStack } from './Toast';
 import { StoreProvider, useStore } from './store';
 import { BrandProvider, useBrand } from './brand';
+import { OwnerAccess } from './components/OwnerAccess';
+import { resolveSalonTenant } from './lib/tenant';
+import { I18nProvider, useI18n } from './i18n';
 
 type View = 'portal' | 'dashboard';
 
-function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
+// Keep auth emails on the public production domain, never a protected Vercel preview URL.
+const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app';
+
+function TopBar({ view, setView, customerEmail, isAuthenticated, canAccessDashboard, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; isAuthenticated: boolean; canAccessDashboard: boolean; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
   const { bookings } = useStore();
-  const { settings, logoSrc, logoPx } = useBrand();
+  const { settings, logoSrc, logoPx, theme, setTheme } = useBrand();
+  const { language, setLanguage, t } = useI18n();
   const upcoming = bookings.filter((b) => b.status === 'Confirmed').length;
-  const words = settings.salonName.trim().split(/\s+/);
+  const displaySalonName = language === 'ar' && settings.salonNameAr ? settings.salonNameAr : settings.salonName;
+  const words = displaySalonName.trim().split(/\s+/);
 
   const tabs: { key: View; label: string; icon: React.ReactNode }[] = [
-    { key: 'portal', label: 'Customer Portal', icon: <CalendarDays size={14} /> },
-    { key: 'dashboard', label: 'Owner Dashboard', icon: <LayoutDashboard size={14} /> },
+    { key: 'portal', label: t('Customer Portal'), icon: <CalendarDays size={14} /> },
+    ...(canAccessDashboard ? [{ key: 'dashboard' as const, label: t('Owner Dashboard'), icon: <LayoutDashboard size={14} /> }] : []),
   ];
 
   return (
@@ -26,7 +34,7 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
           {logoSrc ? (
             <img
               src={logoSrc}
-              alt={settings.salonName}
+              alt={displaySalonName}
               style={{ height: logoPx, width: 'auto' }}
               className="rounded-xl object-contain"
             />
@@ -48,15 +56,23 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
                   <span className="text-gold-300">{words[words.length - 1]}</span>
                 </>
               ) : (
-                settings.salonName
+                displaySalonName
               )}
             </span>
             <span className="block text-[9px] uppercase tracking-[0.3em] text-pearl-400">
-              Salon &amp; Spa
+              {t('Salon & Spa')}
             </span>
           </span>
         </button>
         <nav className="flex items-center gap-2">
+          <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} className="rounded-full border border-white/15 p-2.5 text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button>
+          <button onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')} aria-label={language === 'en' ? 'Switch to Arabic' : 'Switch to English'} className="rounded-full border border-white/15 px-3 py-2 text-xs font-semibold text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{language === 'en' ? 'العربية' : 'English'}</button>
+          {customerEmail && <button onClick={onOpenVisits} className="rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20">{t('Your Visits')}</button>}
+          {isAuthenticated ? (
+            <button onClick={onSignOut} aria-label={t('Sign out')} title={t('Sign out')} className="rounded-full border border-white/10 p-2.5 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300"><LogOut size={15}/></button>
+          ) : (
+            <button onClick={onSignIn} className="flex items-center gap-2 rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20"><LogIn size={14}/>{t('Sign In')}</button>
+          )}
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -88,12 +104,188 @@ function TopBar({ view, setView }: { view: View; setView: (v: View) => void }) {
 
 function Shell() {
   const [view, setView] = useState<View>('portal');
+  const [tenant, setTenant] = useState<Awaited<ReturnType<typeof resolveSalonTenant>>>(null);
+  const [tenantLoading, setTenantLoading] = useState(true);
+  const [tenantError, setTenantError] = useState('');
   const { toastApi } = useStore();
+  const { dir, t } = useI18n();
+  const [customerEmail, setCustomerEmail] = useState<string | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [customerName, setCustomerName] = useState('');
+  const [canAccessDashboard, setCanAccessDashboard] = useState(false);
+  const [customerAuthBusy, setCustomerAuthBusy] = useState(false);
+  const [customerAuthOpen, setCustomerAuthOpen] = useState(false);
+  const [customerAuthEmail, setCustomerAuthEmail] = useState('');
+  const [customerAuthName, setCustomerAuthName] = useState('');
+  const [customerAuthMobile, setCustomerAuthMobile] = useState('');
+  const [customerAuthPassword, setCustomerAuthPassword] = useState('');
+  const [customerAuthMode, setCustomerAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [customerAuthMessage, setCustomerAuthMessage] = useState('');
+  const [customerAccountExists, setCustomerAccountExists] = useState(false);
+  const [visitsOpen, setVisitsOpen] = useState(false);
+  const [passwordRecoveryOpen, setPasswordRecoveryOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [passwordRecoveryBusy, setPasswordRecoveryBusy] = useState(false);
+  const [passwordRecoveryMessage, setPasswordRecoveryMessage] = useState('');
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return;
+    let active = true;
+    // Prevent a slow initial getSession() response from overwriting a newer
+    // sign-in/sign-out event emitted by Supabase.
+    let authEventReceived = false;
+    const syncCustomerSession = async (userId: string | undefined, email: string | undefined, fullName: string | undefined) => {
+      if (!active || !userId) {
+        if (active) { setIsAuthenticated(false); setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false); }
+        return;
+      }
+      // A Supabase session means the user is signed in. Do not gate the header
+      // state on email confirmation metadata, which can be absent on a valid session.
+      setIsAuthenticated(true);
+      const { data: memberships } = await client.from('salon_members').select('role').eq('user_id', userId).eq('is_active', true).limit(1);
+      if (active) {
+        const role = memberships?.[0]?.role;
+        // A verified authenticated session completes sign-in for customers and salon members.
+        // Close the modal for every account type so owner/manager logins do not leave it looping.
+        setCustomerAuthOpen(false);
+        setCustomerAuthMessage('');
+        setCustomerAuthPassword('');
+        setCanAccessDashboard(role === 'owner' || role === 'manager' || role === 'cashier');
+        setCustomerEmail(memberships?.length ? null : (email ?? null));
+        setCustomerName(memberships?.length ? '' : (fullName?.trim() ?? ''));
+      }
+    };
+    void client.auth.getSession().then(({ data }) => {
+      if (!authEventReceived) {
+        void syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.user_metadata?.full_name);
+      }
+    });
+    const { data: authListener } = client.auth.onAuthStateChange((event, session) => {
+      authEventReceived = true;
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecoveryOpen(true);
+      setIsAuthenticated(Boolean(session?.user));
+      void syncCustomerSession(session?.user.id, session?.user.email, session?.user.user_metadata?.full_name);
+    });
+    return () => { active = false; authListener.subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void resolveSalonTenant()
+      .then((value) => { if (active) setTenant(value); })
+      .catch((error: unknown) => { if (active) setTenantError(error instanceof Error ? error.message : 'Unable to load salon.'); })
+      .finally(() => { if (active) setTenantLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) { toastApi.toast(t('Unable to sign out. Please try again.'), 'error'); return; }
+    setIsAuthenticated(false);
+    setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false);
+    setVisitsOpen(false); setCustomerAuthOpen(false); setView('portal');
+    setCustomerAuthPassword('');
+    toastApi.toast(t('You have been signed out.'), 'success');
+  };
 
   return (
-    <div className="min-h-screen bg-obsidian">
-      <TopBar view={view} setView={setView} />
-      {view === 'portal' ? <CustomerPortal /> : <OwnerDashboard />}
+    <div className="min-h-screen bg-obsidian" dir={dir}>
+      <TopBar view={view} setView={setView} customerEmail={customerEmail} isAuthenticated={isAuthenticated} canAccessDashboard={canAccessDashboard} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerAuthOpen(true); }} onSignOut={() => { void handleSignOut(); }} onOpenVisits={() => setVisitsOpen(true)} />
+      {view === 'portal' ? <CustomerPortal salonId={tenant?.id ?? null} signedIn={Boolean(customerEmail)} authHidden={isAuthenticated && !customerEmail} customerEmail={customerEmail} customerName={customerName} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
+      {passwordRecoveryOpen && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" dir={dir}>
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+          <section role="dialog" aria-modal="true" aria-labelledby="password-recovery-title" className="glass-strong relative w-full max-w-md rounded-3xl p-7 shadow-glass">
+            <p className="micro-label text-gold-300">{t('Account security')}</p>
+            <h2 id="password-recovery-title" className="mt-2 font-display text-3xl text-pearl-50">{t('Set a new password')}</h2>
+            <p className="mt-3 text-sm leading-6 text-pearl-300">{t('Choose a new password for your owner account.')}</p>
+            <form className="mt-5 space-y-4" onSubmit={async (event) => {
+              event.preventDefault();
+              if (!supabase || passwordRecoveryBusy) return;
+              if (newPassword.length < 8) { setPasswordRecoveryMessage(t('Password must be at least 8 characters.')); return; }
+              if (newPassword !== confirmNewPassword) { setPasswordRecoveryMessage(t('Passwords do not match.')); return; }
+              setPasswordRecoveryBusy(true);
+              setPasswordRecoveryMessage('');
+              try {
+                const { error } = await supabase.auth.updateUser({ password: newPassword });
+                if (error) throw error;
+                setPasswordRecoveryMessage(t('Password updated successfully. You can now sign in with your new password.'));
+                setNewPassword('');
+                setConfirmNewPassword('');
+                window.setTimeout(() => setPasswordRecoveryOpen(false), 1800);
+              } catch {
+                setPasswordRecoveryMessage(t('Unable to update your password. Please try again.'));
+              } finally {
+                setPasswordRecoveryBusy(false);
+              }
+            }}>
+              <label className="block"><span className="micro-label mb-2 block">{t('New password')}</span><input className="field" type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
+              <label className="block"><span className="micro-label mb-2 block">{t('Confirm new password')}</span><input className="field" type="password" minLength={8} autoComplete="new-password" required value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} /></label>
+              {passwordRecoveryMessage && <p role="status" className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{passwordRecoveryMessage}</p>}
+              <button disabled={passwordRecoveryBusy} className="btn-gold w-full py-3 text-sm disabled:opacity-50">{passwordRecoveryBusy ? t('Updating password…') : t('Update password')}</button>
+            </form>
+          </section>
+        </div>
+      )}
+      {customerAuthOpen && !customerEmail && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" dir={dir}>
+          <button type="button" aria-label={t('Close')} className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setCustomerAuthOpen(false)} />
+          <section role="dialog" aria-modal="true" aria-labelledby="customer-signin-title" className="glass-strong relative w-full max-w-md rounded-3xl p-7 shadow-glass">
+            <button type="button" onClick={() => setCustomerAuthOpen(false)} aria-label={t('Close')} className="absolute right-5 top-5 rounded-full border border-white/10 p-2 text-pearl-300 hover:text-gold-300"><X size={15}/></button>
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/30 bg-gold-400/10 text-gold-300"><Mail size={20}/></div>
+            <p className="micro-label text-gold-300">{t('Customer account')}</p>
+            <h2 id="customer-signin-title" className="mt-2 font-display text-3xl text-pearl-50">{t(customerAuthMode === 'signup' ? 'Create Account' : 'Sign In')}</h2>
+            <div className="mt-4 grid grid-cols-2 rounded-xl border border-white/10 p-1">
+              <button type="button" onClick={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signin' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Sign In')}</button>
+              <button type="button" onClick={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signup' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Create Account')}</button>
+            </div>
+            <p className="mt-3 text-sm leading-6 text-pearl-300">{t(customerAuthMode === 'signup' ? 'Create a customer account to manage your appointments.' : 'Sign in with your email and password to manage your appointments.')}</p>
+            <form className="mt-6 space-y-4" onSubmit={async (event) => {
+              event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Authentication is not configured yet.')); return; }
+              setCustomerAuthBusy(true); setCustomerAuthMessage('');
+              try {
+                if (customerAuthMode === 'signup') {
+                  const { data, error } = await supabase.auth.signUp({ email: customerAuthEmail.trim(), password: customerAuthPassword, options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { full_name: customerAuthName.trim(), phone: customerAuthMobile.trim() } } });
+                  const existingAccount = !error && Boolean(data.user) && (data.user?.identities?.length ?? 0) === 0;
+                  setCustomerAccountExists(existingAccount);
+                  setCustomerAuthMessage(error ? t('Unable to create your account. Please check your details and try again.') : existingAccount ? t('This email is already registered. Sign in or reset your password.') : t('Account created. Check your email to verify your address before signing in.'));
+                } else {
+                  const { error } = await supabase.auth.signInWithPassword({ email: customerAuthEmail.trim(), password: customerAuthPassword });
+                  setCustomerAuthMessage(error ? t('Unable to sign in. Check your email and password.') : '');
+                }
+              } catch {
+                setCustomerAccountExists(false);
+                setCustomerAuthMessage(t(customerAuthMode === 'signup' ? 'Unable to create your account. Please check your details and try again.' : 'Unable to sign in. Check your email and password.'));
+              } finally {
+                setCustomerAuthBusy(false);
+              }
+            }}>
+              {customerAuthMode === 'signup' && <label className="block"><span className="micro-label mb-2 block">{t('Full name')}</span><input className="field" type="text" value={customerAuthName} onChange={(event) => setCustomerAuthName(event.target.value)} autoComplete="name" required maxLength={120} /></label>}
+              {customerAuthMode === 'signup' && <label className="block"><span className="micro-label mb-2 block">{t('Mobile number')}</span><input className="field" type="tel" value={customerAuthMobile} onChange={(event) => setCustomerAuthMobile(event.target.value)} autoComplete="tel" inputMode="tel" required maxLength={25} placeholder="+971 5X XXX XXXX" /></label>}
+              <label className="block"><span className="micro-label mb-2 block">{t('Email')}</span><input className="field" type="email" value={customerAuthEmail} onChange={(event) => setCustomerAuthEmail(event.target.value)} autoComplete="email" required placeholder="you@example.com" /></label>
+              <label className="block"><span className="micro-label mb-2 block">{t('Password')}</span><input className="field" type="password" value={customerAuthPassword} onChange={(event) => setCustomerAuthPassword(event.target.value)} autoComplete={customerAuthMode === 'signup' ? 'new-password' : 'current-password'} required minLength={customerAuthMode === 'signup' ? 8 : undefined} /></label>
+              {customerAuthMessage && <p role="status" className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{customerAuthMessage}</p>}
+              <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Please wait…') : t(customerAuthMode === 'signup' ? 'Create Account' : 'Sign In')}</button>
+              {(customerAccountExists || customerAuthMode === 'signin') && <button type="button" disabled={customerAuthBusy || !customerAuthEmail.trim()} onClick={async () => {
+                if (!supabase) return;
+                setCustomerAuthBusy(true);
+                setCustomerAuthMessage('');
+                try {
+                  await supabase.auth.resetPasswordForEmail(customerAuthEmail.trim(), { redirectTo: AUTH_REDIRECT_URL });
+                  setCustomerAuthMessage(t('If an account exists for this email, a password reset link has been sent.'));
+                } catch {
+                  setCustomerAuthMessage(t('Unable to send the password reset email. Please try again.'));
+                } finally {
+                  setCustomerAuthBusy(false);
+                }
+              }} className="w-full rounded-xl border border-gold-400/30 px-4 py-3 text-xs font-semibold text-gold-300 hover:bg-gold-400/10 disabled:opacity-50">{t('Forgot password? Send reset link')}</button>}
+            </form>
+          </section>
+        </div>
+      )}
       <ToastStack api={toastApi} />
     </div>
   );
@@ -101,10 +293,12 @@ function Shell() {
 
 export default function App() {
   return (
-    <StoreProvider>
-      <BrandProvider>
-        <Shell />
-      </BrandProvider>
-    </StoreProvider>
+    <I18nProvider>
+      <StoreProvider>
+        <BrandProvider>
+          <Shell />
+        </BrandProvider>
+      </StoreProvider>
+    </I18nProvider>
   );
 }

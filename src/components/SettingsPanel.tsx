@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react';
+import { saveSalonSettings } from '../lib/admin-data';
 import {
   Image as ImageIcon, Link2, RotateCcw, Save, Trash2, Upload,
 } from 'lucide-react';
 import {
-  ACCENT_HEX, AccentPreset, Settings, useBrand,
+  Settings, useBrand,
 } from '../brand';
 import { useStore } from '../store';
+import { useI18n } from '../i18n';
+import { supabase } from '../lib/supabase';
+import { KeyRound } from 'lucide-react';
 
-const PRESETS: AccentPreset[] = ['Champagne Gold', 'Rose Quartz', 'Emerald Luxe', 'Sapphire Ice'];
 const CURRENCIES = ['AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'USD'] as const;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -23,21 +26,60 @@ function Lbl({ children }: { children: React.ReactNode }) {
   return <span className="micro-label mb-2 block">{children}</span>;
 }
 
-export function SettingsPanel() {
-  const { settings, update, reset, logoSrc, logoPx, accent } = useBrand();
+export function SettingsPanel({ salonId, isOwner = false }: { salonId: string; isOwner?: boolean }) {
+  const { settings, update, reset, logoSrc, logoPx } = useBrand();
+  const { t, dir, isArabic } = useI18n();
   const { toast } = useStore().toastApi;
   const fileRef = useRef<HTMLInputElement>(null);
   const [logoErr, setLogoErr] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [passwordResetBusy, setPasswordResetBusy] = useState(false);
+  const [passwordResetMessage, setPasswordResetMessage] = useState('');
+
+  const save = async () => {
+    if (!isOwner || saving) return;
+    setSaving(true);
+    try {
+      const savedLogoUrl = await saveSalonSettings(salonId, settings);
+      update({ logoUrl: savedLogoUrl ?? '', logoDataUrl: '' });
+      toast(t('Settings saved to salon database'));
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('Unable to save salon settings.'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const sendOwnerPasswordReset = async () => {
+    if (!supabase || passwordResetBusy) return;
+    setPasswordResetBusy(true);
+    setPasswordResetMessage('');
+    try {
+      const { data, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      const ownerEmail = data.user?.email;
+      if (!ownerEmail) throw new Error(t('Unable to identify the signed-in owner email.'));
+      const { error } = await supabase.auth.resetPasswordForEmail(ownerEmail, {
+        redirectTo: 'https://gccsalon.vercel.app',
+      });
+      if (error) throw error;
+      setPasswordResetMessage(t('A secure password reset link has been sent to your owner email.'));
+    } catch {
+      setPasswordResetMessage(t('Unable to send the password reset email.'));
+    } finally {
+      setPasswordResetBusy(false);
+    }
+  };
 
   const onFile = (f: File | undefined) => {
     setLogoErr('');
     if (!f) return;
     if (!['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'].includes(f.type)) {
-      setLogoErr('Please use PNG, JPG, SVG or WebP.');
+      setLogoErr(t('Please use PNG, JPG, SVG or WebP.'));
       return;
     }
     if (f.size > 1_500_000) {
-      setLogoErr('Image too large (max 1.5 MB).');
+      setLogoErr(t('Image too large (max 1.5 MB).'));
       return;
     }
     const reader = new FileReader();
@@ -54,15 +96,26 @@ export function SettingsPanel() {
   });
 
   const hasLogo = !!logoSrc;
+  const displaySalonName = isArabic ? (settings.salonNameAr?.trim() || settings.salonName) : settings.salonName;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" dir={dir}>
+      {isOwner && (
+        <Section title={t('Owner Account Security')}>
+          <p className="mb-3 text-sm leading-6 text-pearl-300">{t('Send a secure password reset link to the email address currently signed in as the owner. The link expires according to your authentication settings.')}</p>
+          <button type="button" onClick={() => void sendOwnerPasswordReset()} disabled={passwordResetBusy || !supabase} className="btn-ghost flex items-center gap-2 px-5 py-3 text-sm disabled:opacity-50">
+            <KeyRound size={15} /> {passwordResetBusy ? t('Sending reset link…') : t('Reset Owner Password')}
+          </button>
+          {passwordResetMessage && <p role="status" className="mt-3 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-5 text-pearl-200">{passwordResetMessage}</p>}
+        </Section>
+      )}
+
       {/* LOGO */}
-      <Section title="Logo">
+      <Section title={t('Logo')}>
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-4">
             <div>
-              <Lbl>Upload from device (PNG / JPG / SVG / WebP)</Lbl>
+              <Lbl>{t('Upload from device (PNG / JPG / SVG / WebP)')}</Lbl>
               <input
                 ref={fileRef}
                 type="file"
@@ -76,11 +129,11 @@ export function SettingsPanel() {
               {logoErr && <p className="mt-2 text-xs text-red-300">{logoErr}</p>}
             </div>
             <div>
-              <Lbl>Or paste a logo image URL</Lbl>
-              <input {...input('logoUrl')} placeholder="https://…/logo.png" />
+              <Lbl>{t('Or paste a logo image URL')}</Lbl>
+              <input {...input('logoUrl')} placeholder={t('Logo image URL')} />
             </div>
             <div>
-              <Lbl>Logo size</Lbl>
+              <Lbl>{t('Logo size')}</Lbl>
               <div className="grid grid-cols-3 overflow-hidden rounded-xl border border-white/10">
                 {(['Small', 'Medium', 'Large'] as const).map((sz) => (
                   <button
@@ -90,7 +143,7 @@ export function SettingsPanel() {
                       settings.logoSize === sz ? 'bg-gold-400 text-obsidian-900' : 'bg-white/5 text-pearl-300 hover:text-pearl-50'
                     }`}
                   >
-                    {sz}
+                    {t(sz)}
                   </button>
                 ))}
               </div>
@@ -98,7 +151,7 @@ export function SettingsPanel() {
             <button
               onClick={() => {
                 update({ logoDataUrl: '', logoUrl: '' });
-                toast('Logo removed — using text monogram', 'info');
+                toast(t('Logo removed — using text monogram'), 'info');
               }}
               disabled={!hasLogo}
               className="btn-ghost flex w-full items-center justify-center gap-2 py-3 text-sm"
@@ -110,25 +163,25 @@ export function SettingsPanel() {
           {/* Live logo preview: header + pass */}
           <div className="space-y-4">
             <div>
-              <Lbl>Live preview — dark header</Lbl>
+              <Lbl>{t('Live preview — dark header')}</Lbl>
               <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-obsidian-900 px-5 py-4">
                 {hasLogo ? (
-                  <img src={logoSrc} alt="Logo preview" style={{ height: logoPx, width: 'auto' }} className="rounded-lg object-contain" />
+                  <img src={logoSrc} alt={t('Logo preview')} style={{ height: logoPx, width: 'auto' }} className="rounded-lg object-contain" />
                 ) : (
                   <span
                     style={{ height: logoPx, width: logoPx }}
                     className="flex items-center justify-center rounded-xl border border-gold-400/40 bg-gold-400/10 text-gold-300"
                   >
                     <span style={{ fontSize: logoPx * 0.4 }} className="font-display">
-                      {settings.salonName.trim().charAt(0).toUpperCase() || 'L'}
+                      {displaySalonName.trim().charAt(0).toUpperCase() || 'L'}
                     </span>
                   </span>
                 )}
-                <span className="font-display text-lg text-pearl-50">{settings.salonName}</span>
+                <span className="font-display text-lg text-pearl-50">{displaySalonName}</span>
               </div>
             </div>
             <div>
-              <Lbl>Live preview — appointment pass</Lbl>
+              <Lbl>{t('Live preview — appointment pass')}</Lbl>
               <div className="rounded-2xl border border-gold-400/30 bg-gradient-to-br from-gold-400/10 to-transparent p-5">
                 <div className="flex items-center gap-3">
                   {hasLogo ? (
@@ -138,9 +191,9 @@ export function SettingsPanel() {
                       {settings.salonName.trim().charAt(0).toUpperCase() || 'L'}
                     </span>
                   )}
-                  <p className="micro-label text-gold-300">Digital Appointment Pass</p>
+                  <p className="micro-label text-gold-300">{t('Digital Appointment Pass')}</p>
                 </div>
-                <p className="mt-2 font-display text-xl text-pearl-50">{settings.salonName}</p>
+                <p className="mt-2 font-display text-xl text-pearl-50">{displaySalonName}</p>
               </div>
             </div>
             {!hasLogo && (
@@ -153,94 +206,63 @@ export function SettingsPanel() {
       </Section>
 
       {/* IDENTITY */}
-      <Section title="Salon Identity">
+      <Section title={t('Salon Identity')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
-            <Lbl>Salon name</Lbl>
+            <Lbl>{t('Salon name (English)')}</Lbl>
             <input {...input('salonName')} />
           </label>
           <label>
-            <Lbl>Tagline / subtitle</Lbl>
+            <Lbl>{t('Salon name (Arabic)')}</Lbl>
+            <input className="field" dir="rtl" value={settings.salonNameAr ?? ''} onChange={(e) => update({ salonNameAr: e.target.value })} />
+          </label>
+          <label>
+            <Lbl>{t('Tagline / subtitle (English)')}</Lbl>
             <input {...input('tagline')} />
           </label>
+          <label>
+            <Lbl>{t('Tagline / subtitle (Arabic)')}</Lbl>
+            <input className="field" dir="rtl" value={settings.taglineAr ?? ''} onChange={(e) => update({ taglineAr: e.target.value })} />
+          </label>
         </div>
-        <div className="mt-4">
-          <Lbl>Accent theme preset</Lbl>
-          <div className="flex flex-wrap gap-2">
-            {PRESETS.map((p) => (
-              <button
-                key={p}
-                onClick={() => update({ accentPreset: p, useCustomAccent: false })}
-                className={`flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-all ${
-                  !settings.useCustomAccent && settings.accentPreset === p
-                    ? 'border-white/40 bg-white/10 text-pearl-50'
-                    : 'border-white/10 bg-white/5 text-pearl-300 hover:text-pearl-50'
-                }`}
-              >
-                <span className="h-3 w-3 rounded-full" style={{ background: ACCENT_HEX[p] }} />
-                {p}
-              </button>
-            ))}
-          </div>
-          <div className="mt-4 flex flex-wrap items-end gap-4">
-            <label className="flex items-center gap-2 text-sm text-pearl-200">
-              <input
-                type="checkbox"
-                checked={settings.useCustomAccent}
-                onChange={(e) => update({ useCustomAccent: e.target.checked })}
-                className="h-4 w-4 accent-gold-400"
-              />
-              Use custom brand color
-            </label>
-            <label>
-              <Lbl>Custom hex</Lbl>
-              <input
-                type="color"
-                value={settings.accentCustom}
-                onChange={(e) => update({ accentCustom: e.target.value, useCustomAccent: true })}
-                className="h-10 w-16 cursor-pointer rounded-lg border border-white/10 bg-transparent"
-              />
-            </label>
-            <span className="pb-2 font-mono text-xs text-pearl-400">{accent.toUpperCase()}</span>
-          </div>
-        </div>
+
       </Section>
 
       {/* CONTACT */}
-      <Section title="Contact, Location & Socials">
+      <Section title={t('Contact, Location & Socials')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
-            <Lbl>Address</Lbl>
+            <Lbl>{t('Address')}</Lbl>
             <input {...input('address')} />
           </label>
           <label>
-            <Lbl>City & country</Lbl>
+            <Lbl>{t('City & country')}</Lbl>
             <input {...input('cityCountry')} />
           </label>
           <label>
-            <Lbl>Phone number</Lbl>
-            <input {...input('phone')} placeholder="+971 …" />
+            <Lbl>{t('Phone number')}</Lbl>
+            <input {...input('phone')} placeholder={t('+971 …')} />
           </label>
           <label>
-            <Lbl>WhatsApp number (with country code)</Lbl>
-            <input {...input('whatsapp')} placeholder="9715xxxxxxxxx" />
+            <Lbl>{t('WhatsApp number (with country code)')}</Lbl>
+            <input {...input('whatsapp')} placeholder={t('9715xxxxxxxxx')} />
           </label>
           <label>
-            <Lbl>Email address</Lbl>
+            <Lbl>{t('Email address')}</Lbl>
             <input {...input('email')} />
           </label>
           <label>
-            <Lbl>Instagram handle</Lbl>
-            <input {...input('instagram')} placeholder="@yoursalon" />
+            <Lbl>{t('Instagram handle')}</Lbl>
+            <input {...input('instagram')} placeholder={t('@yoursalon')} />
           </label>
         </div>
       </Section>
 
       {/* CURRENCY & TAX */}
-      <Section title="Multi-Currency & VAT / Tax">
+      <Section title={t('Multi-Currency & VAT / Tax')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
-            <Lbl>Default currency</Lbl>
+            <Lbl>{t('Default currency')}</Lbl>
             <select
               className="field"
               value={settings.currency}
@@ -252,7 +274,7 @@ export function SettingsPanel() {
             </select>
           </label>
           <label>
-            <Lbl>Tax / VAT percent (0 to disable)</Lbl>
+            <Lbl>{t('Tax / VAT percent (0 to disable)')}</Lbl>
             <div className="flex items-center gap-3">
               <input
                 type="number"
@@ -260,7 +282,7 @@ export function SettingsPanel() {
                 max={100}
                 className="field w-28"
                 value={settings.taxPercent}
-                onChange={(e) => update({ taxPercent: Math.max(0, Number(e.target.value) || 0), taxEnabled: (Number(e.target.value) || 0) > 0 })}
+                onChange={(e) => update({ taxPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)), taxEnabled: (Number(e.target.value) || 0) > 0 })}
               />
               <label className="flex items-center gap-2 text-sm text-pearl-200">
                 <input
@@ -280,19 +302,19 @@ export function SettingsPanel() {
       </Section>
 
       {/* HOURS & PAYMENTS */}
-      <Section title="Business Hours & Accepted Payments">
+      <Section title={t('Business Hours & Accepted Payments')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
-            <Lbl>Opening time</Lbl>
+            <Lbl>{t('Opening time')}</Lbl>
             <input type="time" className="field" value={settings.openTime} onChange={(e) => update({ openTime: e.target.value })} />
           </label>
           <label>
-            <Lbl>Closing time</Lbl>
+            <Lbl>{t('Closing time')}</Lbl>
             <input type="time" className="field" value={settings.closeTime} onChange={(e) => update({ closeTime: e.target.value })} />
           </label>
         </div>
         <div className="mt-4">
-          <Lbl>Accepted payment methods</Lbl>
+          <Lbl>{t('Accepted payment methods')}</Lbl>
           <div className="flex flex-wrap gap-4">
             {(
               [
@@ -308,7 +330,7 @@ export function SettingsPanel() {
                   onChange={(e) => update({ [key]: e.target.checked } as Partial<Settings>)}
                   className="h-4 w-4 accent-gold-400"
                 />
-                {label}
+                {t(label)}
               </label>
             ))}
           </div>
@@ -318,15 +340,16 @@ export function SettingsPanel() {
       {/* ACTIONS */}
       <div className="flex flex-wrap gap-3">
         <button
-          onClick={() => toast('Settings saved')}
+          onClick={() => void save()}
+          disabled={saving}
           className="btn-gold flex items-center gap-2 px-6 py-3 text-sm"
         >
-          <Save size={15} /> Save Settings
+          <Save size={15} /> {saving ? t('Saving…') : t('Save Settings')}
         </button>
         <button
           onClick={() => {
             reset();
-            toast('Settings reset to defaults', 'info');
+            toast(t('Settings reset to defaults'), 'info');
           }}
           className="btn-ghost flex items-center gap-2 px-6 py-3 text-sm"
         >

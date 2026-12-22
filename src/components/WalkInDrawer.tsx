@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { Drawer } from './Drawer';
 import { useStore } from '../store';
 import { useBrand } from '../brand';
-import { TIME_SLOTS, bookingTotal, formatDateLabel, formatPrice, formatTime, serviceById, todayISO, toISODate } from '../data';
+import { TIME_SLOTS, bookingTotal, formatDateLabel, formatPrice, formatTime, todayISO, toISODate } from '../data';
 
 export function WalkInDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { services, specialists, addBooking, isSlotTaken, toastApi } = useStore();
