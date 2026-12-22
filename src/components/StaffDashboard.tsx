@@ -42,7 +42,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     try {
       await updateManagedBookingStatus(salonId, booking.id, status);
       setBookings((current) => current.map((item) => item.id === booking.id ? { ...item, status } : item));
-    } catch (cause) {
+    } catch {
       setError(t('Unable to update appointment status.'));
     } finally {
       setBusyId(null);
