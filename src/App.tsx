@@ -122,6 +122,7 @@ function Shell() {
   const [customerAuthMode, setCustomerAuthMode] = useState<'signin' | 'signup'>('signin');
   const [customerAuthMessage, setCustomerAuthMessage] = useState('');
   const [customerAccountExists, setCustomerAccountExists] = useState(false);
+  const [customerVerificationPending, setCustomerVerificationPending] = useState(false);
   const [visitsOpen, setVisitsOpen] = useState(false);
   const [passwordRecoveryOpen, setPasswordRecoveryOpen] = useState(false);
   const [newPassword, setNewPassword] = useState('');
@@ -193,8 +194,8 @@ function Shell() {
 
   return (
     <div className="min-h-screen bg-obsidian" dir={dir}>
-      <TopBar view={view} setView={setView} customerEmail={customerEmail} isAuthenticated={isAuthenticated} canAccessDashboard={canAccessDashboard} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerAuthOpen(true); }} onSignOut={() => { void handleSignOut(); }} onOpenVisits={() => setVisitsOpen(true)} />
-      {view === 'portal' ? <CustomerPortal salonId={tenant?.id ?? null} signedIn={Boolean(customerEmail)} authHidden={isAuthenticated && !customerEmail} customerEmail={customerEmail} customerName={customerName} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
+      <TopBar view={view} setView={setView} customerEmail={customerEmail} isAuthenticated={isAuthenticated} canAccessDashboard={canAccessDashboard} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onSignOut={() => { void handleSignOut(); }} onOpenVisits={() => setVisitsOpen(true)} />
+      {view === 'portal' ? <CustomerPortal salonId={tenant?.id ?? null} signedIn={Boolean(customerEmail)} authHidden={isAuthenticated && !customerEmail} customerEmail={customerEmail} customerName={customerName} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
       {passwordRecoveryOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" dir={dir}>
           <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
@@ -239,8 +240,8 @@ function Shell() {
             <p className="micro-label text-gold-300">{t('Customer account')}</p>
             <h2 id="customer-signin-title" className="mt-2 font-display text-3xl text-pearl-50">{t(customerAuthMode === 'signup' ? 'Create Account' : 'Sign In')}</h2>
             <div className="mt-4 grid grid-cols-2 rounded-xl border border-white/10 p-1">
-              <button type="button" onClick={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signin' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Sign In')}</button>
-              <button type="button" onClick={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signup' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Create Account')}</button>
+              <button type="button" onClick={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signin' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Sign In')}</button>
+              <button type="button" onClick={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signup' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Create Account')}</button>
             </div>
             <p className="mt-3 text-sm leading-6 text-pearl-300">{t(customerAuthMode === 'signup' ? 'Create a customer account to manage your appointments.' : 'Sign in with your email and password to manage your appointments.')}</p>
             <form className="mt-6 space-y-4" onSubmit={async (event) => {
@@ -251,6 +252,7 @@ function Shell() {
                   const { data, error } = await supabase.auth.signUp({ email: customerAuthEmail.trim(), password: customerAuthPassword, options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { full_name: customerAuthName.trim(), phone: customerAuthMobile.trim() } } });
                   const existingAccount = !error && Boolean(data.user) && (data.user?.identities?.length ?? 0) === 0;
                   setCustomerAccountExists(existingAccount);
+                  setCustomerVerificationPending(!error && !existingAccount && Boolean(data.user));
                   setCustomerAuthMessage(error ? t('Unable to create your account. Please check your details and try again.') : existingAccount ? t('This email is already registered. Sign in or reset your password.') : t('Account created. Check your email to verify your address before signing in.'));
                 } else {
                   const { error } = await supabase.auth.signInWithPassword({ email: customerAuthEmail.trim(), password: customerAuthPassword });
@@ -258,6 +260,7 @@ function Shell() {
                 }
               } catch {
                 setCustomerAccountExists(false);
+                setCustomerVerificationPending(false);
                 setCustomerAuthMessage(t(customerAuthMode === 'signup' ? 'Unable to create your account. Please check your details and try again.' : 'Unable to sign in. Check your email and password.'));
               } finally {
                 setCustomerAuthBusy(false);
@@ -269,6 +272,25 @@ function Shell() {
               <label className="block"><span className="micro-label mb-2 block">{t('Password')}</span><input className="field" type="password" value={customerAuthPassword} onChange={(event) => setCustomerAuthPassword(event.target.value)} autoComplete={customerAuthMode === 'signup' ? 'new-password' : 'current-password'} required minLength={customerAuthMode === 'signup' ? 8 : undefined} /></label>
               {customerAuthMessage && <p role="status" className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{customerAuthMessage}</p>}
               <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Please wait…') : t(customerAuthMode === 'signup' ? 'Create Account' : 'Sign In')}</button>
+              {customerVerificationPending && customerAuthMode === 'signup' && (
+                <div className="space-y-3 rounded-xl border border-gold-400/20 bg-gold-400/5 p-4">
+                  <p className="text-xs leading-5 text-pearl-200">{t('A verification email was sent to')} <strong className="break-all text-gold-300">{customerAuthEmail.trim()}</strong>. {t('Open the email and select the confirmation link. Check your spam folder if it is not in your inbox.')}</p>
+                  <button type="button" disabled={customerAuthBusy || !customerAuthEmail.trim()} onClick={async () => {
+                    if (!supabase) return;
+                    setCustomerAuthBusy(true);
+                    setCustomerAuthMessage('');
+                    try {
+                      const { error } = await supabase.auth.resend({ type: 'signup', email: customerAuthEmail.trim(), options: { emailRedirectTo: AUTH_REDIRECT_URL } });
+                      if (error) throw error;
+                      setCustomerAuthMessage(t('A new verification email has been sent. Please check your inbox.'));
+                    } catch {
+                      setCustomerAuthMessage(t('Unable to resend the verification email. Please wait a moment and try again.'));
+                    } finally {
+                      setCustomerAuthBusy(false);
+                    }
+                  }} className="w-full rounded-xl border border-gold-400/30 px-4 py-3 text-xs font-semibold text-gold-300 hover:bg-gold-400/10 disabled:opacity-50">{t('Resend verification email')}</button>
+                </div>
+              )}
               {(customerAccountExists || customerAuthMode === 'signin') && <button type="button" disabled={customerAuthBusy || !customerAuthEmail.trim()} onClick={async () => {
                 if (!supabase) return;
                 setCustomerAuthBusy(true);
