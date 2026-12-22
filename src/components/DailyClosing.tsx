@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import { CreditCard, DollarSign, LockKeyhole, Plus, ReceiptText } from 'lucide-react';
 import type { Booking } from '../data';
 import { bookingTotal, formatPrice, todayISO } from '../data';
