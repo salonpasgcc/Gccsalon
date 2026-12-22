@@ -112,6 +112,8 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
   const [confirmed, setConfirmed] = useState<{ id: string; specialist: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [availableSlots, setAvailableSlots] = useState<{ time: string; label: string; staffId: string }[]>([]);
+  const [availableDateStatus, setAvailableDateStatus] = useState<Record<string, boolean | null>>({});
+  const [dateAvailabilityLoading, setDateAvailabilityLoading] = useState(false);
   const [availabilityLoaded, setAvailabilityLoaded] = useState(false);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [availabilityError, setAvailabilityError] = useState('');
@@ -301,6 +303,33 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
     return Array.from({ length: 14 }, (_, i) => addCalendarDays(firstDay, i));
   }, [salonTimeZone]);
 
+  // Pre-check all visible dates so customers can distinguish bookable days before selecting one.
+  // A null status means the check failed; keep that date selectable rather than hiding valid availability.
+  useEffect(() => {
+    if (!open || step !== 2 || selectedIds.length === 0 || catalogueStatus !== 'ready') return;
+    let active = true;
+    setDateAvailabilityLoading(true);
+    setAvailableDateStatus({});
+    void (async () => {
+      try {
+        const salonSlug = getConfiguredSalonSlug();
+        if (!salonSlug) throw new Error('Salon is unavailable');
+        const results = await Promise.allSettled(dates.map((day) =>
+          fetchPublicAvailability({ salonSlug, serviceIds: selectedIds, date: day, staffId: specialistId }),
+        ));
+        if (!active) return;
+        const status: Record<string, boolean | null> = {};
+        results.forEach((result, index) => {
+          status[dates[index]] = result.status === 'fulfilled' ? result.value.length > 0 : null;
+        });
+        setAvailableDateStatus(status);
+      } finally {
+        if (active) setDateAvailabilityLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [open, step, selectedIds, specialistId, catalogueStatus, dates]);
+
   useEffect(() => {
     if (pay === 'Online' && !settings.payCard) setPay('At Salon');
     if (pay === 'At Salon' && !settings.paySalon && settings.payCard) setPay('Online');
@@ -473,22 +502,34 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
               {dates.map((d) => {
                 const { weekday: w, day } = getSalonDateButtonParts(d, salonTimeZone, isArabic);
                 const isSel = d === date;
+                const dateStatus = availableDateStatus[d];
+                const unavailable = dateStatus === false;
                 return (
                   <button
                     key={d}
-                    onClick={() => setDate(d)}
-                    className={`flex min-w-[72px] flex-col items-center rounded-2xl border px-3 py-3 transition-all ${
+                    type="button"
+                    disabled={unavailable}
+                    aria-label={`${w} ${day}${unavailable ? ` — ${t('No availability')}` : dateStatus === true ? ` — ${t('Available')}` : ''}`}
+                    title={unavailable ? t('No availability') : dateStatus === true ? t('Available') : ''}
+                    onClick={() => { if (!unavailable) setDate(d); }}
+                    className={`relative flex min-w-[72px] flex-col items-center rounded-2xl border px-3 py-3 transition-all ${
                       isSel
                         ? 'border-gold-400 bg-gold-400 text-obsidian-900'
-                        : 'border-white/10 bg-white/5 text-pearl-100 hover:border-white/25'
+                        : unavailable
+                          ? 'cursor-not-allowed border-white/5 bg-white/[0.02] text-pearl-400/30'
+                          : 'border-white/10 bg-white/5 text-pearl-100 hover:border-white/25'
                     }`}
                   >
                     <span className="text-[10px] uppercase tracking-wider opacity-70">{w}</span>
-                    <span className="mt-1 text-lg font-semibold">{day}</span>
+                    <span className={`mt-1 text-lg font-semibold ${unavailable ? 'line-through' : ''}`}>{day}</span>
+                    <span className={`mt-1 h-1.5 w-1.5 rounded-full ${unavailable ? 'bg-white/15' : dateStatus === true ? 'bg-emerald-400' : 'bg-white/20'}`} />
                   </button>
                 );
               })}
             </div>
+            <p className="mt-2 text-[11px] text-pearl-400">
+              {dateAvailabilityLoading ? t('Checking dates…') : t('Green dot: available · Faded dates: fully booked or unavailable.')}
+            </p>
           </div>
           <div>
             <p className="micro-label mb-3 flex items-center gap-2">
