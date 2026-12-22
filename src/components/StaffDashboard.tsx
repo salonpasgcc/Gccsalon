@@ -22,7 +22,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
       const nextBookings = await listStaffBookings(salonId);
       setBookings(nextBookings);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('Unable to load your appointments.'));
+      setError(t('Unable to load your appointments.'));
     } finally {
       setLoading(false);
     }
@@ -43,7 +43,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
       await updateManagedBookingStatus(salonId, booking.id, status);
       setBookings((current) => current.map((item) => item.id === booking.id ? { ...item, status } : item));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('Unable to update appointment status.'));
+      setError(t('Unable to update appointment status.'));
     } finally {
       setBusyId(null);
     }
