@@ -10,6 +10,8 @@ const ar: Record<string, string> = {
   "Daily expenses & closing": "المصروفات والإغلاق اليومي",
   "All dates and transaction cutoffs use the salon timezone.": "تُستخدم المنطقة الزمنية للصالون لجميع التواريخ ومواعيد المعاملات.",
   "Closing date": "تاريخ الإغلاق",
+  "Cash expenses": "المصروفات النقدية",
+  "Card / bank expenses": "مصروفات البطاقة والتحويل البنكي",
   "Cash collected": "النقد المحصل",
   "Card collected": "مدفوعات البطاقة المحصلة",
   "Total expenses": "إجمالي المصروفات",
