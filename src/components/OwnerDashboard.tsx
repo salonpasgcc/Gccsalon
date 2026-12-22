@@ -47,6 +47,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const monthStart = `${todayISO().slice(0, 7)}-01`;
   const [salesStart, setSalesStart] = useState(monthStart);
   const [salesEnd, setSalesEnd] = useState(todayISO());
+  const [salesExpenses, setSalesExpenses] = useState(0);
   const [detail, setDetail] = useState<Booking | null>(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'Cash' | 'Card'>('Cash');
   const [paymentSaving, setPaymentSaving] = useState(false);
@@ -144,6 +145,20 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
     });
     return { total, cash, card, count: salesBookings.length, days: [...days.entries()].sort((a, b) => b[0].localeCompare(a[0])) };
   }, [salesBookings, services]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadSalesExpenses() {
+      if (!supabase) { setSalesExpenses(0); return; }
+      const { data, error } = await supabase.from('salon_expenses').select('amount')
+        .eq('salon_id', salonId).gte('expense_date', salesStart).lte('expense_date', salesEnd);
+      if (!active) return;
+      if (error) { console.error('Unable to load sales expenses', error); setSalesExpenses(0); return; }
+      setSalesExpenses((data ?? []).reduce((sum, expense) => sum + Number(expense.amount || 0), 0));
+    }
+    void loadSalesExpenses();
+    return () => { active = false; };
+  }, [salonId, salesStart, salesEnd]);
 
   const setSalesPreset = (preset: 'today' | 'month') => {
     const todayDate = todayISO();
@@ -301,7 +316,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 </label>
               </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <div className="glass rounded-2xl p-5 sm:col-span-2">
                 <p className="micro-label">{t('Total collected')}</p>
                 <p className="mt-3 text-3xl font-semibold text-gold-300">{formatPrice(salesSummary.total, cur)}</p>
@@ -314,6 +329,11 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               <div className="glass rounded-2xl p-5">
                 <div className="flex items-center gap-2 text-pearl-300"><CreditCard size={15} /><p className="micro-label">{t('Visa / Mastercard')}</p></div>
                 <p className="mt-3 text-2xl font-semibold text-pearl-50">{formatPrice(salesSummary.card, cur)}</p>
+              </div>
+              <div className="glass rounded-2xl p-5">
+                <div className="flex items-center gap-2 text-rose-300"><ReceiptText size={15} /><p className="micro-label">{t('Expenses')}</p></div>
+                <p className="mt-3 text-2xl font-semibold text-rose-300">{formatPrice(salesExpenses, cur)}</p>
+                <p className="mt-1 text-xs text-pearl-400">{t('Total expenses for selected dates')}</p>
               </div>
             </div>
             <div className="glass overflow-hidden rounded-2xl">
