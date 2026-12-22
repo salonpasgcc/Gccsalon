@@ -21,7 +21,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     try {
       const nextBookings = await listStaffBookings(salonId);
       setBookings(nextBookings);
-    } catch (cause) {
+    } catch {
       setError(t('Unable to load your appointments.'));
     } finally {
       setLoading(false);
