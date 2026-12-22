@@ -163,13 +163,25 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose }
     }
     setSavingClosing(true);
     setError('');
-    const { data, error: closeError } = await supabase.rpc('close_salon_day', {
-      p_salon_id: salonId, p_closing_date: date, p_opening_cash: opening,
-      p_actual_cash: actual, p_notes: closingNotes.trim() || null,
-    });
-    if (closeError) setError(t('Unable to confirm daily closing.'));
-    else setClosing(data as Closing);
-    setSavingClosing(false);
+    try {
+      const { data, error: closeError } = await supabase.rpc('close_salon_day', {
+        p_salon_id: salonId, p_closing_date: date, p_opening_cash: opening,
+        p_actual_cash: actual, p_notes: closingNotes.trim() || null,
+      });
+      if (closeError) {
+        console.error('Daily closing confirmation failed:', closeError);
+        setError(`${t('Unable to confirm daily closing.')} ${closeError.code ? `[${closeError.code}] ` : ''}${closeError.message}`);
+      } else if (!data) {
+        setError(t('Unable to confirm daily closing.'));
+      } else {
+        setClosing(data as Closing);
+      }
+    } catch (closeError) {
+      console.error('Unexpected daily closing confirmation error:', closeError);
+      setError(t('Unable to confirm daily closing.'));
+    } finally {
+      setSavingClosing(false);
+    }
   };
 
   const summary = closing ?? null;
