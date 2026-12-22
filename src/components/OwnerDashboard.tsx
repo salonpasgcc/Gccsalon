@@ -460,7 +460,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               <Info label={t('Phone')} value={detail.customerPhone} />
               <Info label={t('Email')} value={detail.customerEmail} />
               <Info label={t('Specialist')} value={specialists.find((s) => s.id === detail.specialistId)?.name ?? t('Any Available')} />
-              <Info label={t('Payment method')} value={t(detail.paymentMethod)} />
+              <Info label={t('Payment method')} value={detail.paymentMethod === 'Cash' || detail.paymentMethod === 'Card' || detail.paymentMethod === 'Visa' || detail.paymentMethod === 'Mastercard' ? `${t('At Salon')} / ${t(detail.paymentMethod)}` : t(detail.paymentMethod)} />
             </div>
             <div>
               <p className="micro-label mb-2">{t('Services')}</p>
