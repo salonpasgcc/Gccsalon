@@ -469,6 +469,11 @@ const ar: Record<string, string> = {
   'Unable to load available times.': 'تعذر تحميل المواعيد المتاحة.',
   'Unable to confirm this booking. Please try again.': 'تعذر تأكيد هذا الحجز. يرجى المحاولة مرة أخرى.',
 
+  'View pending payments': 'عرض المدفوعات المعلقة',
+  'Payment follow-up': 'متابعة المدفوعات',
+  'unpaid bookings': 'حجوزات غير مدفوعة',
+  'No pending payments.': 'لا توجد مدفوعات معلقة.',
+
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
