@@ -249,11 +249,30 @@ function Shell() {
               setCustomerAuthBusy(true); setCustomerAuthMessage('');
               try {
                 if (customerAuthMode === 'signup') {
-                  const { data, error } = await supabase.auth.signUp({ email: customerAuthEmail.trim(), password: customerAuthPassword, options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { full_name: customerAuthName.trim(), phone: customerAuthMobile.trim() } } });
+                  const normalizedEmail = customerAuthEmail.trim().toLowerCase();
+                  const { data, error } = await supabase.auth.signUp({ email: normalizedEmail, password: customerAuthPassword, options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { full_name: customerAuthName.trim(), phone: customerAuthMobile.trim() } } });
                   const existingAccount = !error && Boolean(data.user) && (data.user?.identities?.length ?? 0) === 0;
+                  const verificationRequired = !error && !existingAccount && Boolean(data.user) && !data.session;
                   setCustomerAccountExists(existingAccount);
-                  setCustomerVerificationPending(!error && !existingAccount && Boolean(data.user));
-                  setCustomerAuthMessage(error ? t('Unable to create your account. Please check your details and try again.') : existingAccount ? t('This email is already registered. Sign in or reset your password.') : t('Account created. Check your email to verify your address before signing in.'));
+                  setCustomerVerificationPending(verificationRequired);
+                  if (error) {
+                    const authError = error as { code?: string; message?: string };
+                    const errorText = (authError.message ?? '').toLowerCase();
+                    const errorKey = authError.code === 'email_address_invalid' || errorText.includes('invalid email')
+                      ? 'Please enter a valid email address.'
+                      : authError.code === 'weak_password' || errorText.includes('password') && (errorText.includes('weak') || errorText.includes('short'))
+                        ? 'Please choose a stronger password.'
+                        : authError.code === 'over_email_send_rate_limit' || errorText.includes('rate limit')
+                          ? 'Too many signup attempts. Please wait before trying again.'
+                          : 'Unable to create your account. Please check your details and try again.';
+                    setCustomerAuthMessage(t(errorKey));
+                  } else if (existingAccount) {
+                    setCustomerAuthMessage(t('This email is already registered. Sign in or reset your password.'));
+                  } else if (verificationRequired) {
+                    setCustomerAuthMessage(t('Account created. Check your email to verify your address before signing in.'));
+                  } else {
+                    setCustomerAuthMessage(t('Account created successfully. You are now signed in.'));
+                  }
                 } else {
                   const { error } = await supabase.auth.signInWithPassword({ email: customerAuthEmail.trim(), password: customerAuthPassword });
                   setCustomerAuthMessage(error ? t('Unable to sign in. Check your email and password.') : '');
@@ -280,7 +299,7 @@ function Shell() {
                     setCustomerAuthBusy(true);
                     setCustomerAuthMessage('');
                     try {
-                      const { error } = await supabase.auth.resend({ type: 'signup', email: customerAuthEmail.trim(), options: { emailRedirectTo: AUTH_REDIRECT_URL } });
+                      const { error } = await supabase.auth.resend({ type: 'signup', email: customerAuthEmail.trim().toLowerCase(), options: { emailRedirectTo: AUTH_REDIRECT_URL } });
                       if (error) throw error;
                       setCustomerAuthMessage(t('A new verification email has been sent. Please check your inbox.'));
                     } catch {
