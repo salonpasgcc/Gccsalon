@@ -111,14 +111,14 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
           staffId: row.staffId,
         })));
         setAvailabilityLoaded(true);
-      } catch (error) {
+      } catch {
         if (active) setAvailabilityError(t('Unable to load available times.'));
       } finally {
         if (active) setAvailabilityLoading(false);
       }
     })();
     return () => { active = false; };
-  }, [open, step, selectedIds, date, specialistId, catalogueStatus]);
+  }, [open, step, selectedIds, date, specialistId, catalogueStatus, t]);
 
   const total = useMemo(
     () => withTax(bookingTotal({ serviceIds: selectedIds }, services), settings),
@@ -198,7 +198,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
       setConfirmed({ id: bookingId, specialist: assigned });
       setStep(4);
       toast(t('Booking confirmed!'));
-    } catch (error) {
+    } catch {
       toast(t('Unable to confirm this booking. Please try again.'), 'error');
     } finally {
       setSubmitting(false);
