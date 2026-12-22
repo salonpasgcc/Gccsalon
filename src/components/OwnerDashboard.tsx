@@ -179,16 +179,27 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
     const nextPayment = b.payment === 'Paid' ? 'Unpaid' : 'Paid';
     if (paymentSaving) return;
     setPaymentSaving(true);
+    let paymentSaved = false;
     try {
       await setBookingPayment(b.id, nextPayment, method);
+      paymentSaved = true;
+      if (nextPayment === 'Paid') {
+        await setBookingStatus(b.id, 'Completed');
+      }
       setDetail({
         ...b,
         payment: nextPayment,
         paymentMethod: nextPayment === 'Paid' ? method : 'At Salon',
+        status: nextPayment === 'Paid' ? 'Completed' : b.status,
       });
       toast(nextPayment === 'Paid' ? t('Marked as Paid') : t('Marked as Unpaid'));
     } catch {
-      toast(t('Unable to update payment status. Please try again.'), 'error');
+      if (paymentSaved) {
+        setDetail({ ...b, payment: 'Paid', paymentMethod: method });
+        toast(t('Unable to update booking status. Please try again.'), 'error');
+      } else {
+        toast(t('Unable to update payment status. Please try again.'), 'error');
+      }
     } finally {
       setPaymentSaving(false);
     }
