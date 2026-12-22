@@ -475,6 +475,10 @@ const ar: Record<string, string> = {
 
   'Unable to create your account. Please check your details and try again.': 'تعذر إنشاء حسابك. يرجى التحقق من بياناتك والمحاولة مرة أخرى.',
   'Unable to sign in. Check your email and password.': 'تعذر تسجيل الدخول. تحقق من بريدك الإلكتروني وكلمة المرور.',
+  'Please enter a valid email address.': 'يرجى إدخال عنوان بريد إلكتروني صالح.',
+  'Please choose a stronger password.': 'يرجى اختيار كلمة مرور أقوى.',
+  'Too many signup attempts. Please wait before trying again.': 'عدد محاولات التسجيل كبير جداً. يرجى الانتظار قبل المحاولة مرة أخرى.',
+  'Account created successfully. You are now signed in.': 'تم إنشاء الحساب بنجاح. لقد سجلت الدخول الآن.',
   'Unable to send the password reset email. Please try again.': 'تعذر إرسال رسالة إعادة تعيين كلمة المرور. يرجى المحاولة مرة أخرى.',
 
   'Unable to update booking status. Please try again.': 'تعذر تحديث حالة الحجز. يرجى المحاولة مرة أخرى.',
