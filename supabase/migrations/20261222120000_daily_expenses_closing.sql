@@ -90,6 +90,41 @@ create policy "Owners read daily closings"
 on public.daily_closings for select to authenticated
 using (public.has_salon_role(salon_id, array['owner']::public.salon_role[]));
 
+
+create or replace function public.prevent_expense_changes_after_closing()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_salon_id uuid;
+  v_expense_date date;
+begin
+  if tg_op = 'DELETE' then
+    v_salon_id := old.salon_id;
+    v_expense_date := old.expense_date;
+  else
+    v_salon_id := new.salon_id;
+    v_expense_date := new.expense_date;
+  end if;
+  if exists (
+    select 1 from public.daily_closings dc
+    where dc.salon_id = v_salon_id and dc.closing_date = v_expense_date
+  ) then
+    raise exception 'Expenses cannot be changed after the daily closing is confirmed';
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$;
+
+revoke all on function public.prevent_expense_changes_after_closing() from public;
+drop trigger if exists prevent_expense_changes_after_closing on public.salon_expenses;
+create trigger prevent_expense_changes_after_closing
+before insert or update or delete on public.salon_expenses
+for each row execute function public.prevent_expense_changes_after_closing();
+
 create or replace function public.close_salon_day(
   p_salon_id uuid,
   p_closing_date date,
