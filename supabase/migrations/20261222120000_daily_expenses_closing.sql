@@ -16,6 +16,28 @@ create index if not exists salon_expenses_salon_date_idx
 
 alter table public.salon_expenses enable row level security;
 
+create table if not exists public.daily_closings (
+  id uuid primary key default gen_random_uuid(),
+  salon_id uuid not null references public.salons(id) on delete cascade,
+  closing_date date not null,
+  opening_cash numeric(12,2) not null check (opening_cash >= 0),
+  cash_collected numeric(12,2) not null default 0,
+  card_collected numeric(12,2) not null default 0,
+  cash_expenses numeric(12,2) not null default 0,
+  card_expenses numeric(12,2) not null default 0,
+  total_expenses numeric(12,2) not null default 0,
+  expected_cash numeric(12,2) not null default 0,
+  actual_cash numeric(12,2) not null check (actual_cash >= 0),
+  cash_difference numeric(12,2) not null default 0,
+  net_sales numeric(12,2) not null default 0,
+  notes text,
+  closed_by uuid not null default auth.uid() references auth.users(id),
+  closed_at timestamptz not null default now(),
+  unique (salon_id, closing_date)
+);
+
+alter table public.daily_closings enable row level security;
+
 create policy "Owners and managers read salon expenses"
 on public.salon_expenses for select to authenticated
 using (public.has_salon_role(salon_id, array['owner','manager']::public.salon_role[]));
@@ -62,27 +84,7 @@ using (
   )
 );
 
-create table if not exists public.daily_closings (
-  id uuid primary key default gen_random_uuid(),
-  salon_id uuid not null references public.salons(id) on delete cascade,
-  closing_date date not null,
-  opening_cash numeric(12,2) not null check (opening_cash >= 0),
-  cash_collected numeric(12,2) not null default 0,
-  card_collected numeric(12,2) not null default 0,
-  cash_expenses numeric(12,2) not null default 0,
-  card_expenses numeric(12,2) not null default 0,
-  total_expenses numeric(12,2) not null default 0,
-  expected_cash numeric(12,2) not null default 0,
-  actual_cash numeric(12,2) not null check (actual_cash >= 0),
-  cash_difference numeric(12,2) not null default 0,
-  net_sales numeric(12,2) not null default 0,
-  notes text,
-  closed_by uuid not null default auth.uid() references auth.users(id),
-  closed_at timestamptz not null default now(),
-  unique (salon_id, closing_date)
-);
 
-alter table public.daily_closings enable row level security;
 
 create policy "Owners read daily closings"
 on public.daily_closings for select to authenticated
