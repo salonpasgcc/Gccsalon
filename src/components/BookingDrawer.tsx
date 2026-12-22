@@ -59,6 +59,17 @@ function formatSalonDate(date: string, timeZone: string, isArabic: boolean): str
   }).format(new Date(Date.UTC(year, month - 1, day, 12)));
 }
 
+function getSalonDateButtonParts(date: string, timeZone: string, isArabic: boolean) {
+  const [year, month, day] = date.split('-').map(Number);
+  const parts = new Intl.DateTimeFormat(isArabic ? 'ar-AE' : 'en-AE', {
+    timeZone, weekday: 'short', day: 'numeric',
+  }).formatToParts(new Date(Date.UTC(year, month - 1, day, 12)));
+  return {
+    weekday: parts.find((part) => part.type === 'weekday')?.value ?? '',
+    day: parts.find((part) => part.type === 'day')?.value ?? '',
+  };
+}
+
 function salonWallTimeToIso(date: string, time: string, timeZone: string): string {
   const [year, month, day] = date.split('-').map(Number);
   const [hour, minute] = time.split(':').map(Number);
@@ -107,7 +118,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
     void resolveSalonTenant().then((tenant) => {
       if (active && tenant?.timezone) {
         setSalonTimeZone(tenant.timezone);
-        setDate((current) => current === todayISO() ? todayInTimeZone(tenant.timezone) : current);
+        setDate(todayInTimeZone(tenant.timezone));
       }
     }).catch(() => undefined);
     return () => { active = false; };
@@ -448,10 +459,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
             </p>
             <div className="flex gap-2 overflow-x-auto pb-2">
               {dates.map((d) => {
-                const label = formatSalonDate(d, salonTimeZone, isArabic);
-                const labelParts = label.split(' ');
-                const day = labelParts[labelParts.length - 1];
-                const w = labelParts.slice(0, -1).join(' ');
+                const { weekday: w, day } = getSalonDateButtonParts(d, salonTimeZone, isArabic);
                 const isSel = d === date;
                 return (
                   <button
