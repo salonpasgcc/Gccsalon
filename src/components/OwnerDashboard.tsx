@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BadgeDollarSign, Bell, CalendarCheck, CreditCard, DollarSign, Plus, Search, Users,
+  BadgeDollarSign, Bell, CalendarCheck, CreditCard, DollarSign, Plus, Search, Users, X,
 } from 'lucide-react';
 import { useStore } from '../store';
 import {
@@ -51,6 +51,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'Cash' | 'Card'>('Cash');
   const [paymentSaving, setPaymentSaving] = useState(false);
   const [walkInOpen, setWalkInOpen] = useState(false);
+  const [pendingPaymentsOpen, setPendingPaymentsOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [newBookings, setNewBookings] = useState<Booking[]>([]);
   const [unreadBookingIds, setUnreadBookingIds] = useState<string[]>([]);
@@ -226,14 +227,22 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         {/* KPIs */}
         {!isCashier && <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {kpis.map((k) => (
-            <div key={k.label} className="glass rounded-2xl p-5 transition-all duration-300 hover:border-gold-400/40">
+            <button
+              key={k.label}
+              type="button"
+              onClick={k.label === t('Pending Payments') ? () => setPendingPaymentsOpen(true) : undefined}
+              aria-haspopup={k.label === t('Pending Payments') ? 'dialog' : undefined}
+              aria-label={k.label === t('Pending Payments') ? t('View pending payments') : undefined}
+              className={`glass rounded-2xl p-5 text-start transition-all duration-300 hover:border-gold-400/40 ${k.label === t('Pending Payments') ? 'cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold-400/60' : 'cursor-default'}`}
+            >
               <div className="flex items-center justify-between">
                 <p className="micro-label">{k.label}</p>
                 <span className="text-gold-300">{k.icon}</span>
               </div>
               <p className="mt-3 text-2xl font-semibold text-pearl-50">{k.value}</p>
               <p className="mt-1 text-xs text-pearl-400">{k.sub}</p>
-            </div>
+              {k.label === t('Pending Payments') && <p className="mt-3 text-[10px] font-semibold text-gold-300">{t('View pending payments')} →</p>}
+            </button>
           ))}
         </div>}
 
@@ -514,6 +523,47 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         )}
       </Drawer>
 
+      {pendingPaymentsOpen && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setPendingPaymentsOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="pending-payments-title" className="glass-strong relative max-h-[85vh] w-full max-w-2xl overflow-hidden rounded-3xl border border-white/10 shadow-2xl">
+            <header className="flex items-start justify-between border-b border-white/10 px-5 py-4 sm:px-6">
+              <div>
+                <p className="micro-label text-gold-300">{t('Payment follow-up')}</p>
+                <h2 id="pending-payments-title" className="mt-1 font-display text-2xl text-pearl-50">{t('Pending Payments')}</h2>
+                <p className="mt-1 text-xs text-pearl-400">{pendingPayments.length} {t('unpaid bookings')} · {formatPrice(revenueUnpaid, cur)} {t('outstanding')}</p>
+              </div>
+              <button type="button" onClick={() => setPendingPaymentsOpen(false)} aria-label={t('Close')} title={t('Close')} className="rounded-full border border-white/10 p-2 text-pearl-300 transition hover:border-gold-400/50 hover:text-gold-300"><X size={18}/></button>
+            </header>
+            <div className="max-h-[65vh] overflow-y-auto p-4 sm:p-6">
+              {pendingPayments.length === 0 ? (
+                <p className="py-10 text-center text-sm text-pearl-400">{t('No pending payments.')}</p>
+              ) : (
+                <div className="space-y-3">
+                  {pendingPayments.slice().sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)).map((booking) => (
+                    <button key={booking.id} type="button" onClick={() => { setPendingPaymentsOpen(false); setTab('bookings'); setDateFilter(booking.date); setStatusFilter('All'); setPayFilter('All'); setDetail(booking); }} className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-start transition hover:border-gold-400/40 hover:bg-white/[0.06]">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-pearl-50">{booking.customerName || t('Customer')}</p>
+                          <p className="mt-1 text-xs text-pearl-400">{formatDateLabel(booking.date)} · {formatTime(booking.time)}</p>
+                          <p className="mt-2 text-xs text-pearl-300">{booking.serviceIds.map((id) => serviceById(id, services)?.name).filter(Boolean).join(', ') || t('Services')}</p>
+                          <p className="mt-1 text-xs text-pearl-400">{t('Specialist')}: {specialists.find((s) => s.id === booking.specialistId)?.name ?? t('Any Available')}</p>
+                        </div>
+                        <div className="shrink-0 text-end">
+                          <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[10px] font-semibold text-amber-300">{t('Unpaid')}</span>
+                          <p className="mt-2 font-semibold text-gold-300">{formatPrice(bookingTotal(booking, services), cur)}</p>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <footer className="flex justify-end border-t border-white/10 px-5 py-4">
+              <button type="button" onClick={() => setPendingPaymentsOpen(false)} className="btn-ghost px-5 py-2 text-sm">{t('Close')}</button>
+            </footer>
+          </section>
+        </div>
+      )}
       {!isCashier && <WalkInDrawer open={walkInOpen} onClose={() => setWalkInOpen(false)} />}
     </div>
   );
