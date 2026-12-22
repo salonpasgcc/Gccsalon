@@ -108,9 +108,16 @@ begin
     v_salon_id := new.salon_id;
     v_expense_date := new.expense_date;
   end if;
-  if exists (
+  perform 1 from public.salons where id = v_salon_id for update;
+  if (tg_op = 'DELETE' or tg_op = 'UPDATE') and exists (
     select 1 from public.daily_closings dc
-    where dc.salon_id = v_salon_id and dc.closing_date = v_expense_date
+    where dc.salon_id = old.salon_id and dc.closing_date = old.expense_date
+  ) then
+    raise exception 'Expenses cannot be changed after the daily closing is confirmed';
+  end if;
+  if tg_op <> 'DELETE' and exists (
+    select 1 from public.daily_closings dc
+    where dc.salon_id = new.salon_id and dc.closing_date = new.expense_date
   ) then
     raise exception 'Expenses cannot be changed after the daily closing is confirmed';
   end if;
@@ -158,8 +165,12 @@ begin
 
   select timezone into v_timezone
   from public.salons
-  where id = p_salon_id and is_active = true;
+  where id = p_salon_id and is_active = true
+  for update;
   if not found then raise exception 'Salon is unavailable'; end if;
+  if p_closing_date > (now() at time zone v_timezone)::date then
+    raise exception 'A future date cannot be closed';
+  end if;
 
   select
     coalesce(sum(case when payment_method = 'cash' then total else 0 end), 0),
