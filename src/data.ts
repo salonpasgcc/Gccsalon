@@ -29,7 +29,7 @@ export type Specialist = {
 
 export type BookingStatus = 'Confirmed' | 'In Service' | 'Completed' | 'Cancelled' | 'No-Show';
 export type PaymentStatus = 'Paid' | 'Unpaid';
-export type PaymentMethod = 'Online' | 'At Salon' | 'Cash' | 'Visa' | 'Mastercard';
+export type PaymentMethod = 'Online' | 'At Salon' | 'Cash' | 'Card' | 'Visa' | 'Mastercard';
 
 export type Booking = {
   id: string;
