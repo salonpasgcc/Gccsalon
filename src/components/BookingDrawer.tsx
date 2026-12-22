@@ -6,8 +6,8 @@ import {
 import { Drawer } from './Drawer';
 import { useStore } from '../store';
 import {
-  Category, bookingDuration, bookingTotal, formatDateLabel,
-  formatPrice, formatTime, serviceById, shortId, todayISO, toISODate,
+  Category, bookingDuration, bookingTotal,
+  formatPrice, serviceById, shortId, todayISO,
 } from '../data';
 import { useBrand, withTax } from '../brand';
 import { useI18n } from '../i18n';
