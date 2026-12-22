@@ -46,6 +46,15 @@ function addCalendarDays(date: string, days: number): string {
   return next.toISOString().slice(0, 10);
 }
 
+function salonClockTime(iso: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(iso));
+  const hour = parts.find((part) => part.type === 'hour')?.value ?? '00';
+  const minute = parts.find((part) => part.type === 'minute')?.value ?? '00';
+  return `${hour}:${minute}`;
+}
+
 function formatSalonTime(iso: string, timeZone: string, isArabic: boolean): string {
   return new Intl.DateTimeFormat(isArabic ? 'ar-AE' : 'en-AE', {
     timeZone, hour: 'numeric', minute: '2-digit', hour12: true,
@@ -102,7 +111,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
   const [pay, setPay] = useState<PayOption>('At Salon');
   const [confirmed, setConfirmed] = useState<{ id: string; specialist: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [availableSlots, setAvailableSlots] = useState<{ time: string; staffId: string }[]>([]);
+  const [availableSlots, setAvailableSlots] = useState<{ time: string; label: string; staffId: string }[]>([]);
   const [availabilityLoaded, setAvailabilityLoaded] = useState(false);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [availabilityError, setAvailabilityError] = useState('');
@@ -152,7 +161,9 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
         });
         if (!active) return;
         setAvailableSlots(rows.map((row) => ({
-          time: formatSalonTime(row.startsAt, tenant.timezone, isArabic),
+          // Keep a machine-safe 24-hour value for booking; use a separate localized label for display.
+          time: salonClockTime(row.startsAt, tenant.timezone),
+          label: formatSalonTime(row.startsAt, tenant.timezone, isArabic),
           staffId: row.staffId,
         })));
         setAvailabilityLoaded(true);
@@ -235,7 +246,8 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
       const specialist = specialistId ? specialists.find((s) => s.id === specialistId) : undefined;
       const assigned = specialist ? (isArabic && specialist.nameAr ? specialist.nameAr : specialist.name) : t('Any Available Specialist');
       addBooking({
-        id: bookingId, serviceIds: selectedIds, specialistId: specialistId ?? 'any', date, time,
+        id: bookingId, serviceIds: selectedIds, specialistId: specialistId ?? 'any', date,
+        time: formatSalonTime(salonWallTimeToIso(date, time, tenant.timezone), tenant.timezone, isArabic),
         customerName: name.trim(), customerPhone: phone.trim(), customerEmail: email.trim(),
         notes: notes.trim() || undefined, paymentMethod: 'At Salon', payment: 'Unpaid', source: 'Online',
         subtotal, taxAmount, total,
@@ -503,7 +515,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
                           : 'border-white/10 bg-white/5 text-pearl-100 hover:border-gold-400/50 hover:text-gold-300'
                     }`}
                   >
-                    {t}
+                    {liveSlot?.label ?? t}
                   </button>
                 );
               })}
@@ -647,7 +659,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
               <div>
                 <p className="micro-label">{t('When')}</p>
                 <p className="mt-1 text-pearl-100">
-                  {formatSalonDate(date, salonTimeZone, isArabic)} · {time}
+                  {formatSalonDate(date, salonTimeZone, isArabic)} · {formatSalonTime(salonWallTimeToIso(date, time, salonTimeZone), salonTimeZone, isArabic)}
                 </p>
               </div>
               <div>
