@@ -282,7 +282,7 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose, 
             </div>
           )}
         </div>
-      </div>
+      </div>}
 
       {canClose && <div className="glass rounded-2xl p-5">
         <div className="mb-4 flex items-center gap-2"><LockKeyhole size={17} className="text-gold-300"/><h3 className="font-semibold text-pearl-50">{t('Cash reconciliation & daily closing')}</h3></div>
