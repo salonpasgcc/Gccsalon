@@ -97,11 +97,11 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
       try {
         const salonSlug = getConfiguredSalonSlug();
         if (!salonSlug) {
-          if (active) setAvailabilityError('Salon configuration is missing.');
+          if (active) setAvailabilityError(t('Unable to load available times.'));
           return;
         }
         const tenant = await resolveSalonTenant();
-        if (!tenant) throw new Error('Salon configuration is missing.');
+        if (!tenant) throw new Error('Unable to load available times.');
         const rows = await fetchPublicAvailability({
           salonSlug, serviceIds: selectedIds, date, staffId: specialistId,
         });
@@ -112,7 +112,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
         })));
         setAvailabilityLoaded(true);
       } catch (error) {
-        if (active) setAvailabilityError(error instanceof Error ? error.message : 'Unable to load available times.');
+        if (active) setAvailabilityError(t('Unable to load available times.'));
       } finally {
         if (active) setAvailabilityLoading(false);
       }
@@ -180,7 +180,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
     try {
       const salonSlug = getConfiguredSalonSlug();
       const tenant = await resolveSalonTenant();
-      if (!salonSlug || !tenant) throw new Error('Salon booking is not configured yet.');
+      if (!salonSlug || !tenant) throw new Error('Unable to confirm this booking. Please try again.');
       const bookingId = await createPublicBooking({
         salonSlug, staffId: specialistId ?? slotStaffId, fallbackStaffIds: eligible.map((person) => person.id), serviceIds: selectedIds,
         startsAt: salonWallTimeToIso(date, time, tenant.timezone),
@@ -199,7 +199,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
       setStep(4);
       toast(t('Booking confirmed!'));
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Unable to confirm this booking. Please try another time.', 'error');
+      toast(t('Unable to confirm this booking. Please try again.'), 'error');
     } finally {
       setSubmitting(false);
     }
