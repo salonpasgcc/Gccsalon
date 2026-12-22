@@ -84,6 +84,8 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose }
       if (!supabase) { setError(t('Database is not configured.')); setLoading(false); return; }
       setLoading(true);
       setError('');
+      setExpenses([]);
+      setClosing(null);
       const expenseResult = await supabase.from('salon_expenses')
         .select('id,expense_date,category,description,amount,payment_method,created_at')
         .eq('salon_id', salonId).eq('expense_date', date).order('created_at', { ascending: false });
