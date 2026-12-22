@@ -114,6 +114,10 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
     if (!signedIn) { onClose(); return; }
     if (customerEmail) setEmail(customerEmail);
     setName(customerName.trim());
+    if (preselectedSpecialistId) setSpecialistId(preselectedSpecialistId);
+    if (preselectedServiceIds?.length) {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...preselectedServiceIds])));
+    }
     let active = true;
     void resolveSalonTenant().then((tenant) => {
       if (active && tenant?.timezone) {
@@ -122,12 +126,8 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
       }
     }).catch(() => undefined);
     return () => { active = false; };
-    if (preselectedSpecialistId) setSpecialistId(preselectedSpecialistId);
-    if (preselectedServiceIds?.length) {
-      setSelectedIds((prev) => Array.from(new Set([...prev, ...preselectedServiceIds])));
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, signedIn, customerEmail, customerName]);
+  }, [open, signedIn, customerEmail, customerName, preselectedSpecialistId, preselectedServiceIds]);
 
   useEffect(() => {
     if (!open || step !== 2 || selectedIds.length === 0 || catalogueStatus !== 'ready') return;
