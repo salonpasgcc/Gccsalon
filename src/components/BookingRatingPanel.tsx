@@ -25,18 +25,32 @@ export function BookingRatingPanel({ bookingId, salonId, staffId, alreadyRated, 
   );
 
   const submit = async () => {
-    if (!supabase || salonRating < 1 || staffRating < 1) return;
-    setBusy(true); setError('');
-    const { data: auth, error: authError } = await supabase.auth.getUser();
-    if (authError || !auth.user) { setBusy(false); setError(t('Please sign in to submit a rating.')); return; }
-    const { error: saveError } = await supabase.from('booking_ratings').insert({
-      booking_id: bookingId, salon_id: salonId, staff_id: staffId,
-      customer_id: auth.user.id, salon_rating: salonRating, staff_rating: staffRating,
-      review: review.trim() || null,
-    });
-    setBusy(false);
-    if (saveError) { setError(saveError.code === '23505' ? t('You have already rated this visit.') : t('Unable to submit your rating.')); return; }
-    setSaved(true); setOpen(false); onSaved();
+    if (!supabase || salonRating < 1 || staffRating < 1 || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError || !auth.user) {
+        setError(t('Please sign in to submit a rating.'));
+        return;
+      }
+      const { error: saveError } = await supabase.from('booking_ratings').insert({
+        booking_id: bookingId, salon_id: salonId, staff_id: staffId,
+        customer_id: auth.user.id, salon_rating: salonRating, staff_rating: staffRating,
+        review: review.trim() || null,
+      });
+      if (saveError) {
+        setError(saveError.code === '23505' ? t('You have already rated this visit.') : t('Unable to submit your rating.'));
+        return;
+      }
+      setSaved(true);
+      setOpen(false);
+      onSaved();
+    } catch {
+      setError(t('Unable to submit your rating.'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (saved) return <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-emerald-300"><Star size={14} fill="currentColor"/>{t('Your review was submitted and is pending owner approval.')}</div>;
