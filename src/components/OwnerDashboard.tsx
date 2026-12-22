@@ -24,6 +24,7 @@ import { supabase } from '../lib/supabase';
 type ViewMode = 'list' | 'timeline';
 type StatusFilter = 'All' | BookingStatus;
 type PayFilter = 'All' | 'Paid' | 'Unpaid';
+type PaymentMethodFilter = 'All' | 'Cash' | 'Card';
 
 const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
 
@@ -39,6 +40,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [payFilter, setPayFilter] = useState<PayFilter>('All');
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState<PaymentMethodFilter>('All');
   const [staffFilter, setStaffFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState(todayISO());
   const monthStart = `${todayISO().slice(0, 7)}-01`;
@@ -108,6 +110,17 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
     .reduce((sum, b) => sum + bookingTotal(b, services), 0);
   const revenueUnpaid = pendingPayments.reduce((sum, b) => sum + bookingTotal(b, services), 0);
 
+  const selectedDatePayments = useMemo(() => {
+    const paidOnDate = bookings.filter((booking) => booking.payment === 'Paid' && (booking.paymentDate ?? booking.date) === dateFilter);
+    return {
+      cash: paidOnDate.filter((booking) => booking.paymentMethod === 'Cash')
+        .reduce((sum, booking) => sum + bookingTotal(booking, services), 0),
+      card: paidOnDate.filter((booking) => ['Card', 'Visa', 'Mastercard'].includes(booking.paymentMethod))
+        .reduce((sum, booking) => sum + bookingTotal(booking, services), 0),
+      count: paidOnDate.length,
+    };
+  }, [bookings, dateFilter, services]);
+
 
   const salesBookings = useMemo(
     () => bookings.filter((booking) => booking.payment === 'Paid' && (booking.paymentDate ?? booking.date) >= salesStart && (booking.paymentDate ?? booking.date) <= salesEnd),
@@ -143,6 +156,8 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         if (b.date !== dateFilter) return false;
         if (statusFilter !== 'All' && b.status !== statusFilter) return false;
         if (payFilter !== 'All' && b.payment !== payFilter) return false;
+        if (paymentMethodFilter === 'Cash' && !(b.payment === 'Paid' && b.paymentMethod === 'Cash')) return false;
+        if (paymentMethodFilter === 'Card' && !(b.payment === 'Paid' && ['Card', 'Visa', 'Mastercard'].includes(b.paymentMethod))) return false;
         if (staffFilter !== 'All') {
           if (staffFilter === 'any') {
             if (b.specialistId !== 'any') return false;
@@ -156,7 +171,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         return true;
       })
       .sort((a, b) => a.time.localeCompare(b.time));
-  }, [bookings, dateFilter, statusFilter, payFilter, staffFilter, query, services]);
+  }, [bookings, dateFilter, statusFilter, payFilter, paymentMethodFilter, staffFilter, query, services]);
 
   const handleTogglePayment = async (b: Booking, method: 'Cash' | 'Card') => {
     const nextPayment = b.payment === 'Paid' ? 'Unpaid' : 'Paid';
@@ -335,6 +350,11 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               <option value="Paid" className="bg-obsidian-800">{t('Paid')}</option>
               <option value="Unpaid" className="bg-obsidian-800">{t('Unpaid')}</option>
             </select>
+            <select className="field w-auto" value={paymentMethodFilter} onChange={(e) => setPaymentMethodFilter(e.target.value as PaymentMethodFilter)}>
+              <option value="All" className="bg-obsidian-800">{t('All Methods')}</option>
+              <option value="Cash" className="bg-obsidian-800">{t('Cash')}</option>
+              <option value="Card" className="bg-obsidian-800">{t('Card')}</option>
+            </select>
             <select className="field w-auto" value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)}>
               <option value="All" className="bg-obsidian-800">{t('All Staff')}</option>
               <option value="any" className="bg-obsidian-800">{t('Any Specialist')}</option>
@@ -355,6 +375,22 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 </button>
               ))}
             </div>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="glass rounded-xl px-4 py-3">
+            <p className="micro-label">{t('Cash in drawer')}</p>
+            <p className="mt-1 text-xl font-semibold text-emerald-300">{formatPrice(selectedDatePayments.cash, cur)}</p>
+          </div>
+          <div className="glass rounded-xl px-4 py-3">
+            <p className="micro-label">{t('Card payments')}</p>
+            <p className="mt-1 text-xl font-semibold text-pearl-50">{formatPrice(selectedDatePayments.card, cur)}</p>
+          </div>
+          <div className="glass rounded-xl px-4 py-3">
+            <p className="micro-label">{t('Payments collected')}</p>
+            <p className="mt-1 text-xl font-semibold text-gold-300">{formatPrice(selectedDatePayments.cash + selectedDatePayments.card, cur)}</p>
+            <p className="mt-1 text-[11px] text-pearl-400">{selectedDatePayments.count} {t('paid bookings')}</p>
           </div>
         </div>
 
