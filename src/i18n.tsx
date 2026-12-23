@@ -5,6 +5,8 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  "Customer": "العميل",
+  "Customer record": "سجل العميل",
   "No availability": "لا توجد مواعيد متاحة",
   "Available": "متاح",
   "Checking dates…": "جارٍ التحقق من التواريخ…",
