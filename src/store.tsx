@@ -5,7 +5,6 @@ import {
   SEED_BOOKINGS, SERVICES, SPECIALISTS,
 } from './data';
 import { resolveSalonTenant } from './lib/tenant';
-import { useI18n } from './i18n';
 import { fetchPublicSalonData } from './lib/salon-data';
 import { listManagedBookings, updateManagedBookingPayment, updateManagedBookingStatus } from './lib/admin-data';
 
@@ -41,7 +40,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const [bookings, setBookings] = useLocalStorage<Booking[]>('lumiere.bookings.v1', () => SEED_BOOKINGS);
   const toastApi = useToasts();
-  const { t } = useI18n();
   const [salonId, setSalonId] = React.useState<string | null>(null);
   const [catalogueStatus, setCatalogueStatus] = React.useState<'loading' | 'ready' | 'error'>('loading');
 
