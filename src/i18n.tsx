@@ -17,6 +17,7 @@ const ar: Record<string, string> = {
   'No assigned appointments for this date.': 'لا توجد مواعيد مخصصة لهذا التاريخ.',
   'Update appointment status': 'تحديث حالة الموعد',
   'Appointment status updated.': 'تم تحديث حالة الموعد.',
+  'Unable to update appointment status.': 'تعذر تحديث حالة الموعد.',
   'Unable to load your appointments.': 'تعذر تحميل مواعيدك.',
   'Assigned to you': 'مخصص لك',
   'Note:': 'ملاحظة:',
