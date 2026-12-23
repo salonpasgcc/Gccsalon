@@ -21,6 +21,7 @@ type Store = {
   addBooking: (input: NewBookingInput) => Booking;
   loadManagedBookings: (salonId: string) => Promise<void>;
   setBookingStatus: (id: string, status: BookingStatus) => void;
+  updateBookingStatus: (id: string, status: BookingStatus) => Promise<void>;
   togglePayment: (id: string) => void;
   saveService: (svc: Service) => void;
   toggleServiceActive: (id: string) => void;
@@ -83,6 +84,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // Staff actions use this confirmed path so the UI never reports success before Supabase saves.
+  const updateBookingStatus: Store['updateBookingStatus'] = async (id, status) => {
+    if (salonId && /^[0-9a-f-]{36}$/i.test(id)) {
+      await updateManagedBookingStatus(salonId, id, status);
+    }
+    setBookings((prev) => prev.map((booking) => booking.id === id ? { ...booking, status } : booking));
+  };
+
   const togglePayment: Store['togglePayment'] = (id) => {
     const booking = bookings.find((item) => item.id === id);
     const nextPaid = booking?.payment !== 'Paid';
@@ -128,6 +137,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addBooking,
     loadManagedBookings,
     setBookingStatus,
+    updateBookingStatus,
     togglePayment,
     saveService,
     toggleServiceActive,
