@@ -7,12 +7,13 @@ import { useI18n } from '../i18n';
 const statuses: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
 
 export function StaffDashboard({ salonId, staffName }: { salonId: string; staffName: string }) {
-  const { bookings, services, specialists, loadManagedBookings, setBookingStatus, toastApi } = useStore();
+  const { bookings, services, specialists, loadManagedBookings, updateBookingStatus, toastApi } = useStore();
   const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [date, setDate] = useState(todayISO());
   const [filter, setFilter] = useState<'All' | BookingStatus>('All');
   const [error, setError] = useState('');
+  const [savingId, setSavingId] = useState<string | null>(null);
 
   const reload = async () => {
     setLoading(true);
@@ -34,9 +35,17 @@ export function StaffDashboard({ salonId, staffName }: { salonId: string; staffN
     .filter((booking) => booking.date === date && (filter === 'All' || booking.status === filter))
     .sort((a, b) => a.time.localeCompare(b.time)), [bookings, date, filter]);
 
-  const changeStatus = (bookingId: string, status: BookingStatus) => {
-    setBookingStatus(bookingId, status);
-    toastApi.toast(t('Appointment status updated.'));
+  const changeStatus = async (bookingId: string, status: BookingStatus) => {
+    setSavingId(bookingId);
+    try {
+      await updateBookingStatus(bookingId, status);
+      toastApi.toast(t('Appointment status updated.'));
+    } catch {
+      toastApi.toast(t('Unable to update appointment status.'), 'error');
+      await reload();
+    } finally {
+      setSavingId(null);
+    }
   };
 
   return (
@@ -91,7 +100,7 @@ export function StaffDashboard({ salonId, staffName }: { salonId: string; staffN
                 </div>
                 <div className="mt-4 border-t border-white/10 pt-4">
                   <label className="micro-label mb-2 block">{t('Update appointment status')}</label>
-                  <select className="field" value={booking.status} onChange={(event) => changeStatus(booking.id, event.target.value as BookingStatus)}>
+                  <select className="field" value={booking.status} disabled={savingId === booking.id || loading} onChange={(event) => void changeStatus(booking.id, event.target.value as BookingStatus)}>
                     {statuses.map((status) => <option key={status} value={status}>{t(status)}</option>)}
                   </select>
                 </div>
