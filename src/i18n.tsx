@@ -270,6 +270,7 @@ const ar: Record<string, string> = {
   "Date": "التاريخ",
   "Time": "الوقت",
   "Customer": "العميل",
+  "Customer record": "سجل العميل",
   "Payment method": "طريقة الدفع",
   "At Salon": "في الصالون",
   "Update status": "تحديث الحالة",
