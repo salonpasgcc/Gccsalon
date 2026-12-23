@@ -94,33 +94,3 @@ begin
 end;
 $$;
 
-
--- Backfill historical activity logs so previously stored customer identity is not exposed.
-update public.activity_logs
-set
-  actor_name = case when actor_role = 'customer' then 'Customer' else actor_name end,
-  before_data = case
-    when before_data is null then null
-    else before_data - array[
-      'customer_name','customer_phone','customer_email','full_name','phone','email','notes'
-    ]::text[]
-  end,
-  after_data = case
-    when after_data is null then null
-    else after_data - array[
-      'customer_name','customer_phone','customer_email','full_name','phone','email','notes'
-    ]::text[]
-  end;
-
-update public.activity_logs
-set
-  before_data = case
-    when before_data is null then null
-    else before_data - array['name','display_name']::text[]
-  end,
-  after_data = case
-    when after_data is null then null
-    else after_data - array['name','display_name']::text[]
-  end,
-  record_label = 'Customer record'
-where entity_table = 'customers';
