@@ -350,7 +350,7 @@ const ar: Record<string, string> = {
   'The Menu': 'قائمة الخدمات', 'Services': 'الخدمات', 'All': 'الكل',
   'Hair Studio': 'العناية بالشعر', 'Spa & Massage': 'السبا والمساج', 'Nails': 'العناية بالأظافر', 'Facial & Glow': 'العناية بالوجه والإشراقة',
   'Add': 'إضافة', 'min': 'دقيقة', 'The Artists': 'خبراؤنا', 'Meet Our Specialists': 'تعرّف على أخصائيينا',
-  'Available Today': 'متاح اليوم', 'Off Duty': 'خارج أوقات العمل', 'Available': 'متاح', 'Off': 'غير متاح',
+  'Available Today': 'متاح اليوم', 'Off Duty': 'خارج أوقات العمل', 'Off': 'غير متاح',
   'Book with': 'احجز مع', 'No services in this category yet.': 'لا توجد خدمات في هذه الفئة حالياً.',
   'Your visits': 'زياراتك', 'No bookings yet.': 'لا توجد حجوزات بعد.', 'Close': 'إغلاق',
   'Create Account': 'إنشاء حساب',
