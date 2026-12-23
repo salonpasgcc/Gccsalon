@@ -80,8 +80,16 @@ export function ActivityHistory({ salonId }: { salonId: string }) {
           {logs.map((log) => {
             const before = log.before_data ?? {};
             const after = log.after_data ?? {};
-            const changedFields = Array.from(new Set([...Object.keys(before), ...Object.keys(after)]))
-              .filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+            // Legacy audit rows are append-only. Mask customer identity at read time.
+            const privateFields = new Set([
+              'customer_name', 'customer_phone', 'customer_email', 'full_name',
+              'phone', 'email', 'notes',
+              ...(log.entity_table === 'customers' ? ['name', 'display_name'] : []),
+            ]);
+            const changedFields = log.entity_table === 'customers' ? [] :
+              Array.from(new Set([...Object.keys(before), ...Object.keys(after)]))
+                .filter((key) => !privateFields.has(key))
+                .filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
             const actionLabel = log.action === 'INSERT' ? t('Created') : log.action === 'UPDATE' ? t('Updated') : t('Deleted');
             return (
               <article key={log.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
@@ -91,8 +99,8 @@ export function ActivityHistory({ salonId }: { salonId: string }) {
                       <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${log.action === 'DELETE' ? 'bg-rose-400/10 text-rose-300' : log.action === 'INSERT' ? 'bg-emerald-400/10 text-emerald-300' : 'bg-gold-400/10 text-gold-300'}`}>{actionLabel}</span>
                       <span className="text-xs text-pearl-300">{t(log.entity_table)}</span>
                     </div>
-                    <p className="mt-2 truncate text-sm font-medium text-pearl-100">{log.record_label || log.record_id}</p>
-                    <p className="mt-1 text-xs text-pearl-400">{log.actor_name} · {t(log.actor_role === 'staff' ? 'Staff member' : log.actor_role)}</p>
+                    <p className="mt-2 truncate text-sm font-medium text-pearl-100">{log.entity_table === 'customers' ? t('Customer record') : (log.record_label || log.record_id)}</p>
+                    <p className="mt-1 text-xs text-pearl-400">{log.actor_role === 'customer' ? t('Customer') : log.actor_name} · {t(log.actor_role === 'staff' ? 'Staff member' : log.actor_role)}</p>
                   </div>
                   <time className="shrink-0 text-[11px] text-pearl-500" dateTime={log.created_at}>
                     {new Intl.DateTimeFormat(dateLocale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(log.created_at))}
