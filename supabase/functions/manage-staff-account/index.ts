@@ -140,6 +140,38 @@ Deno.serve(async (req: Request) => {
       return json({ success: true, requires_password_change: true });
     }
 
+    if (action === "update_details") {
+      const email = String(body.email ?? "").trim().toLowerCase();
+      const role = String(body.access_role ?? "staff");
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
+      if (!["staff", "cashier", "manager"].includes(role)) return json({ error: "Invalid staff role." }, 400);
+
+      const { data: existingLink, error: existingLinkError } = await admin.from("staff_account_links")
+        .select("email").eq("salon_id", salonId).eq("staff_id", staffId).maybeSingle();
+      if (existingLinkError) throw existingLinkError;
+
+      const { error: saveLinkError } = await admin.from("staff_account_links").upsert(
+        { staff_id: staffId, salon_id: salonId, email, access_role: role }, { onConflict: "staff_id" });
+      if (saveLinkError) throw saveLinkError;
+
+      if (staff.profile_id) {
+        const { data: authTarget, error: authTargetError } = await admin.auth.admin.getUserById(staff.profile_id);
+        if (authTargetError || !authTarget.user) throw authTargetError ?? new Error("Staff account not found.");
+        const { error: authUpdateError } = await admin.auth.admin.updateUserById(staff.profile_id, {
+          email, email_confirm: true,
+        });
+        if (authUpdateError) {
+          await admin.from("staff_account_links").update({ email: existingLink?.email ?? null })
+            .eq("salon_id", salonId).eq("staff_id", staffId);
+          throw authUpdateError;
+        }
+        const { error: memberRoleError } = await admin.from("salon_members").update({ role })
+          .eq("salon_id", salonId).eq("user_id", staff.profile_id);
+        if (memberRoleError) throw memberRoleError;
+      }
+      return json({ success: true });
+    }
+
     if (action === "reset_password") {
       const password = String(body.password ?? "");
       if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
