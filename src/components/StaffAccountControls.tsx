@@ -68,8 +68,23 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
     const password = passwords[person.id] ?? '';
     if (password.length < 8) { setError(t('Password must be at least 8 characters.')); return; }
     setBusyId(person.id); setError(''); setMessage('');
-    try { await accountAction({ action: 'reset_password', salon_id: salonId, staff_id: person.id, password }); setPasswords((current) => ({ ...current, [person.id]: '' })); setMessage(t('Staff password updated successfully.')); }
+    try { await accountAction({ action: 'reset_password', salon_id: salonId, staff_id: person.id, password }); setPasswords((current) => ({ ...current, [person.id]: '' })); setMessage(t('Temporary password saved. Staff must change it at next sign-in.')); }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to reset staff password.'); }
+    finally { setBusyId(null); }
+  };
+
+  const createLogin = async (person: AccountRow) => {
+    const email = person.login_email.trim().toLowerCase();
+    const password = passwords[person.id] ?? '';
+    if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { setError(t('Enter a valid email address.')); return; }
+    if (password.length < 8) { setError(t('Password must be at least 8 characters.')); return; }
+    setBusyId(person.id); setError(''); setMessage('');
+    try {
+      await accountAction({ action: 'create_with_password', salon_id: salonId, staff_id: person.id, email, password, access_role: person.access_role });
+      setPasswords((current) => ({ ...current, [person.id]: '' }));
+      setMessage(t('Staff login created. Share the temporary password privately; staff must change it at first sign-in.'));
+      await reload();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to create staff login.'); }
     finally { setBusyId(null); }
   };
 
@@ -106,6 +121,11 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
               </select>
               {!person.account_linked && <button type="button" disabled={busyId === person.id || !person.is_active || !person.login_email.trim()} onClick={() => void save(person)} className="btn-gold flex items-center justify-center gap-2 px-4 py-2.5 text-xs disabled:opacity-40"><Save size={13}/>{busyId === person.id ? t('Please wait…') : t('Save email & send invite')}</button>}
             </div>
+            {!person.account_linked && <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
+              <input type="password" minLength={8} className="field" autoComplete="new-password" placeholder={t('Temporary password (at least 8 characters)')} value={passwords[person.id] ?? ''} onChange={(event) => setPasswords((current) => ({ ...current, [person.id]: event.target.value }))}/>
+              <button type="button" disabled={busyId === person.id || !person.is_active || !person.login_email.trim()} onClick={() => void createLogin(person)} className="btn-ghost flex items-center justify-center gap-2 px-4 py-2 text-xs"><KeyRound size={13}/>{busyId === person.id ? t('Please wait…') : t('Create login with temporary password')}</button>
+              <p className="text-[11px] text-pearl-400 sm:col-span-2">{t('The staff member must change this temporary password at first sign-in.')}</p>
+            </div>}
             {person.account_linked && <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
               <input type="password" minLength={8} className="field" placeholder={t('Set a new staff password')} value={passwords[person.id] ?? ''} onChange={(event) => setPasswords((current) => ({ ...current, [person.id]: event.target.value }))}/>
               <button type="button" disabled={busyId === person.id} onClick={() => void resetPassword(person)} className="btn-ghost flex items-center justify-center gap-2 px-4 py-2 text-xs"><KeyRound size={13}/>{t('Set password')}</button>
