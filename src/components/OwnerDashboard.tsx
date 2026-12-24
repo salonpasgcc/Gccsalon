@@ -272,7 +272,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         </div>}
 
         <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-nowrap gap-2 overflow-x-auto pb-2">
-          {(isCashier ? ['bookings' as const, 'closing' as const] : ['schedule', 'bookings', 'services', 'staff', ...(role === 'owner' ? ['sales' as const, 'closing' as const, 'settings' as const, 'reviews' as const, 'activity' as const] : role === 'manager' ? ['closing' as const] : [])] as const).map((tabKey) => (
+          {(isCashier ? ['bookings' as const, 'closing' as const] : ['schedule', 'bookings', ...(role === 'owner' ? ['sales' as const, 'closing' as const, 'reviews' as const, 'activity' as const] : role === 'manager' ? ['closing' as const] : []), 'services', 'staff', ...(role === 'owner' ? ['settings' as const] : [])] as const).map((tabKey) => (
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}
