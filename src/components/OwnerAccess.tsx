@@ -10,7 +10,7 @@ type AccessMode = 'signin' | 'signup';
 type Props = { salonId: string; salonName: string };
 
 // Keep staff verification emails on the public production domain, never a protected preview URL.
-const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app';
+const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app/?view=team';
 
 async function resolveSalonRole(salonId: string, userId: string): Promise<SalonRole> {
   if (!supabase) throw new Error('Supabase is not configured.');
