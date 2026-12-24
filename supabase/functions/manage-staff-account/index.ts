@@ -141,17 +141,66 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "reset_password") {
-      if (!staff.profile_id) return json({ error: "This staff member has not completed account setup yet." }, 400);
       const password = String(body.password ?? "");
       if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
-      const { data: target, error: targetError } = await admin.auth.admin.getUserById(staff.profile_id);
-      if (targetError || !target.user) throw targetError ?? new Error("Staff account not found.");
-      const { error } = await admin.auth.admin.updateUserById(staff.profile_id, {
+
+      let targetUserId = staff.profile_id;
+      let targetUser: any = null;
+
+      // A previously invited staff member may have a confirmed Auth user but no
+      // staff.profile_id yet. Link only when the saved invitation and Auth
+      // metadata both identify this exact salon and staff record.
+      if (!targetUserId) {
+        const { data: link, error: linkError } = await admin.from("staff_account_links")
+          .select("email,access_role").eq("salon_id", salonId).eq("staff_id", staffId).maybeSingle();
+        if (linkError) throw linkError;
+        if (!link?.email) {
+          return json({ error: "No staff login email is assigned yet. Add the staff login email first." }, 400);
+        }
+
+        const { data: usersData, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        if (usersError) throw usersError;
+        const invitedUser = (usersData.users ?? []).find((user) =>
+          user.email?.toLowerCase() === String(link.email).toLowerCase()
+          && user.user_metadata?.salon_id === salonId
+          && user.user_metadata?.staff_id === staffId
+        );
+        if (!invitedUser) {
+          return json({ error: "No matching staff login was found for this email. Create the staff login first." }, 400);
+        }
+
+        targetUserId = invitedUser.id;
+        targetUser = invitedUser;
+
+        const { error: profileError } = await admin.from("profiles").upsert(
+          { id: targetUserId, full_name: staff.display_name }, { onConflict: "id" });
+        if (profileError) throw profileError;
+
+        // Link through the verified owner's JWT because the staff-row guard
+        // checks the owner's salon role, not the service-role JWT.
+        const { error: staffLinkError } = await authClient.from("staff").update({ profile_id: targetUserId })
+          .eq("id", staffId).eq("salon_id", salonId);
+        if (staffLinkError) throw staffLinkError;
+
+        const { error: memberError } = await admin.from("salon_members").upsert(
+          { salon_id: salonId, user_id: targetUserId, role: link.access_role ?? "staff", is_active: true },
+          { onConflict: "salon_id,user_id" });
+        if (memberError) {
+          await authClient.from("staff").update({ profile_id: null }).eq("id", staffId).eq("salon_id", salonId);
+          throw memberError;
+        }
+      } else {
+        const { data: target, error: targetError } = await admin.auth.admin.getUserById(targetUserId);
+        if (targetError || !target.user) throw targetError ?? new Error("Staff account not found.");
+        targetUser = target.user;
+      }
+
+      const { error } = await admin.auth.admin.updateUserById(targetUserId, {
         password,
-        user_metadata: { ...target.user.user_metadata, staff_password_set: false, must_change_password: true },
+        user_metadata: { ...targetUser.user_metadata, staff_password_set: false, must_change_password: true },
       });
       if (error) throw error;
-      return json({ success: true, requires_password_change: true });
+      return json({ success: true, requires_password_change: true, account_linked: true });
     }
 
     if (action === "disable" || action === "enable") {
