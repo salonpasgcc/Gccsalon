@@ -118,7 +118,10 @@ Deno.serve(async (req: Request) => {
       let staffUpdateError: Error | null = null;
       let memberError: Error | null = null;
       if (!profileError) {
-        const result = await admin.from("staff").update({ profile_id: userId })
+        // Use the verified owner's JWT for this protected staff-row change.
+        // The database guard checks has_salon_role() and cannot infer the owner
+        // when this UPDATE is sent with the service-role JWT.
+        const result = await authClient.from("staff").update({ profile_id: userId })
           .eq("id", staffId).eq("salon_id", salonId);
         staffUpdateError = result.error;
       }
@@ -128,7 +131,7 @@ Deno.serve(async (req: Request) => {
         memberError = result.error;
       }
       if (profileError || staffUpdateError || memberError) {
-        await admin.from("staff").update({ profile_id: null }).eq("id", staffId).eq("salon_id", salonId);
+        await authClient.from("staff").update({ profile_id: null }).eq("id", staffId).eq("salon_id", salonId);
         await admin.from("salon_members").delete().eq("salon_id", salonId).eq("user_id", userId);
         await admin.from("staff_account_links").delete().eq("staff_id", staffId).eq("salon_id", salonId);
         await admin.auth.admin.deleteUser(userId);
