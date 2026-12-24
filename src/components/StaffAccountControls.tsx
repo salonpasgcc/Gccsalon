@@ -55,7 +55,7 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
     try {
       const email = person.login_email.trim().toLowerCase();
       if (!email) throw new Error('Enter a staff email address before saving.');
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
       if (person.account_linked) throw new Error('This staff profile is already linked to an account.');
       await accountAction({ action: 'invite', salon_id: salonId, staff_id: person.id, email, access_role: person.access_role });
       setMessage(t('Email saved. Check your email and click Confirm & Set Your Password.'));
