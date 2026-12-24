@@ -518,6 +518,12 @@ const ar: Record<string, string> = {
   'Unable to confirm this booking. Please try again.': 'تعذر تأكيد هذا الحجز. يرجى المحاولة مرة أخرى.',
 
 
+  'Temporary password saved. Staff must change it at next sign-in.': 'تم حفظ كلمة المرور المؤقتة. يجب على الموظف تغييرها عند تسجيل الدخول التالي.',
+  'Staff login created. Share the temporary password privately; staff must change it at first sign-in.': 'تم إنشاء حساب الموظف. شارك كلمة المرور المؤقتة بشكل خاص؛ ويجب على الموظف تغييرها عند تسجيل الدخول لأول مرة.',
+  'Temporary password (at least 8 characters)': 'كلمة مرور مؤقتة (8 أحرف على الأقل)',
+  'Create login with temporary password': 'إنشاء حساب بكلمة مرور مؤقتة',
+  'The staff member must change this temporary password at first sign-in.': 'يجب على الموظف تغيير كلمة المرور المؤقتة عند تسجيل الدخول لأول مرة.',
+  'This staff member has not completed account setup yet.': 'لم يكمل هذا الموظف إعداد الحساب بعد.',
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
