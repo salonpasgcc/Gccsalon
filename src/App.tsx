@@ -24,7 +24,7 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, canAccessDashbo
 
   const tabs: { key: View; label: string; icon: React.ReactNode }[] = [
     { key: 'portal', label: t('Customer Portal'), icon: <CalendarDays size={14} /> },
-    ...(canAccessDashboard ? [{ key: 'dashboard' as const, label: t('Owner Dashboard'), icon: <LayoutDashboard size={14} /> }] : []),
+    { key: 'dashboard' as const, label: canAccessDashboard ? t('Owner Dashboard') : t('Team Access'), icon: <LayoutDashboard size={14} /> },
   ];
 
   return (
