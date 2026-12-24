@@ -524,6 +524,16 @@ const ar: Record<string, string> = {
   'Create login with temporary password': 'إنشاء حساب بكلمة مرور مؤقتة',
   'The staff member must change this temporary password at first sign-in.': 'يجب على الموظف تغيير كلمة المرور المؤقتة عند تسجيل الدخول لأول مرة.',
   'This staff member has not completed account setup yet.': 'لم يكمل هذا الموظف إعداد الحساب بعد.',
+  'Staff login email': 'البريد الإلكتروني لتسجيل دخول الموظف',
+  'Initial password (at least 8 characters)': 'كلمة المرور الأولية (8 أحرف على الأقل)',
+  'Login role': 'صلاحية تسجيل الدخول',
+  'The owner sets the initial password. Give it to the staff member privately; they must change it after their first sign-in.': 'يحدد المالك كلمة المرور الأولية. شاركها مع الموظف بشكل خاص؛ ويجب عليه تغييرها بعد أول تسجيل دخول.',
+  'Change password': 'تغيير كلمة المرور',
+  'You can change your password whenever you need.': 'يمكنك تغيير كلمة المرور في أي وقت.',
+  'New password (at least 8 characters)': 'كلمة مرور جديدة (8 أحرف على الأقل)',
+  'Update password': 'تحديث كلمة المرور',
+  'Your password has been changed successfully.': 'تم تغيير كلمة المرور بنجاح.',
+  'Unable to change your password. Please try again.': 'تعذر تغيير كلمة المرور. يرجى المحاولة مرة أخرى.',
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
