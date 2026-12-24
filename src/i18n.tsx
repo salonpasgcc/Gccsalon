@@ -539,6 +539,16 @@ const ar: Record<string, string> = {
   'New password (at least 8 characters)': 'كلمة مرور جديدة (8 أحرف على الأقل)',
   'Your password has been changed successfully.': 'تم تغيير كلمة المرور بنجاح.',
   'Unable to change your password. Please try again.': 'تعذر تغيير كلمة المرور. يرجى المحاولة مرة أخرى.',
+  'Active Staff': 'الموظفون النشطون',
+  'Deactivated Staff': 'الموظفون المعطلون',
+  'Reactivate': 'إعادة تفعيل',
+  'Delete Permanently': 'حذف نهائي',
+  'No active staff found.': 'لا يوجد موظفون نشطون.',
+  'No deactivated staff found.': 'لا يوجد موظفون معطلون.',
+  'Permanently delete this staff profile? This is only allowed when no bookings are linked. This action cannot be undone.': 'هل تريد حذف ملف الموظف نهائياً؟ يُسمح بذلك فقط إذا لم تكن هناك حجوزات مرتبطة به. لا يمكن التراجع عن هذا الإجراء.',
+  'This staff profile has booking history and cannot be permanently deleted. Keep it in Deactivated Staff to preserve records.': 'يحتوي ملف الموظف على سجل حجوزات ولا يمكن حذفه نهائياً. احتفظ به ضمن الموظفين المعطلين للحفاظ على السجلات.',
+  'The linked login could not be safely verified. Contact support before deleting this profile.': 'تعذر التحقق بأمان من حساب تسجيل الدخول المرتبط. يرجى التواصل مع الدعم قبل حذف هذا الملف.',
+  'Unable to permanently delete staff.': 'تعذر حذف الموظف نهائياً.',
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
