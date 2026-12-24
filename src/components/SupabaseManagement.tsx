@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { KeyRound, Pencil, Plus, Power, Save, ShieldCheck, ShieldOff, X } from 'lucide-react';
+import { KeyRound, Pencil, Plus, Power, Save, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { supabase } from '../lib/supabase';
 import {
@@ -106,16 +106,7 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
     catch(e){setError(e instanceof Error?e.message:t('Unable to reset staff password.'));}
     finally{setBusy(false);}
   };
-  const toggleStaffAccount=async(s:ManagedStaff)=>{
-    const account=accountInfo[s.id];
-    if(!account?.is_linked){setError(t('This staff member has no login account yet.'));return;}
-    const action=account.is_enabled?'disable':'enable';
-    if(action==='disable'&&!window.confirm(t('Disable this staff login immediately?')))return;
-    setBusy(true);setError('');
-    try{await runStaffAccountAction({action,salon_id:salonId,staff_id:s.id});await reload();}
-    catch(e){setError(e instanceof Error?e.message:t('Unable to update staff account.'));}
-    finally{setBusy(false);}
-  };
+
   return <div className="space-y-4" dir={dir}>
     <div className="flex items-center justify-between"><p className="text-sm text-pearl-300">{items.filter(s=>s.is_active).length} {t('active of')} {items.length} {t('staff')} · Supabase</p><button onClick={startNew} className="btn-gold flex items-center gap-2 px-4 py-2.5 text-sm"><Plus size={14}/>{t('Add Staff')}</button></div>
     {error&&<p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
