@@ -76,7 +76,7 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
   const createLogin = async (person: AccountRow) => {
     const email = person.login_email.trim().toLowerCase();
     const password = passwords[person.id] ?? '';
-    if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { setError(t('Enter a valid email address.')); return; }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError(t('Enter a valid email address.')); return; }
     if (password.length < 8) { setError(t('Password must be at least 8 characters.')); return; }
     setBusyId(person.id); setError(''); setMessage('');
     try {
