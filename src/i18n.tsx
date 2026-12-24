@@ -129,7 +129,7 @@ const ar: Record<string, string> = {
   "Unable to load your appointments.": "تعذر تحميل مواعيدك.",
   "Unable to update appointment status.": "تعذر تحديث حالة الموعد.",
 
-  'Staff login email saved. The staff member must create a login through Team Access using this exact email and verify it before access is activated.': 'تم حفظ البريد الإلكتروني لتسجيل دخول الموظف. يجب على الموظف إنشاء حساب من صفحة دخول الفريق باستخدام هذا البريد نفسه والتحقق منه قبل تفعيل الصلاحية.',
+  'Email saved. Check your email and click Confirm & Set Your Password.': 'تم حفظ البريد الإلكتروني. تحقق من بريدك الإلكتروني واضغط على تأكيد وتعيين كلمة المرور.',
 
   "Owner-only. Save an assigned email to send a verification invitation. Staff set their own password after verifying. Owner can manually reset passwords and disable or reactivate accounts.": "للمالك فقط. احفظ البريد الإلكتروني المخصص لإرسال دعوة التحقق. يحدد الموظف كلمة مروره بعد التحقق، ويمكن للمالك إعادة تعيين كلمة المرور يدوياً وتعطيل الحساب أو إعادة تفعيله.",
   "Verification email sent. Ask the staff member to open the link and set a password.": "تم إرسال رسالة التحقق. اطلب من الموظف فتح الرابط وتعيين كلمة المرور.",
