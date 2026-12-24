@@ -121,6 +121,23 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     finally { setBusy(false); }
   };
 
+  const sendPasswordReset = async () => {
+    if (!supabase || !email.trim()) { setError(t('Enter a valid email address.')); return; }
+    setBusy(true);
+    setError('');
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: AUTH_REDIRECT_URL,
+      });
+      if (resetError) throw resetError;
+      setError(t('If an account exists for this email, a password reset link has been sent.'));
+    } catch (cause) {
+      setError(cause instanceof Error ? t('Unable to send the password reset email. Please try again.') : t('Unable to send the password reset email. Please try again.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!supabase) return;
@@ -185,6 +202,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
           {error && <p role="status" className="rounded-xl border border-gold-400/30 bg-gold-400/10 p-3 text-xs text-pearl-200">{error}</p>}
           <button disabled={busy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50">{mode === 'signup' ? <UserPlus size={15}/> : <LogIn size={15}/>} {busy ? t('Please wait…') : mode === 'signup' ? t('Create staff login') : t('Sign In')}</button>
         </form>
+        {mode === 'signin' && <button type="button" disabled={busy || !email.trim()} onClick={() => void sendPasswordReset()} className="mt-3 w-full text-center text-xs text-gold-300 hover:text-gold-200 disabled:opacity-50">{t('Forgot password? Send reset link')}</button>}
         <button type="button" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setPassword(''); setError(''); }} className="mt-4 w-full text-center text-xs text-gold-300 hover:text-gold-200">
           {mode === 'signin' ? t('Staff member? Create your login') : t('Already have a staff login? Sign in')}
         </button>
