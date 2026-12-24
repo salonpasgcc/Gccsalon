@@ -46,6 +46,8 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [role, setRole] = useState<SalonRole | null>(null);
+  const [needsPassword, setNeedsPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
 
   useEffect(() => {
     const client = supabase;
@@ -53,8 +55,13 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     let alive = true;
     const check = async (id: string | null) => {
       if (!alive) return;
-      if (!id) { setRole(null); setError(''); setChecking(false); return; }
+      if (!id) { setRole(null); setNeedsPassword(false); setError(''); setChecking(false); return; }
       try {
+        const { data: currentUser } = await client.auth.getUser();
+        if (currentUser.user?.invited_at && currentUser.user.user_metadata?.staff_password_set !== true) {
+          if (alive) { setNeedsPassword(true); setRole(null); setError(''); setChecking(false); }
+          return;
+        }
         const nextRole = await resolveSalonRole(salonId, id);
         if (alive) { setRole(nextRole); setError(''); }
       } catch {
@@ -82,6 +89,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
       if (signOutError) throw signOutError;
       setRole(null);
+      setNeedsPassword(false);
       setEmail('');
       setPassword('');
       setMode('signin');
@@ -91,6 +99,26 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     } finally {
       setBusy(false);
     }
+  };
+
+  const saveInvitedPassword = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!supabase || newPassword.length < 8) { setError(t('Password must be at least 8 characters.')); return; }
+    setBusy(true); setError('');
+    try {
+      const { data: current } = await supabase.auth.getUser();
+      if (!current.user) throw new Error('Your invitation session has expired. Open the invitation email again.');
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: newPassword,
+        data: { ...current.user.user_metadata, staff_password_set: true },
+      });
+      if (updateError) throw updateError;
+      const nextRole = await resolveSalonRole(salonId, current.user.id);
+      setNewPassword('');
+      setNeedsPassword(false);
+      setRole(nextRole);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to set your password.'); }
+    finally { setBusy(false); }
   };
 
   const submit = async (event: FormEvent) => {
@@ -125,6 +153,21 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     }
   };
 
+  if (needsPassword) return (
+    <main className="ambient-glow flex min-h-[70vh] items-center justify-center px-5 py-12">
+      <section className="glass w-full max-w-md rounded-3xl p-7 sm:p-9">
+        <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/30 bg-gold-400/10 text-gold-300"><LockKeyhole size={21}/></div>
+        <p className="micro-label text-gold-300">{t('Staff invitation verified')}</p>
+        <h1 className="mt-2 font-display text-3xl text-pearl-50">{t('Set your password')}</h1>
+        <p className="mt-2 text-sm text-pearl-300">{t('Create your personal password to finish setting up your staff account.')}</p>
+        <form onSubmit={saveInvitedPassword} className="mt-5 space-y-4">
+          <label className="block"><span className="micro-label mb-2 block">{t('New password')}</span><input className="field" type="password" minLength={8} value={newPassword} onChange={e=>setNewPassword(e.target.value)} autoComplete="new-password" required/></label>
+          {error && <p role="alert" className="rounded-xl border border-gold-400/30 bg-gold-400/10 p-3 text-xs text-pearl-200">{error}</p>}
+          <button disabled={busy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm">{busy ? t('Please wait…') : t('Save password & continue')}</button>
+        </form>
+      </section>
+    </main>
+  );
   if (checking) return <div className="mx-auto max-w-lg p-12 text-center text-pearl-300">{t('Checking secure team access…')}</div>;
   if (role === 'staff') return <StaffDashboard salonId={salonId}/>;
   if (role === 'owner' || role === 'manager' || role === 'cashier') return <div><div className="mx-auto flex max-w-7xl justify-end px-6 pt-5"><button disabled={busy} onClick={() => void handleSignOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-50"><LogOut size={14}/> {t('Sign out')}</button></div><OwnerDashboard salonId={salonId} role={role}/></div>;
