@@ -158,16 +158,23 @@ function Shell() {
         setCustomerName(memberships?.length ? '' : (fullName?.trim() ?? ''));
       }
     };
-    void client.auth.getSession().then(({ data }) => {
-      if (!authEventReceived) {
-        void syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.user_metadata?.full_name);
-      }
-    });
+    // Subscribe before reading the session so no auth event is missed during startup.
     const { data: authListener } = client.auth.onAuthStateChange((event, session) => {
       authEventReceived = true;
       if (event === 'PASSWORD_RECOVERY') setPasswordRecoveryOpen(true);
       setIsAuthenticated(Boolean(session?.user));
       void syncCustomerSession(session?.user.id, session?.user.email, session?.user.user_metadata?.full_name);
+    });
+    void client.auth.getSession().then(({ data }) => {
+      if (!authEventReceived) {
+        void syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.user_metadata?.full_name);
+      }
+      // Supabase may process the recovery URL before React subscribes to auth events.
+      // Detect the recovery marker as a fallback once the recovery session is available.
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const recoveryInUrl = hashParams.get('type') === 'recovery'
+        || new URLSearchParams(window.location.search).get('type') === 'recovery';
+      if (recoveryInUrl && data.session?.user) setPasswordRecoveryOpen(true);
     });
     return () => { active = false; authListener.subscription.unsubscribe(); };
   }, []);
