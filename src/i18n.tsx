@@ -216,6 +216,7 @@ const ar: Record<string, string> = {
   "Job title (Arabic)": "المسمى الوظيفي (بالعربية)",
   "Photo URL": "رابط الصورة",
   "Staff photo": "صورة الموظف",
+  "Choose photo": "اختيار صورة الموظف",
   "PNG, JPG or WebP · Max 5 MB": "PNG أو JPG أو WebP · الحد الأقصى 5 ميجابايت",
   "Selected photo": "الصورة المحددة",
   "Please choose a PNG, JPG, or WebP image up to 5 MB.": "يرجى اختيار صورة PNG أو JPG أو WebP بحجم لا يتجاوز 5 ميجابايت.",
