@@ -58,7 +58,7 @@ export function StaffAccountControls({ salonId }: { salonId: string }) {
       if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
       if (person.account_linked) throw new Error('This staff profile is already linked to an account.');
       await accountAction({ action: 'invite', salon_id: salonId, staff_id: person.id, email, access_role: person.access_role });
-      setMessage(t('Verification email sent. Ask the staff member to open the link and set a password.'));
+      setMessage(t('Email saved. Check your email and click Confirm & Set Your Password.'));
       await reload();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to send staff invitation.'); }
     finally { setBusyId(null); }
