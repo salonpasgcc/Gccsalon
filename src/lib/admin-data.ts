@@ -119,6 +119,30 @@ export async function saveManagedStaff(
   return { ...(data as Omit<ManagedStaff, 'account_linked'>), account_linked: false };
 }
 
+export async function uploadManagedStaffPhoto(salonId: string, staffId: string, file: File): Promise<string> {
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!allowedTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
+    throw new Error('Please choose a PNG, JPG, or WebP image up to 5 MB.');
+  }
+  const db = client();
+  const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+  const path = `${salonId}/staff/${staffId}/${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await db.storage.from('salon-assets').upload(path, file, {
+    contentType: file.type,
+    cacheControl: '3600',
+    upsert: false,
+  });
+  if (uploadError) throw new Error(uploadError.message);
+  const photoUrl = db.storage.from('salon-assets').getPublicUrl(path).data.publicUrl;
+  const { error: updateError } = await db.from('staff').update({ avatar_url: photoUrl })
+    .eq('id', staffId).eq('salon_id', salonId);
+  if (updateError) {
+    await db.storage.from('salon-assets').remove([path]);
+    throw new Error(updateError.message);
+  }
+  return photoUrl;
+}
+
 export async function setManagedStaffActive(salonId: string, id: string, isActive: boolean): Promise<void> {
   const { error } = await client().from('staff').update({ is_active: isActive }).eq('id', id).eq('salon_id', salonId);
   if (error) throw new Error(error.message);
