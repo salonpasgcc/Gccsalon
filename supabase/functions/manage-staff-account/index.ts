@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
         { staff_id: staffId, salon_id: salonId, email, access_role: role }, { onConflict: "staff_id" });
       if (linkError) throw linkError;
       const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-        redirectTo: "https://gccsalon.vercel.app",
+        redirectTo: "https://gccsalon.vercel.app/?view=team",
         data: { salon_id: salonId, staff_id: staffId, invited_by: authData.user.id },
       });
       if (inviteError) {
