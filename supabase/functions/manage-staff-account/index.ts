@@ -62,7 +62,7 @@ Deno.serve(async (req: Request) => {
 
     if (!staffId) return json({ error: "Missing staff ID." }, 400);
     const { data: staff, error: staffError } = await admin.from("staff")
-      .select("id,profile_id,is_active").eq("id", staffId).eq("salon_id", salonId).maybeSingle();
+      .select("id,profile_id,is_active,display_name").eq("id", staffId).eq("salon_id", salonId).maybeSingle();
     if (staffError || !staff) return json({ error: "Staff profile not found." }, 404);
 
     if (action === "invite") {
@@ -86,13 +86,69 @@ Deno.serve(async (req: Request) => {
       return json({ success: true, message: "Invitation sent." });
     }
 
+    if (action === "create_with_password") {
+      if (!staff.is_active) return json({ error: "Activate the staff profile before creating a login." }, 400);
+      if (staff.profile_id) return json({ error: "This staff profile is already linked to an account." }, 409);
+      const email = String(body.email ?? "").trim().toLowerCase();
+      const password = String(body.password ?? "");
+      const role = String(body.access_role ?? "staff");
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
+      if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
+      if (!["staff", "cashier", "manager"].includes(role)) return json({ error: "Invalid staff role." }, 400);
+
+      // Owner confirms the address belongs to the staff member; this action skips email verification.
+      const { error: linkError } = await admin.from("staff_account_links").upsert(
+        { staff_id: staffId, salon_id: salonId, email, access_role: role }, { onConflict: "staff_id" });
+      if (linkError) throw linkError;
+
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email, password, email_confirm: true,
+        user_metadata: { salon_id: salonId, staff_id: staffId, invited_by: authData.user.id,
+          staff_password_set: false, must_change_password: true },
+      });
+      if (createError || !created.user) {
+        await admin.from("staff_account_links").delete().eq("staff_id", staffId).eq("salon_id", salonId);
+        if (createError) throw createError;
+        throw new Error("Unable to create the staff login.");
+      }
+
+      const userId = created.user.id;
+      const { error: profileError } = await admin.from("profiles").upsert(
+        { id: userId, full_name: staff.display_name }, { onConflict: "id" });
+      let staffUpdateError: Error | null = null;
+      let memberError: Error | null = null;
+      if (!profileError) {
+        const result = await admin.from("staff").update({ profile_id: userId })
+          .eq("id", staffId).eq("salon_id", salonId);
+        staffUpdateError = result.error;
+      }
+      if (!profileError && !staffUpdateError) {
+        const result = await admin.from("salon_members").upsert(
+          { salon_id: salonId, user_id: userId, role, is_active: true }, { onConflict: "salon_id,user_id" });
+        memberError = result.error;
+      }
+      if (profileError || staffUpdateError || memberError) {
+        await admin.from("staff").update({ profile_id: null }).eq("id", staffId).eq("salon_id", salonId);
+        await admin.from("salon_members").delete().eq("salon_id", salonId).eq("user_id", userId);
+        await admin.from("staff_account_links").delete().eq("staff_id", staffId).eq("salon_id", salonId);
+        await admin.auth.admin.deleteUser(userId);
+        throw profileError ?? staffUpdateError ?? memberError;
+      }
+      return json({ success: true, requires_password_change: true });
+    }
+
     if (action === "reset_password") {
-      if (!staff.profile_id) return json({ error: "This staff member has not completed account verification yet." }, 400);
+      if (!staff.profile_id) return json({ error: "This staff member has not completed account setup yet." }, 400);
       const password = String(body.password ?? "");
       if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
-      const { error } = await admin.auth.admin.updateUserById(staff.profile_id, { password });
+      const { data: target, error: targetError } = await admin.auth.admin.getUserById(staff.profile_id);
+      if (targetError || !target.user) throw targetError ?? new Error("Staff account not found.");
+      const { error } = await admin.auth.admin.updateUserById(staff.profile_id, {
+        password,
+        user_metadata: { ...target.user.user_metadata, staff_password_set: false, must_change_password: true },
+      });
       if (error) throw error;
-      return json({ success: true });
+      return json({ success: true, requires_password_change: true });
     }
 
     if (action === "disable" || action === "enable") {
