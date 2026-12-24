@@ -177,7 +177,7 @@ Deno.serve(async (req: Request) => {
         .select("id").eq("salon_id", salonId).eq("staff_id", staffId).limit(1).maybeSingle();
       if (bookingError) throw bookingError;
       if (linkedBooking) {
-        return json({ error: "This staff profile has booking history and cannot be permanently deleted. Keep it in Deactivated Staff to preserve records." }, 409);
+        return json({ error: "This staff profile has booking history and cannot be permanently deleted. Keep it in Deactivated Staff to preserve records." });
       }
 
       let targetUserId: string | null = staff.profile_id ?? null;
@@ -185,7 +185,7 @@ Deno.serve(async (req: Request) => {
         const { data: target, error: targetError } = await admin.auth.admin.getUserById(targetUserId);
         if (targetError || !target.user) throw targetError ?? new Error("Linked staff login was not found.");
         if (target.user.user_metadata?.salon_id !== salonId || target.user.user_metadata?.staff_id !== staffId) {
-          return json({ error: "The linked login could not be safely verified. Contact support before deleting this profile." }, 409);
+          return json({ error: "The linked login could not be safely verified. Contact support before deleting this profile." });
         }
       } else {
         const { data: link, error: linkError } = await admin.from("staff_account_links")
