@@ -92,7 +92,7 @@ Deno.serve(async (req: Request) => {
       const email = String(body.email ?? "").trim().toLowerCase();
       const password = String(body.password ?? "");
       const role = String(body.access_role ?? "staff");
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
       if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
       if (!["staff", "cashier", "manager"].includes(role)) return json({ error: "Invalid staff role." }, 400);
 
