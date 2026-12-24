@@ -114,7 +114,7 @@ export async function saveManagedStaff(
   const query = staff.id
     ? client().from('staff').update(payload).eq('id', staff.id).eq('salon_id', salonId)
     : client().from('staff').insert(payload);
-  const { data, error } = await query.select('id,salon_id,display_name,role_title,avatar_url,rating,is_active').single();
+  const { data, error } = await query.select('id,salon_id,display_name,display_name_ar,role_title,role_title_ar,avatar_url,rating,is_active').single();
   if (error) throw new Error(error.message);
   return { ...(data as Omit<ManagedStaff, 'account_linked'>), account_linked: false };
 }
