@@ -16,7 +16,6 @@ import { SettingsPanel } from './SettingsPanel';
 import { useBrand } from '../brand';
 import { Settings } from '../brand';
 import { ActivityHistory } from './ActivityHistory';
-import { StaffAccountControls } from './StaffAccountControls';
 import { ReviewsModeration } from './ReviewsModeration';
 import { DailyClosing } from './DailyClosing';
 import { useI18n } from '../i18n';
@@ -287,7 +286,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         </nav>
 
         {tab === 'services' && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
-        {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} canManageAccounts={role === 'owner'} />{role === 'owner' && <StaffAccountControls salonId={salonId} />}</div>}
+        {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} canManageAccounts={role === 'owner'} /></div>}
         {tab === 'schedule' && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} /></div>}
         {tab === 'settings' && role === 'owner' && <div className="mt-6"><SettingsPanel salonId={salonId} isOwner /></div>}
         {tab === 'reviews' && role === 'owner' && <ReviewsModeration salonId={salonId} />}
