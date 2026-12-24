@@ -531,7 +531,6 @@ const ar: Record<string, string> = {
   'Change password': 'تغيير كلمة المرور',
   'You can change your password whenever you need.': 'يمكنك تغيير كلمة المرور في أي وقت.',
   'New password (at least 8 characters)': 'كلمة مرور جديدة (8 أحرف على الأقل)',
-  'Update password': 'تحديث كلمة المرور',
   'Your password has been changed successfully.': 'تم تغيير كلمة المرور بنجاح.',
   'Unable to change your password. Please try again.': 'تعذر تغيير كلمة المرور. يرجى المحاولة مرة أخرى.',
 };
