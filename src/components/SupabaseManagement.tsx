@@ -84,7 +84,19 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
   useEffect(()=>{void reload();},[salonId]);
   const startNew=()=>{setPhotoFile(null);setLoginEmail('');setInitialPassword('');setAccessRole('staff');setEditing({id:'',salon_id:salonId,display_name:'',display_name_ar:'',role_title:'Specialist',role_title_ar:'',avatar_url:null,rating:5,is_active:true});};
   const submit=async(event:FormEvent)=>{event.preventDefault();if(!editing)return;setBusy(true);setError('');try{const isNew=!editing.id; if(isNew && canManageAccounts){const normalizedEmail=loginEmail.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail))throw new Error('Enter a valid email address.');if(initialPassword.length<8)throw new Error('Password must be at least 8 characters.');}const saved=await saveManagedStaff(salonId,editing);if(photoFile)await uploadManagedStaffPhoto(salonId,saved.id,photoFile);if(isNew && canManageAccounts){if(!supabase)throw new Error('Supabase is not configured.');const {data,error}=await supabase.functions.invoke('manage-staff-account',{body:{action:'create_with_password',salon_id:salonId,staff_id:saved.id,email:loginEmail.trim().toLowerCase(),password:initialPassword,access_role:accessRole}});if(error)throw error;if(data?.error)throw new Error(data.error);}setPhotoFile(null);setLoginEmail('');setInitialPassword('');setEditing(null);await reload();}catch(e){setError(e instanceof Error?t(e.message):t('Unable to save staff.'));}finally{setBusy(false);}};
-  const toggle=async(s:ManagedStaff)=>{setBusy(true);setError('');try{await setManagedStaffActive(salonId,s.id,!s.is_active);await reload();}catch(e){setError(e instanceof Error?e.message:t('Unable to update staff.'));}finally{setBusy(false);}};
+  const toggle=async(s:ManagedStaff)=>{
+    setBusy(true);setError('');
+    try{
+      await setManagedStaffActive(salonId,s.id,!s.is_active);
+      const account=accountInfo[s.id];
+      if(canManageAccounts&&account?.is_linked){
+        const action=s.is_active?'disable':'enable';
+        await runStaffAccountAction({action,salon_id:salonId,staff_id:s.id});
+      }
+      await reload();
+    }catch(e){setError(e instanceof Error?e.message:t('Unable to update staff.'));}
+    finally{setBusy(false);}
+  };
   const resetStaffPassword=async(s:ManagedStaff)=>{
     const password=window.prompt(t('Enter a new temporary password (at least 8 characters).'));
     if(password===null)return;
@@ -125,7 +137,6 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
       <button onClick={()=>{setPhotoFile(null);setEditing({...s})}} className="text-xs text-pearl-300 hover:text-gold-300">{t('Edit')}</button>
       {canManageAccounts && accountInfo[s.id]?.is_linked && <button disabled={busy} onClick={()=>void resetStaffPassword(s)} className="flex items-center gap-1 text-xs text-pearl-300 hover:text-gold-300"><KeyRound size={12}/>{t('Reset Password')}</button>}
       <button disabled={busy} onClick={()=>void toggle(s)} className="text-xs text-pearl-300 hover:text-gold-300">{s.is_active?t('Deactivate'):t('Activate')}</button>
-      {canManageAccounts && accountInfo[s.id]?.is_linked && <button disabled={busy} onClick={()=>void toggleStaffAccount(s)} className="flex items-center gap-1 text-xs text-pearl-300 hover:text-gold-300">{accountInfo[s.id].is_enabled?<><ShieldOff size={12}/>{t('Disable login')}</>:<><ShieldCheck size={12}/>{t('Reactivate login')}</>}</button>}
     </div></article>)}</div>
     {loading&&<p className="text-sm text-pearl-400" >{t('Loading staff…')}</p>}{!loading&&!items.length&&<p className="text-sm text-pearl-400" >{t('No staff found.')}</p>}
   </div>;
