@@ -50,7 +50,7 @@ export function SupabaseServicesManager({ salonId }: { salonId: string }) {
   </div>;
 }
 
-type StaffAccountInfo = { email: string; is_linked: boolean; is_enabled: boolean };
+type StaffAccountInfo = { email: string; access_role: 'staff'|'cashier'|'manager'; is_linked: boolean; is_enabled: boolean };
 async function runStaffAccountAction(payload: Record<string, unknown>) {
   if (!supabase) throw new Error('Supabase is not configured.');
   const { data, error } = await supabase.functions.invoke('manage-staff-account', { body: payload });
@@ -68,22 +68,24 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
   const [error,setError]=useState('');
   const [photoFile,setPhotoFile]=useState<File|null>(null);
   const [loginEmail,setLoginEmail]=useState('');
+  const [editEmail,setEditEmail]=useState('');
   const [initialPassword,setInitialPassword]=useState('');
   const [accessRole,setAccessRole]=useState<'staff'|'cashier'|'manager'>('staff');
+  const [editAccessRole,setEditAccessRole]=useState<'staff'|'cashier'|'manager'>('staff');
   const [accountInfo,setAccountInfo]=useState<Record<string,StaffAccountInfo>>({});
   const reload=async()=>{setLoading(true);try{
     const staff=await listManagedStaff(salonId); setItems(staff);
     if(canManageAccounts){
       const result=await runStaffAccountAction({action:'list',salon_id:salonId});
-      const rows=(result.accounts??[]) as {staff_id:string;email:string;is_linked:boolean;is_enabled:boolean}[];
-      setAccountInfo(Object.fromEntries(rows.map(row=>[row.staff_id,{email:row.email,is_linked:row.is_linked,is_enabled:row.is_enabled}])));
+      const rows=(result.accounts??[]) as {staff_id:string;email:string;access_role:'staff'|'cashier'|'manager';is_linked:boolean;is_enabled:boolean}[];
+      setAccountInfo(Object.fromEntries(rows.map(row=>[row.staff_id,{email:row.email,access_role:row.access_role,is_linked:row.is_linked,is_enabled:row.is_enabled}])));
     }
     setError('');
   }catch(e){setError(e instanceof Error?e.message:t('Unable to load staff.'));}
   finally{setLoading(false);}};
   useEffect(()=>{void reload();},[salonId]);
-  const startNew=()=>{setPhotoFile(null);setLoginEmail('');setInitialPassword('');setAccessRole('staff');setEditing({id:'',salon_id:salonId,display_name:'',display_name_ar:'',role_title:'Specialist',role_title_ar:'',avatar_url:null,rating:5,is_active:true});};
-  const submit=async(event:FormEvent)=>{event.preventDefault();if(!editing)return;setBusy(true);setError('');try{const isNew=!editing.id; if(isNew && canManageAccounts){const normalizedEmail=loginEmail.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail))throw new Error('Enter a valid email address.');if(initialPassword.length<8)throw new Error('Password must be at least 8 characters.');}const saved=await saveManagedStaff(salonId,editing);if(photoFile)await uploadManagedStaffPhoto(salonId,saved.id,photoFile);if(isNew && canManageAccounts){if(!supabase)throw new Error('Supabase is not configured.');const {data,error}=await supabase.functions.invoke('manage-staff-account',{body:{action:'create_with_password',salon_id:salonId,staff_id:saved.id,email:loginEmail.trim().toLowerCase(),password:initialPassword,access_role:accessRole}});if(error)throw error;if(data?.error)throw new Error(data.error);}setPhotoFile(null);setLoginEmail('');setInitialPassword('');setEditing(null);await reload();}catch(e){setError(e instanceof Error?t(e.message):t('Unable to save staff.'));}finally{setBusy(false);}};
+  const startNew=()=>{setPhotoFile(null);setLoginEmail('');setEditEmail('');setInitialPassword('');setAccessRole('staff');setEditAccessRole('staff');setEditing({id:'',salon_id:salonId,display_name:'',display_name_ar:'',role_title:'Specialist',role_title_ar:'',avatar_url:null,rating:5,is_active:true});};
+  const submit=async(event:FormEvent)=>{event.preventDefault();if(!editing)return;setBusy(true);setError('');try{const isNew=!editing.id; if(isNew && canManageAccounts){const normalizedEmail=loginEmail.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail))throw new Error('Enter a valid email address.');if(initialPassword.length<8)throw new Error('Password must be at least 8 characters.');}const saved=await saveManagedStaff(salonId,editing);if(photoFile)await uploadManagedStaffPhoto(salonId,saved.id,photoFile);if(canManageAccounts){if(!supabase)throw new Error('Supabase is not configured.');const payload=isNew?{action:'create_with_password',salon_id:salonId,staff_id:saved.id,email:loginEmail.trim().toLowerCase(),password:initialPassword,access_role:accessRole}:{action:'update_details',salon_id:salonId,staff_id:saved.id,email:editEmail.trim().toLowerCase(),access_role:editAccessRole};const {data,error}=await supabase.functions.invoke('manage-staff-account',{body:payload});if(error)throw error;if(data?.error)throw new Error(data.error);}setPhotoFile(null);setLoginEmail('');setEditEmail('');setInitialPassword('');setEditing(null);await reload();}catch(e){setError(e instanceof Error?t(e.message):t('Unable to save staff.'));}finally{setBusy(false);}};
   const toggle=async(s:ManagedStaff)=>{
     setBusy(true);setError('');
     try{
@@ -123,9 +125,14 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
         <label><span className="micro-label mb-2 block">{t('Login role')}</span><select className="field" value={accessRole} onChange={e=>setAccessRole(e.target.value as 'staff'|'cashier'|'manager')}><option value="staff">{t('Staff')}</option><option value="cashier">{t('Cashier')}</option><option value="manager">{t('Manager')}</option></select></label>
         <p className="text-xs text-pearl-400 sm:col-span-2">{t('The owner sets the initial password. Give it to the staff member privately; they must change it after their first sign-in.')}</p>
       </>}
+      {canManageAccounts && editing.id && <>
+        <label><span className="micro-label mb-2 block">{t('Staff login email')}</span><input required type="email" className="field" value={editEmail} onChange={e=>setEditEmail(e.target.value)} autoComplete="email" placeholder="name@example.com"/></label>
+        <label><span className="micro-label mb-2 block">{t('Login role')}</span><select className="field" value={editAccessRole} onChange={e=>setEditAccessRole(e.target.value as 'staff'|'cashier'|'manager')}><option value="staff">{t('Staff')}</option><option value="cashier">{t('Cashier')}</option><option value="manager">{t('Manager')}</option></select></label>
+        <p className="text-xs text-pearl-400 sm:col-span-2">{t('Changing the login email updates the staff sign-in email. Password changes are handled with Reset Password.')}</p>
+      </>}
     </div><div className="mt-4 flex gap-3"><button disabled={busy} className="btn-gold flex items-center gap-2 px-5 py-2.5 text-sm"><Save size={14}/>{t("Save to database")}</button><button type="button" onClick={()=>{setPhotoFile(null);setEditing(null)}} className="btn-ghost flex items-center gap-2 px-5 py-2.5 text-sm"><X size={14}/> Cancel</button></div></form>}
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map(s=><article key={s.id} className="glass flex items-center gap-4 rounded-2xl p-4"><img src={s.avatar_url||'https://placehold.co/96x96?text=Staff'} alt={s.display_name} className="h-14 w-14 rounded-full object-cover" /><div className="min-w-0 flex-1"><p className="truncate font-medium text-pearl-50">{isArabic ? (s.display_name_ar || s.display_name) : s.display_name}</p><p className="text-xs text-pearl-300">{isArabic ? (s.role_title_ar || s.role_title || 'Specialist') : (s.role_title || 'Specialist')}</p><p className="mt-1 text-[11px] text-gold-300">★ {Number(s.rating).toFixed(1)}</p></div><div className="flex flex-col gap-2 items-start">
-      <button onClick={()=>{setPhotoFile(null);setEditing({...s})}} className="text-xs text-pearl-300 hover:text-gold-300">{t('Edit')}</button>
+      <button onClick={()=>{setPhotoFile(null);setEditEmail(accountInfo[s.id]?.email??'');setEditAccessRole((accountInfo[s.id]?.access_role??'staff') as 'staff'|'cashier'|'manager');setEditing({...s})}} className="text-xs text-pearl-300 hover:text-gold-300">{t('Edit')}</button>
       {canManageAccounts && <button disabled={busy} onClick={()=>void resetStaffPassword(s)} className="flex items-center gap-1 text-xs text-pearl-300 hover:text-gold-300"><KeyRound size={12}/>{t('Reset Password')}</button>}
       <button disabled={busy} onClick={()=>void toggle(s)} className="text-xs text-pearl-300 hover:text-gold-300">{s.is_active?t('Deactivate'):t('Activate')}</button>
     </div></article>)}</div>
