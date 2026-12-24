@@ -12,7 +12,7 @@ import { I18nProvider, useI18n } from './i18n';
 type View = 'portal' | 'dashboard';
 
 // Keep auth emails on the public production domain, never a protected Vercel preview URL.
-const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app';
+const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app/?view=team';
 
 function TopBar({ view, setView, customerEmail, isAuthenticated, canAccessDashboard, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; isAuthenticated: boolean; canAccessDashboard: boolean; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
   const { bookings } = useStore();
@@ -103,7 +103,7 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, canAccessDashbo
 }
 
 function Shell() {
-  const [view, setView] = useState<View>('portal');
+  const [view, setView] = useState<View>(() => new URLSearchParams(window.location.search).get('view') === 'team' ? 'dashboard' : 'portal');
   const [tenant, setTenant] = useState<Awaited<ReturnType<typeof resolveSalonTenant>>>(null);
   const [tenantLoading, setTenantLoading] = useState(true);
   const [tenantError, setTenantError] = useState('');
