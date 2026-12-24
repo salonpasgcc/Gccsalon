@@ -211,7 +211,13 @@ function Shell() {
               setPasswordRecoveryBusy(true);
               setPasswordRecoveryMessage('');
               try {
-                const { error } = await supabase.auth.updateUser({ password: newPassword });
+                const { data: recoveryUser } = await supabase.auth.getUser();
+                const { error } = await supabase.auth.updateUser({
+                  password: newPassword,
+                  ...(recoveryUser.user?.invited_at
+                    ? { data: { ...recoveryUser.user.user_metadata, staff_password_set: true } }
+                    : {}),
+                });
                 if (error) throw error;
                 setPasswordRecoveryMessage(t('Password updated successfully. You can now sign in with your new password.'));
                 setNewPassword('');
