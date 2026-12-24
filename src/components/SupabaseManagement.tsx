@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { KeyRound, Pencil, Plus, Power, Save, X } from 'lucide-react';
+import { Archive, KeyRound, Pencil, Plus, Power, Save, Trash2, Users, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { supabase } from '../lib/supabase';
 import {
@@ -73,6 +73,7 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
   const [accessRole,setAccessRole]=useState<'staff'|'cashier'|'manager'>('staff');
   const [editAccessRole,setEditAccessRole]=useState<'staff'|'cashier'|'manager'>('staff');
   const [accountInfo,setAccountInfo]=useState<Record<string,StaffAccountInfo>>({});
+  const [staffView,setStaffView]=useState<'active'|'deactivated'>('active');
   const reload=async()=>{setLoading(true);try{
     const staff=await listManagedStaff(salonId); setItems(staff);
     if(canManageAccounts){
@@ -99,6 +100,16 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
     }catch(e){setError(e instanceof Error?e.message:t('Unable to update staff.'));}
     finally{setBusy(false);}
   };
+  const permanentlyDeleteStaff=async(s:ManagedStaff)=>{
+    const confirmed=window.confirm(t('Permanently delete this staff profile? This is only allowed when no bookings are linked. This action cannot be undone.'));
+    if(!confirmed)return;
+    setBusy(true);setError('');
+    try{
+      await runStaffAccountAction({action:'delete_permanently',salon_id:salonId,staff_id:s.id});
+      await reload();
+    }catch(e){setError(e instanceof Error?t(e.message):t('Unable to permanently delete staff.'));}
+    finally{setBusy(false);}
+  };
   const resetStaffPassword=async(s:ManagedStaff)=>{
     const password=window.prompt(t('Enter a new temporary password (at least 8 characters).'));
     if(password===null)return;
@@ -110,7 +121,11 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
   };
 
   return <div className="space-y-4" dir={dir}>
-    <div className="flex items-center justify-between"><p className="text-sm text-pearl-300">{items.filter(s=>s.is_active).length} {t('active of')} {items.length} {t('staff')} · Supabase</p><button onClick={startNew} className="btn-gold flex items-center gap-2 px-4 py-2.5 text-sm"><Plus size={14}/>{t('Add Staff')}</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-pearl-300">{items.filter(s=>s.is_active).length} {t('active of')} {items.length} {t('staff')} · Supabase</p><button onClick={startNew} className="btn-gold flex items-center gap-2 px-4 py-2.5 text-sm"><Plus size={14}/>{t('Add Staff')}</button></div>
+    <div className="flex gap-2 border-b border-white/10 pb-3">
+      <button onClick={()=>setStaffView('active')} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm ${staffView==='active'?'bg-gold-400/15 text-gold-300':'text-pearl-300 hover:bg-white/5'}`}><Users size={14}/>{t('Active Staff')} ({items.filter(s=>s.is_active).length})</button>
+      <button onClick={()=>setStaffView('deactivated')} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm ${staffView==='deactivated'?'bg-gold-400/15 text-gold-300':'text-pearl-300 hover:bg-white/5'}`}><Archive size={14}/>{t('Deactivated Staff')} ({items.filter(s=>!s.is_active).length})</button>
+    </div>
     {error&&<p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
     {editing&&<form onSubmit={submit} className="glass rounded-2xl p-5"><div className="grid gap-4 sm:grid-cols-2">
       <label><span className="micro-label mb-2 block">{t('Full name (English)')}</span><input required className="field" value={editing.display_name} onChange={e=>setEditing({...editing,display_name:e.target.value})}/></label>
@@ -131,11 +146,16 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
         <p className="text-xs text-pearl-400 sm:col-span-2">{t('Changing the login email updates the staff sign-in email. Password changes are handled with Reset Password.')}</p>
       </>}
     </div><div className="mt-4 flex gap-3"><button disabled={busy} className="btn-gold flex items-center gap-2 px-5 py-2.5 text-sm"><Save size={14}/>{t("Save to database")}</button><button type="button" onClick={()=>{setPhotoFile(null);setEditing(null)}} className="btn-ghost flex items-center gap-2 px-5 py-2.5 text-sm"><X size={14}/> Cancel</button></div></form>}
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map(s=><article key={s.id} className="glass flex items-center gap-4 rounded-2xl p-4"><img src={s.avatar_url||'https://placehold.co/96x96?text=Staff'} alt={s.display_name} className="h-14 w-14 rounded-full object-cover" /><div className="min-w-0 flex-1"><p className="truncate font-medium text-pearl-50">{isArabic ? (s.display_name_ar || s.display_name) : s.display_name}</p><p className="text-xs text-pearl-300">{isArabic ? (s.role_title_ar || s.role_title || 'Specialist') : (s.role_title || 'Specialist')}</p><p className="mt-1 text-[11px] text-gold-300">★ {Number(s.rating).toFixed(1)}</p></div><div className="flex flex-col gap-2 items-start">
-      <button onClick={()=>{setPhotoFile(null);setEditEmail(accountInfo[s.id]?.email??'');setEditAccessRole((accountInfo[s.id]?.access_role??'staff') as 'staff'|'cashier'|'manager');setEditing({...s})}} className="text-xs text-pearl-300 hover:text-gold-300">{t('Edit')}</button>
-      {canManageAccounts && <button disabled={busy} onClick={()=>void resetStaffPassword(s)} className="flex items-center gap-1 text-xs text-pearl-300 hover:text-gold-300"><KeyRound size={12}/>{t('Reset Password')}</button>}
-      <button disabled={busy} onClick={()=>void toggle(s)} className="text-xs text-pearl-300 hover:text-gold-300">{s.is_active?t('Deactivate'):t('Activate')}</button>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.filter(s=>staffView==='active'?s.is_active:!s.is_active).map(s=><article key={s.id} className="glass flex items-center gap-4 rounded-2xl p-4"><img src={s.avatar_url||'https://placehold.co/96x96?text=Staff'} alt={s.display_name} className="h-14 w-14 rounded-full object-cover" /><div className="min-w-0 flex-1"><p className="truncate font-medium text-pearl-50">{isArabic ? (s.display_name_ar || s.display_name) : s.display_name}</p><p className="text-xs text-pearl-300">{isArabic ? (s.role_title_ar || s.role_title || 'Specialist') : (s.role_title || 'Specialist')}</p><p className="mt-1 text-[11px] text-gold-300">★ {Number(s.rating).toFixed(1)}</p></div><div className="flex flex-col gap-2 items-start">
+      {staffView==='active' ? <>
+        <button onClick={()=>{setPhotoFile(null);setEditEmail(accountInfo[s.id]?.email??'');setEditAccessRole((accountInfo[s.id]?.access_role??'staff') as 'staff'|'cashier'|'manager');setEditing({...s})}} className="text-xs text-pearl-300 hover:text-gold-300">{t('Edit')}</button>
+        {canManageAccounts && <button disabled={busy} onClick={()=>void resetStaffPassword(s)} className="flex items-center gap-1 text-xs text-pearl-300 hover:text-gold-300"><KeyRound size={12}/>{t('Reset Password')}</button>}
+        <button disabled={busy} onClick={()=>void toggle(s)} className="text-xs text-pearl-300 hover:text-gold-300">{t('Deactivate')}</button>
+      </> : <>
+        <button disabled={busy} onClick={()=>void toggle(s)} className="text-xs text-emerald-300 hover:text-emerald-200">{t('Reactivate')}</button>
+        {canManageAccounts && <button disabled={busy} onClick={()=>void permanentlyDeleteStaff(s)} className="flex items-center gap-1 text-xs text-rose-300 hover:text-rose-200"><Trash2 size={12}/>{t('Delete Permanently')}</button>}
+      </>}
     </div></article>)}</div>
-    {loading&&<p className="text-sm text-pearl-400" >{t('Loading staff…')}</p>}{!loading&&!items.length&&<p className="text-sm text-pearl-400" >{t('No staff found.')}</p>}
+    {loading&&<p className="text-sm text-pearl-400" >{t('Loading staff…')}</p>}{!loading&&items.filter(s=>staffView==='active'?s.is_active:!s.is_active).length===0&&<p className="text-sm text-pearl-400">{staffView==='active'?t('No active staff found.'):t('No deactivated staff found.')}</p>}
   </div>;
 }
