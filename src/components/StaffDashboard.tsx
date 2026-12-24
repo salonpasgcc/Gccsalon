@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, LogOut, RefreshCw } from 'lucide-react';
+import { CalendarDays, KeyRound, LogOut, RefreshCw } from 'lucide-react';
 import type { BookingStatus } from '../data';
 import { formatDateLabel, formatTime } from '../data';
 import { listStaffBookings, updateManagedBookingStatus, type StaffBooking } from '../lib/admin-data';
@@ -14,6 +14,9 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordMessage, setPasswordMessage] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
 
   const reload = async () => {
     setLoading(true);
@@ -34,6 +37,19 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     if (!supabase) return;
     const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
     if (signOutError) setError(t('Unable to sign out. Please try again.'));
+  };
+
+  const changeOwnPassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!supabase || newPassword.length < 8) { setError(t('Password must be at least 8 characters.')); return; }
+    setPasswordBusy(true); setError(''); setPasswordMessage('');
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword, data: { staff_password_set: true, must_change_password: false } });
+      if (updateError) throw updateError;
+      setNewPassword('');
+      setPasswordMessage(t('Your password has been changed successfully.'));
+    } catch { setError(t('Unable to change your password. Please try again.')); }
+    finally { setPasswordBusy(false); }
   };
 
   const updateStatus = async (booking: StaffBooking, status: BookingStatus) => {
@@ -65,6 +81,12 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
         </div>
 
         {error && <p role="alert" className="mt-5 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-200">{error}</p>}
+        <form onSubmit={changeOwnPassword} className="glass mt-6 rounded-2xl p-4">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-pearl-50"><KeyRound size={15}/>{t('Change password')}</h2>
+          <p className="mt-1 text-xs text-pearl-400">{t('You can change your password whenever you need.')}</p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row"><input type="password" minLength={8} required autoComplete="new-password" className="field flex-1" placeholder={t('New password (at least 8 characters)')} value={newPassword} onChange={e=>setNewPassword(e.target.value)}/><button disabled={passwordBusy} className="btn-gold px-4 py-2 text-xs">{passwordBusy?t('Please wait…'):t('Update password')}</button></div>
+          {passwordMessage && <p role="status" className="mt-2 text-xs text-emerald-300">{passwordMessage}</p>}
+        </form>
 
         <section className="mt-7 space-y-3">
           {bookings.map((booking) => {
