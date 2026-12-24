@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Pencil, Plus, Power, Save, X } from 'lucide-react';
+import { KeyRound, Pencil, Plus, Power, Save, ShieldCheck, ShieldOff, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { supabase } from '../lib/supabase';
 import {
@@ -50,6 +50,15 @@ export function SupabaseServicesManager({ salonId }: { salonId: string }) {
   </div>;
 }
 
+type StaffAccountInfo = { email: string; is_linked: boolean; is_enabled: boolean };
+async function runStaffAccountAction(payload: Record<string, unknown>) {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  const { data, error } = await supabase.functions.invoke('manage-staff-account', { body: payload });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
 export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { salonId: string; canManageAccounts?: boolean }) {
   const { t, dir, isArabic } = useI18n();
   const [items,setItems]=useState<ManagedStaff[]>([]);
@@ -61,11 +70,40 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
   const [loginEmail,setLoginEmail]=useState('');
   const [initialPassword,setInitialPassword]=useState('');
   const [accessRole,setAccessRole]=useState<'staff'|'cashier'|'manager'>('staff');
-  const reload=async()=>{setLoading(true);try{setItems(await listManagedStaff(salonId));setError('');}catch(e){setError(e instanceof Error?e.message:t('Unable to load staff.'));}finally{setLoading(false);}};
+  const [accountInfo,setAccountInfo]=useState<Record<string,StaffAccountInfo>>({});
+  const reload=async()=>{setLoading(true);try{
+    const staff=await listManagedStaff(salonId); setItems(staff);
+    if(canManageAccounts){
+      const result=await runStaffAccountAction({action:'list',salon_id:salonId});
+      const rows=(result.accounts??[]) as {staff_id:string;email:string;is_linked:boolean;is_enabled:boolean}[];
+      setAccountInfo(Object.fromEntries(rows.map(row=>[row.staff_id,{email:row.email,is_linked:row.is_linked,is_enabled:row.is_enabled}])));
+    }
+    setError('');
+  }catch(e){setError(e instanceof Error?e.message:t('Unable to load staff.'));}
+  finally{setLoading(false);}};
   useEffect(()=>{void reload();},[salonId]);
   const startNew=()=>{setPhotoFile(null);setLoginEmail('');setInitialPassword('');setAccessRole('staff');setEditing({id:'',salon_id:salonId,display_name:'',display_name_ar:'',role_title:'Specialist',role_title_ar:'',avatar_url:null,rating:5,is_active:true});};
   const submit=async(event:FormEvent)=>{event.preventDefault();if(!editing)return;setBusy(true);setError('');try{const isNew=!editing.id; if(isNew && canManageAccounts){const normalizedEmail=loginEmail.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail))throw new Error('Enter a valid email address.');if(initialPassword.length<8)throw new Error('Password must be at least 8 characters.');}const saved=await saveManagedStaff(salonId,editing);if(photoFile)await uploadManagedStaffPhoto(salonId,saved.id,photoFile);if(isNew && canManageAccounts){if(!supabase)throw new Error('Supabase is not configured.');const {data,error}=await supabase.functions.invoke('manage-staff-account',{body:{action:'create_with_password',salon_id:salonId,staff_id:saved.id,email:loginEmail.trim().toLowerCase(),password:initialPassword,access_role:accessRole}});if(error)throw error;if(data?.error)throw new Error(data.error);}setPhotoFile(null);setLoginEmail('');setInitialPassword('');setEditing(null);await reload();}catch(e){setError(e instanceof Error?t(e.message):t('Unable to save staff.'));}finally{setBusy(false);}};
   const toggle=async(s:ManagedStaff)=>{setBusy(true);setError('');try{await setManagedStaffActive(salonId,s.id,!s.is_active);await reload();}catch(e){setError(e instanceof Error?e.message:t('Unable to update staff.'));}finally{setBusy(false);}};
+  const resetStaffPassword=async(s:ManagedStaff)=>{
+    const password=window.prompt(t('Enter a new temporary password (at least 8 characters).'));
+    if(password===null)return;
+    if(password.length<8){setError(t('Password must be at least 8 characters.'));return;}
+    setBusy(true);setError('');
+    try{await runStaffAccountAction({action:'reset_password',salon_id:salonId,staff_id:s.id,password});window.alert(t('Temporary password saved. Staff must change it at next sign-in.'));}
+    catch(e){setError(e instanceof Error?e.message:t('Unable to reset staff password.'));}
+    finally{setBusy(false);}
+  };
+  const toggleStaffAccount=async(s:ManagedStaff)=>{
+    const account=accountInfo[s.id];
+    if(!account?.is_linked){setError(t('This staff member has no login account yet.'));return;}
+    const action=account.is_enabled?'disable':'enable';
+    if(action==='disable'&&!window.confirm(t('Disable this staff login immediately?')))return;
+    setBusy(true);setError('');
+    try{await runStaffAccountAction({action,salon_id:salonId,staff_id:s.id});await reload();}
+    catch(e){setError(e instanceof Error?e.message:t('Unable to update staff account.'));}
+    finally{setBusy(false);}
+  };
   return <div className="space-y-4" dir={dir}>
     <div className="flex items-center justify-between"><p className="text-sm text-pearl-300">{items.filter(s=>s.is_active).length} {t('active of')} {items.length} {t('staff')} · Supabase</p><button onClick={startNew} className="btn-gold flex items-center gap-2 px-4 py-2.5 text-sm"><Plus size={14}/>{t('Add Staff')}</button></div>
     {error&&<p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-200">{error}</p>}
@@ -83,7 +121,12 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
         <p className="text-xs text-pearl-400 sm:col-span-2">{t('The owner sets the initial password. Give it to the staff member privately; they must change it after their first sign-in.')}</p>
       </>}
     </div><div className="mt-4 flex gap-3"><button disabled={busy} className="btn-gold flex items-center gap-2 px-5 py-2.5 text-sm"><Save size={14}/>{t("Save to database")}</button><button type="button" onClick={()=>{setPhotoFile(null);setEditing(null)}} className="btn-ghost flex items-center gap-2 px-5 py-2.5 text-sm"><X size={14}/> Cancel</button></div></form>}
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map(s=><article key={s.id} className="glass flex items-center gap-4 rounded-2xl p-4"><img src={s.avatar_url||'https://placehold.co/96x96?text=Staff'} alt={s.display_name} className="h-14 w-14 rounded-full object-cover" /><div className="min-w-0 flex-1"><p className="truncate font-medium text-pearl-50">{isArabic ? (s.display_name_ar || s.display_name) : s.display_name}</p><p className="text-xs text-pearl-300">{isArabic ? (s.role_title_ar || s.role_title || 'Specialist') : (s.role_title || 'Specialist')}</p><p className="mt-1 text-[11px] text-gold-300">★ {Number(s.rating).toFixed(1)}</p></div><div className="flex flex-col gap-2"><button onClick={()=>{setPhotoFile(null);setEditing({...s})}} className="text-xs text-pearl-300 hover:text-gold-300" >{t('Edit')}</button><button disabled={busy} onClick={()=>void toggle(s)} className="text-xs text-pearl-300 hover:text-gold-300">{s.is_active?t('Deactivate'):t('Activate')}</button></div></article>)}</div>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map(s=><article key={s.id} className="glass flex items-center gap-4 rounded-2xl p-4"><img src={s.avatar_url||'https://placehold.co/96x96?text=Staff'} alt={s.display_name} className="h-14 w-14 rounded-full object-cover" /><div className="min-w-0 flex-1"><p className="truncate font-medium text-pearl-50">{isArabic ? (s.display_name_ar || s.display_name) : s.display_name}</p><p className="text-xs text-pearl-300">{isArabic ? (s.role_title_ar || s.role_title || 'Specialist') : (s.role_title || 'Specialist')}</p><p className="mt-1 text-[11px] text-gold-300">★ {Number(s.rating).toFixed(1)}</p></div><div className="flex flex-col gap-2 items-start">
+      <button onClick={()=>{setPhotoFile(null);setEditing({...s})}} className="text-xs text-pearl-300 hover:text-gold-300">{t('Edit')}</button>
+      {canManageAccounts && accountInfo[s.id]?.is_linked && <button disabled={busy} onClick={()=>void resetStaffPassword(s)} className="flex items-center gap-1 text-xs text-pearl-300 hover:text-gold-300"><KeyRound size={12}/>{t('Reset Password')}</button>}
+      <button disabled={busy} onClick={()=>void toggle(s)} className="text-xs text-pearl-300 hover:text-gold-300">{s.is_active?t('Deactivate'):t('Activate')}</button>
+      {canManageAccounts && accountInfo[s.id]?.is_linked && <button disabled={busy} onClick={()=>void toggleStaffAccount(s)} className="flex items-center gap-1 text-xs text-pearl-300 hover:text-gold-300">{accountInfo[s.id].is_enabled?<><ShieldOff size={12}/>{t('Disable login')}</>:<><ShieldCheck size={12}/>{t('Reactivate login')}</>}</button>}
+    </div></article>)}</div>
     {loading&&<p className="text-sm text-pearl-400" >{t('Loading staff…')}</p>}{!loading&&!items.length&&<p className="text-sm text-pearl-400" >{t('No staff found.')}</p>}
   </div>;
 }
