@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { CalendarDays, KeyRound, LogOut, RefreshCw } from 'lucide-react';
 import type { BookingStatus } from '../data';
 import { formatDateLabel, formatTime } from '../data';
@@ -39,7 +39,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     if (signOutError) setError(t('Unable to sign out. Please try again.'));
   };
 
-  const changeOwnPassword = async (event: React.FormEvent) => {
+  const changeOwnPassword = async (event: FormEvent) => {
     event.preventDefault();
     if (!supabase || newPassword.length < 8) { setError(t('Password must be at least 8 characters.')); return; }
     setPasswordBusy(true); setError(''); setPasswordMessage('');
