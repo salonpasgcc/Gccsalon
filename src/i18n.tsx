@@ -150,7 +150,7 @@ const ar: Record<string, string> = {
   "Staff invitation verified": "تم التحقق من دعوة الموظف",
   "Set your password": "عيّن كلمة المرور الخاصة بك",
   "Create your personal password to finish setting up your staff account.": "أنشئ كلمة مرورك الشخصية لإكمال إعداد حساب الموظف.",
-  "New password": "كلمة مرور جديدة",
+
   "Save password & continue": "حفظ كلمة المرور والمتابعة",
   "Staff login access": "صلاحية دخول الموظفين",
   "Owner-only. Assign each staff member a unique email. They can create their login from Team Access, verify that email, then sign in there. Only the exact assigned email can activate access to that staff profile.": "للمالك فقط. خصص بريداً إلكترونياً فريداً لكل موظف. يمكن للموظف إنشاء حسابه من صفحة دخول الفريق والتحقق من البريد ثم تسجيل الدخول. يتم تفعيل الحساب فقط باستخدام البريد المخصص لهذا الملف الوظيفي.",
@@ -279,7 +279,7 @@ const ar: Record<string, string> = {
   "Choose a new password for your owner account.": "اختر كلمة مرور جديدة لحساب المالك.",
   "New password": "كلمة المرور الجديدة",
   "Confirm new password": "تأكيد كلمة المرور الجديدة",
-  "Password must be at least 8 characters.": "يجب ألا تقل كلمة المرور عن 8 أحرف.",
+
   "Passwords do not match.": "كلمتا المرور غير متطابقتين.",
   "Password updated successfully. You can now sign in with your new password.": "تم تحديث كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول باستخدام كلمة المرور الجديدة.",
   "Unable to update your password. Please try again.": "تعذر تحديث كلمة المرور. يرجى المحاولة مرة أخرى.",
