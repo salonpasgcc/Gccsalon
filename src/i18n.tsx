@@ -346,7 +346,7 @@ const ar: Record<string, string> = {
   'Payment follow-up': 'متابعة المدفوعات',
   'unpaid bookings': 'حجوزات غير مدفوعة',
   'No pending payments.': 'لا توجد مدفوعات معلقة.',
-  'Customer Portal': 'بوابة العملاء', 'Owner Dashboard': 'لوحة تحكم المالك',
+  'Customer Portal': 'بوابة العملاء', 'Owner Dashboard': 'لوحة تحكم المالك', 'Team Access': 'دخول الفريق',
   'Sign In': 'تسجيل الدخول', 'Your Visits': 'زياراتك', 'Sign out': 'تسجيل الخروج',
   'Customer account': 'حساب العميل', 'Enter your email and we will send you a secure sign-in link.': 'أدخل بريدك الإلكتروني وسنرسل إليك رابط تسجيل دخول آمن.',
   'Sign-in is not configured yet.': 'لم يتم إعداد تسجيل الدخول بعد.', 'Check your inbox for the secure sign-in link.': 'تحقق من بريدك الوارد للحصول على رابط تسجيل الدخول الآمن.',
