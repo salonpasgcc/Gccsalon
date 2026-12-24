@@ -172,6 +172,60 @@ Deno.serve(async (req: Request) => {
       return json({ success: true });
     }
 
+    if (action === "delete_permanently") {
+      const { data: linkedBooking, error: bookingError } = await admin.from("bookings")
+        .select("id").eq("salon_id", salonId).eq("staff_id", staffId).limit(1).maybeSingle();
+      if (bookingError) throw bookingError;
+      if (linkedBooking) {
+        return json({ error: "This staff profile has booking history and cannot be permanently deleted. Keep it in Deactivated Staff to preserve records." }, 409);
+      }
+
+      let targetUserId: string | null = staff.profile_id ?? null;
+      if (targetUserId) {
+        const { data: target, error: targetError } = await admin.auth.admin.getUserById(targetUserId);
+        if (targetError || !target.user) throw targetError ?? new Error("Linked staff login was not found.");
+        if (target.user.user_metadata?.salon_id !== salonId || target.user.user_metadata?.staff_id !== staffId) {
+          return json({ error: "The linked login could not be safely verified. Contact support before deleting this profile." }, 409);
+        }
+      } else {
+        const { data: link, error: linkError } = await admin.from("staff_account_links")
+          .select("email").eq("salon_id", salonId).eq("staff_id", staffId).maybeSingle();
+        if (linkError) throw linkError;
+        if (link?.email) {
+          const { data: users, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+          if (usersError) throw usersError;
+          const matchingUser = (users.users ?? []).find((user) =>
+            user.email?.toLowerCase() === String(link.email).toLowerCase()
+            && user.user_metadata?.salon_id === salonId
+            && user.user_metadata?.staff_id === staffId
+          );
+          if (matchingUser) targetUserId = matchingUser.id;
+        }
+      }
+
+      if (targetUserId) {
+        await admin.from("salon_members").update({ is_active: false })
+          .eq("salon_id", salonId).eq("user_id", targetUserId);
+        const { error: banError } = await admin.auth.admin.updateUserById(targetUserId, { ban_duration: "876000h" });
+        if (banError) throw banError;
+      }
+
+      // Delete through the verified owner's JWT so staff-table RLS remains enforced.
+      const { data: deletedRows, error: deleteStaffError } = await authClient.from("staff")
+        .delete().eq("id", staffId).eq("salon_id", salonId).select("id");
+      if (deleteStaffError) throw deleteStaffError;
+      if (!deletedRows?.length) throw new Error("Staff profile was not deleted. Refresh and try again.");
+
+      if (targetUserId) {
+        const { error: memberDeleteError } = await admin.from("salon_members").delete()
+          .eq("salon_id", salonId).eq("user_id", targetUserId);
+        if (memberDeleteError) throw memberDeleteError;
+        const { error: authDeleteError } = await admin.auth.admin.deleteUser(targetUserId);
+        if (authDeleteError) throw authDeleteError;
+      }
+      return json({ success: true, deleted: true });
+    }
+
     if (action === "reset_password") {
       const password = String(body.password ?? "");
       if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
