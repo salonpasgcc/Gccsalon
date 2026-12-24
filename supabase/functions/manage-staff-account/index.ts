@@ -1,0 +1,134 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "https://gccsalon.vercel.app",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { ...cors, "Content-Type": "application/json" },
+  });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) return json({ error: "Server admin key is not configured. Contact the system administrator." }, 503);
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const token = authHeader.replace(/^Bearer\s+/i, "");
+    if (!token) return json({ error: "Sign in as the salon owner." }, 401);
+
+    const authClient = createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
+    const { data: authData, error: authError } = await authClient.auth.getUser(token);
+    if (authError || !authData.user) return json({ error: "Your session is invalid. Please sign in again." }, 401);
+
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const body = await req.json();
+    const salonId = String(body.salon_id ?? "");
+    const staffId = String(body.staff_id ?? "");
+    const action = String(body.action ?? "");
+    if (!salonId) return json({ error: "Missing salon ID." }, 400);
+
+    const { data: owner, error: ownerError } = await admin.from("salon_members")
+      .select("role,is_active").eq("salon_id", salonId).eq("user_id", authData.user.id).maybeSingle();
+    if (ownerError || owner?.role !== "owner" || owner?.is_active !== true) {
+      return json({ error: "Only an active salon owner can manage staff accounts." }, 403);
+    }
+
+    if (action === "list") {
+      const { data, error } = await admin.from("staff_account_links")
+        .select("staff_id,email,access_role,staff!inner(profile_id)")
+        .eq("salon_id", salonId);
+      if (error) throw error;
+      const accounts = [];
+      for (const link of data ?? []) {
+        const staff = Array.isArray(link.staff) ? link.staff[0] : link.staff;
+        let enabled = false;
+        if (staff?.profile_id) {
+          const { data: membership } = await admin.from("salon_members").select("is_active")
+            .eq("salon_id", salonId).eq("user_id", staff.profile_id).maybeSingle();
+          enabled = membership?.is_active === true;
+        }
+        accounts.push({ staff_id: link.staff_id, email: link.email, access_role: link.access_role,
+          is_linked: Boolean(staff?.profile_id), is_enabled: enabled });
+      }
+      return json({ accounts });
+    }
+
+    if (!staffId) return json({ error: "Missing staff ID." }, 400);
+    const { data: staff, error: staffError } = await admin.from("staff")
+      .select("id,profile_id,is_active").eq("id", staffId).eq("salon_id", salonId).maybeSingle();
+    if (staffError || !staff) return json({ error: "Staff profile not found." }, 404);
+
+    if (action === "invite") {
+      if (!staff.is_active) return json({ error: "Activate the staff profile before sending an invitation." }, 400);
+      if (staff.profile_id) return json({ error: "This staff profile is already linked to an account." }, 409);
+      const email = String(body.email ?? "").trim().toLowerCase();
+      const role = String(body.access_role ?? "staff");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
+      if (!["staff", "cashier", "manager"].includes(role)) return json({ error: "Invalid staff role." }, 400);
+      const { error: linkError } = await admin.from("staff_account_links").upsert(
+        { staff_id: staffId, salon_id: salonId, email, access_role: role }, { onConflict: "staff_id" });
+      if (linkError) throw linkError;
+      const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+        redirectTo: "https://gccsalon.vercel.app",
+        data: { salon_id: salonId, staff_id: staffId, invited_by: authData.user.id },
+      });
+      if (inviteError) {
+        await admin.from("staff_account_links").delete().eq("staff_id", staffId).eq("salon_id", salonId);
+        throw inviteError;
+      }
+      return json({ success: true, message: "Invitation sent." });
+    }
+
+    if (action === "reset_password") {
+      if (!staff.profile_id) return json({ error: "This staff member has not completed account verification yet." }, 400);
+      const password = String(body.password ?? "");
+      if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
+      const { error } = await admin.auth.admin.updateUserById(staff.profile_id, { password });
+      if (error) throw error;
+      return json({ success: true });
+    }
+
+    if (action === "disable" || action === "enable") {
+      if (!staff.profile_id) return json({ error: "No linked login account exists for this staff profile." }, 400);
+      const enabled = action === "enable";
+      const { error: membershipError } = await admin.from("salon_members")
+        .update({ is_active: enabled }).eq("salon_id", salonId).eq("user_id", staff.profile_id);
+      if (membershipError) throw membershipError;
+      const { error: authAdminError } = await admin.auth.admin.updateUserById(staff.profile_id, {
+        ban_duration: enabled ? "none" : "876000h",
+      });
+      if (authAdminError) {
+        await admin.from("salon_members").update({ is_active: !enabled })
+          .eq("salon_id", salonId).eq("user_id", staff.profile_id);
+        throw authAdminError;
+      }
+      return json({ success: true, enabled });
+    }
+
+    if (action === "role") {
+      const role = String(body.access_role ?? "");
+      if (!staff.profile_id || !["staff", "cashier", "manager"].includes(role)) {
+        return json({ error: "Cannot update role for this account." }, 400);
+      }
+      const { error } = await admin.from("salon_members").update({ role })
+        .eq("salon_id", salonId).eq("user_id", staff.profile_id);
+      if (error) throw error;
+      const { error: linkError } = await admin.from("staff_account_links")
+        .update({ access_role: role }).eq("salon_id", salonId).eq("staff_id", staffId);
+      if (linkError) throw linkError;
+      return json({ success: true });
+    }
+
+    return json({ error: "Unsupported action." }, 400);
+  } catch (error) {
+    console.error("manage-staff-account:", error);
+    return json({ error: error instanceof Error ? error.message : "Unable to manage staff account." }, 400);
+  }
+});
