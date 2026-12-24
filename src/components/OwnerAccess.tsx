@@ -58,7 +58,8 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       if (!id) { setRole(null); setNeedsPassword(false); setError(''); setChecking(false); return; }
       try {
         const { data: currentUser } = await client.auth.getUser();
-        if (currentUser.user?.invited_at && currentUser.user.user_metadata?.staff_password_set !== true) {
+        if (currentUser.user?.user_metadata?.must_change_password === true ||
+            (currentUser.user?.invited_at && currentUser.user.user_metadata?.staff_password_set !== true)) {
           if (alive) { setNeedsPassword(true); setRole(null); setError(''); setChecking(false); }
           return;
         }
@@ -110,7 +111,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       if (!current.user) throw new Error('Your invitation session has expired. Open the invitation email again.');
       const { error: updateError } = await supabase.auth.updateUser({
         password: newPassword,
-        data: { ...current.user.user_metadata, staff_password_set: true },
+        data: { ...current.user.user_metadata, staff_password_set: true, must_change_password: false },
       });
       if (updateError) throw updateError;
       const nextRole = await resolveSalonRole(salonId, current.user.id);
