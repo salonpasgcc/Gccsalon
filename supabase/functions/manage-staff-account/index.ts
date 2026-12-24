@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
     if (action === "update_details") {
       const email = String(body.email ?? "").trim().toLowerCase();
       const role = String(body.access_role ?? "staff");
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
+      if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
       if (!["staff", "cashier", "manager"].includes(role)) return json({ error: "Invalid staff role." }, 400);
 
       const { data: existingLink, error: existingLinkError } = await admin.from("staff_account_links")
