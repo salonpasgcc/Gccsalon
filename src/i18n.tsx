@@ -127,6 +127,17 @@ const ar: Record<string, string> = {
   "Account linked": "الحساب مرتبط",
   "Owner-only. Assign each staff member a unique email. They can create their login from Team Access, verify that email, then sign in there. Only the exact assigned email can activate access to that staff profile. Once linked, deactivate the staff profile to revoke access. Email changes do not transfer an already linked account.": "للمالك فقط. خصص بريداً إلكترونياً فريداً لكل موظف. يمكن للموظف إنشاء حسابه من صفحة دخول الفريق والتحقق من البريد ثم تسجيل الدخول. يتم تفعيل الحساب فقط باستخدام البريد المخصص لهذا الملف. بعد ربط الحساب، عطّل ملف الموظف لإلغاء الصلاحية. تغيير البريد لا ينقل الحساب المرتبط بالفعل.",
 
+  "Team Calendar": "تقويم الفريق",
+  "View the team schedule. Other specialists’ appointments are read-only.": "اعرض جدول الفريق. مواعيد الأخصائيين الآخرين للعرض فقط.",
+  "Previous day": "اليوم السابق",
+  "Next day": "اليوم التالي",
+  "List View": "عرض القائمة",
+  "Timeline View": "عرض الجدول الزمني",
+  "All times are shown in the salon timezone (Asia/Dubai).": "تُعرض جميع الأوقات حسب المنطقة الزمنية للصالون (آسيا/دبي).",
+  "Loading team calendar…": "جارٍ تحميل تقويم الفريق…",
+  "No team appointments for this day.": "لا توجد مواعيد للفريق في هذا اليوم.",
+  "Read only": "للعرض فقط",
+  "Your booking": "حجزك",
   "Unable to load your appointments.": "تعذر تحميل مواعيدك.",
   "Unable to update appointment status.": "تعذر تحديث حالة الموعد.",
 
