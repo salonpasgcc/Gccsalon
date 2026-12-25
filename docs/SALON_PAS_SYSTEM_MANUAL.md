@@ -37,6 +37,7 @@
 18. [Troubleshooting](#18-troubleshooting--استكشاف-الأخطاء-وإصلاحها)
 19. [Daily standard operating procedures](#19-daily-standard-operating-procedures--إجراءات-التشغيل-اليومية)
 20. [Release and documentation notes](#20-release-and-documentation-notes--ملاحظات-الإصدارات-والتوثيق)
+21. [Salon photo gallery](#21-salon-photo-gallery--معرض-صور-الصالون)
 
 ---
 
@@ -636,3 +637,46 @@ If a problem persists, capture the relevant screen without exposing passwords, p
 
 **Related procedure:** [Booking and Daily Operations Workflow](BOOKING_AND_DAILY_OPERATIONS_WORKFLOW.md)  
 **الإجراء المرتبط:** [سير عمل الحجوزات والعمليات اليومية](BOOKING_AND_DAILY_OPERATIONS_WORKFLOW.md)
+
+
+---
+
+## 21. Salon photo gallery | معرض صور الصالون
+
+### Owner workflow | إجراءات المالك
+
+1. Sign in using the salon owner account.
+2. Open **Owner Dashboard → Salon Gallery**.
+3. Choose **Add Gallery Photo** and select a JPG, PNG, or WebP image up to 5 MB.
+4. Choose a category:
+   - **Interior** — reception, styling stations, treatment rooms, and facilities.
+   - **Our Work** — finished hair, nail, facial, and spa results. Obtain customer permission before publishing identifiable customer photos.
+   - **Our Team** — team and specialist portraits.
+   - **Ambience** — atmosphere, details, and salon experience.
+5. Add an English title/caption and, where possible, the Arabic title/caption.
+6. Select **Upload Photo**. The image is stored in this salon's own Supabase Storage project.
+7. Use the ordering arrows to move a photo. Use the visibility control to hide or show it on the public website. Use Delete to permanently remove the gallery record and its stored image.
+
+Only the salon owner can manage the gallery. Public visitors can view active photos only. Hidden photos remain available in Owner Dashboard but are not shown publicly. The customer website displays the gallery between the hero introduction and the service catalogue. Selecting an image opens a larger lightbox view.
+
+### سير عمل المالك | Owner workflow
+
+1. سجّل الدخول باستخدام حساب مالك الصالون.
+2. افتح **لوحة المالك ← معرض الصالون**.
+3. اختر **إضافة صورة إلى المعرض** وحدد صورة JPG أو PNG أو WebP بحجم لا يتجاوز 5 ميجابايت.
+4. اختر الفئة المناسبة:
+   - **التصميم الداخلي** — الاستقبال ومحطات تصفيف الشعر وغرف العلاج والمرافق.
+   - **أعمالنا** — نتائج الشعر والأظافر والعناية بالبشرة والسبا. احصل على موافقة العميل قبل نشر الصور التي تكشف هويته.
+   - **فريقنا** — صور أعضاء الفريق والأخصائيين.
+   - **الأجواء** — أجواء الصالون والتفاصيل وتجربة الزيارة.
+5. أضف عنواناً ووصفاً بالإنجليزية، وأضف النص العربي متى أمكن.
+6. اختر **رفع الصورة**. تُحفظ الصورة في مساحة التخزين الخاصة بمشروع Supabase لهذا الصالون.
+7. استخدم أسهم الترتيب لنقل الصورة. استخدم خيار الظهور لإخفائها أو عرضها على الموقع العام. يؤدي خيار الحذف إلى حذف سجل الصورة والملف المخزن نهائياً.
+
+يقتصر التحكم في المعرض على مالك الصالون. ويمكن للزوار مشاهدة الصور النشطة فقط. تبقى الصور المخفية متاحة في لوحة المالك ولا تظهر للعامة. يظهر المعرض في موقع العملاء بين قسم المقدمة وقائمة الخدمات. وعند اختيار صورة، تُفتح بحجم أكبر.
+
+### Data isolation and image handling | عزل البيانات والتعامل مع الصور
+
+Every client deployment uses its own GitHub repository, Vercel project, Supabase project, and storage. Gallery records are scoped to the salon ID, and the gallery table uses row-level security: public visitors can read active records, while only the salon owner role can create, update, or delete gallery records. Do not upload confidential documents, payment card data, or images without the necessary rights and consent.
+
+يستخدم كل عميل مستودع GitHub ومشروع Vercel ومشروع Supabase ومساحة تخزين مستقلة. ترتبط سجلات المعرض بمعرّف الصالون، ويُطبّق أمان مستوى الصفوف على الجدول: يمكن للزوار قراءة السجلات النشطة، بينما يقتصر إنشاء السجلات وتعديلها وحذفها على مالك الصالون. لا ترفع مستندات سرية أو بيانات بطاقات الدفع أو صوراً دون امتلاك الحقوق والموافقات اللازمة.
