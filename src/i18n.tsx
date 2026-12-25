@@ -650,6 +650,8 @@ const ar: Record<string, string> = {
   "Unable to load user access.": "تعذر تحميل صلاحيات المستخدمين.",
   "Unable to save permissions.": "تعذر حفظ الصلاحيات.",
   "Owner only": "للمالك فقط",
+  "Access daily closing and opening cash": "الوصول إلى الإغلاق اليومي والنقد الافتتاحي",
+  "Service staff access is controlled by assigned services and the staff portal.": "يتم التحكم في صلاحيات موظفي تقديم الخدمات من خلال الخدمات المعيّنة وبوابة الفريق.",
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
