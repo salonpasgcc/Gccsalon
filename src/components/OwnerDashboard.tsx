@@ -28,7 +28,7 @@ type PaymentMethodFilter = 'All' | 'Cash' | 'Card';
 
 const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
 
-export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owner' | 'manager' | 'cashier' }) {
+export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owner' | 'manager' | 'cashier' | 'reception' }) {
   const { bookings, services, specialists, setBookingPayment, setBookingStatus, loadManagedBookings, toastApi } = useStore();
   const { t, dir } = useI18n();
   const { toast } = toastApi;
@@ -57,7 +57,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const [unreadBookingIds, setUnreadBookingIds] = useState<string[]>([]);
   const knownBookingIds = useRef<Set<string> | null>(null);
   const [notificationsReady, setNotificationsReady] = useState(false);
-  const isCashier = role === 'cashier';
+  const isCashier = role === 'cashier' || role === 'reception';
 
   useEffect(() => {
     let active = true;
