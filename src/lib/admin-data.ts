@@ -230,6 +230,7 @@ export type StaffBooking = {
   endTime: string;
   customerName: string;
   status: BookingStatus;
+  isOwnBooking: boolean;
 };
 
 /** Staff-only, minimal team-calendar data returned by a role-checked RPC. */
@@ -250,6 +251,7 @@ export async function listStaffTeamCalendar(salonId: string, day: string): Promi
     specialist_name_ar: string | null;
     service_names: string | null;
     service_names_ar: string | null;
+    is_own_booking: boolean;
   }) => {
     const starts = new Date(row.starts_at);
     const ends = new Date(row.ends_at);
@@ -265,6 +267,7 @@ export async function listStaffTeamCalendar(salonId: string, day: string): Promi
       endTime: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ends),
       customerName: row.customer_name,
       status: bookingStatusFromDb(row.booking_status),
+      isOwnBooking: row.is_own_booking,
     };
   });
 }
