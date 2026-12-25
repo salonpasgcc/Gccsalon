@@ -649,6 +649,7 @@ const ar: Record<string, string> = {
   "Permissions saved. Changes are enforced by the database and recorded in Activity History.": "تم حفظ الصلاحيات. تُطبّق التغييرات على مستوى قاعدة البيانات وتُسجّل في سجل النشاط.",
   "Unable to load user access.": "تعذر تحميل صلاحيات المستخدمين.",
   "Unable to save permissions.": "تعذر حفظ الصلاحيات.",
+  "Owner only": "للمالك فقط",
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
