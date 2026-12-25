@@ -223,6 +223,7 @@ export type StaffBooking = {
   specialistId: string;
   specialistName: string;
   specialistNameAr: string;
+  specialistAvatarUrl: string | null;
   serviceNames: string[];
   serviceNamesAr: string[];
   date: string;
@@ -249,6 +250,7 @@ export async function listStaffTeamCalendar(salonId: string, day: string): Promi
     specialist_id: string;
     specialist_name: string;
     specialist_name_ar: string | null;
+    specialist_avatar_url: string | null;
     service_names: string | null;
     service_names_ar: string | null;
     is_own_booking: boolean;
@@ -260,6 +262,7 @@ export async function listStaffTeamCalendar(salonId: string, day: string): Promi
       specialistId: row.specialist_id,
       specialistName: row.specialist_name,
       specialistNameAr: row.specialist_name_ar ?? '',
+      specialistAvatarUrl: row.specialist_avatar_url ?? null,
       serviceNames: row.service_names ? row.service_names.split(', ') : [],
       serviceNamesAr: row.service_names_ar ? row.service_names_ar.split(', ') : [],
       date: day,
