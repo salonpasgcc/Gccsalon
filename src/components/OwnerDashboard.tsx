@@ -495,7 +495,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 })}
                 <div className="flex justify-between px-3 pt-1 text-sm font-medium text-pearl-50">
                   <span>{t('Total')}</span>
-                  <span className="text-gold-300">{formatPrice(bookingTotal(detail, services))}</span>
+                  <span className="text-gold-300">{formatPrice(bookingTotal(detail, services), cur)}</span>
                 </div>
               </div>
             </div>
