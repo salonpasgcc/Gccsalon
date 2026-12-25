@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BadgeDollarSign, Bell, CalendarCheck, CreditCard, DollarSign, Plus, ReceiptText, Search, Users, X,
+  BadgeDollarSign, Bell, CalendarCheck, CreditCard, DollarSign, Plus, ReceiptText, Search, Users, Wallet, X,
 } from 'lucide-react';
 import { useStore } from '../store';
 import {
@@ -322,7 +322,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 <p className="mt-1 text-xs text-pearl-400">{salesSummary.count} {t('paid bookings')}</p>
               </div>
               <div className="glass rounded-2xl p-5">
-                <div className="flex items-center gap-2 text-pearl-300"><DollarSign size={15} /><p className="micro-label">{t('Cash')}</p></div>
+                <div className="flex items-center gap-2 text-pearl-300"><Wallet size={15} /><p className="micro-label">{t('Cash')}</p></div>
                 <p className="mt-3 text-2xl font-semibold text-pearl-50">{formatPrice(salesSummary.cash, cur)}</p>
               </div>
               <div className="glass rounded-2xl p-5">
