@@ -551,7 +551,6 @@ const ar: Record<string, string> = {
   'Profile': 'الملف الشخصي',
   'View profile': 'عرض الملف الشخصي',
   'Logout': 'تسجيل الخروج',
-  'Cancel': 'إلغاء',
   'Change password': 'تغيير كلمة المرور',
   'You can change your password whenever you need.': 'يمكنك تغيير كلمة المرور في أي وقت.',
   'New password (at least 8 characters)': 'كلمة مرور جديدة (8 أحرف على الأقل)',
