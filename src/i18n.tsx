@@ -180,13 +180,14 @@ const ar: Record<string, string> = {
   "Owner-only. Assign a unique email and role to each team member. Managers manage salon operations, cashiers can view bookings and record payments only, and staff can view their assigned appointments. Access is activated only after the assigned email is verified. Deactivate the staff profile to revoke access.": "للمالك فقط. خصص بريداً إلكترونياً فريداً وصلاحية لكل عضو في الفريق. يدير المدير عمليات الصالون، ويمكن لأمين الصندوق عرض الحجوزات وتسجيل المدفوعات فقط، بينما يمكن للموظف عرض المواعيد المخصصة له. يتم تفعيل الدخول بعد التحقق من البريد الإلكتروني المخصص. عطّل ملف الموظف لإلغاء الصلاحية.",
   "Team role updated. The new permissions apply to the next request.": "تم تحديث صلاحية الفريق. ستُطبق الصلاحيات الجديدة في الطلب التالي.",
   "Cashier": "أمين الصندوق",
+  "Reception": "موظف الاستقبال",
   "Unable to sign out. Please try again.": "تعذر تسجيل الخروج. يُرجى المحاولة مرة أخرى.",
   "You have been signed out.": "تم تسجيل خروجك بنجاح.",
 
   "Cashier Workspace": "مساحة عمل أمين الصندوق",
   "Staff": "موظف",
   "Manager": "مدير",
-  "This account has no active owner, manager, cashier, or staff access. Team members must use the verified email assigned by the salon owner.": "لا يملك هذا الحساب صلاحية نشطة كمالك أو مدير أو أمين صندوق أو موظف. يجب على أعضاء الفريق استخدام البريد الإلكتروني الموثق الذي خصصه مالك الصالون.",
+  "This account has no active owner, manager, cashier, reception, or staff access. Team members must use the verified email assigned by the salon owner.": "لا يملك هذا الحساب صلاحية نشطة كمالك أو مدير أو أمين صندوق أو موظف. يجب على أعضاء الفريق استخدام البريد الإلكتروني الموثق الذي خصصه مالك الصالون.",
 
   "Supabase is not configured.": "لم يتم إعداد Supabase.",
   "Unable to load staff operations.": "تعذر تحميل إعدادات الموظفين.",
