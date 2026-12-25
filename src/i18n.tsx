@@ -657,8 +657,6 @@ const ar: Record<string, string> = {
   "Set up your salon": "إعداد الصالون",
   "Create the salon profile and the first Owner account. This setup is available only once.": "أنشئ ملف الصالون وحساب المالك الأول. هذا الإعداد متاح مرة واحدة فقط.",
   "Salon information": "معلومات الصالون",
-  "Salon name (English)": "اسم الصالون (بالإنجليزية)",
-  "Salon name (Arabic)": "اسم الصالون (بالعربية)",
   "Country": "الدولة",
   "City": "المدينة",
   "Salon mobile number": "رقم هاتف الصالون",
