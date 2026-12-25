@@ -91,8 +91,8 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
           <span className="text-xs font-semibold text-slate-600">{dayLabel}</span>
         </div>
         <div className="flex rounded-full border border-slate-200 p-1">
-          <button onClick={()=>setView('timeline')} className={`rounded-full px-4 py-2 text-xs ${view==='timeline'?'bg-slate-900 text-white':'text-slate-600'}`}><Columns3 size={13} className="mr-1 inline"/>{t('Day')}</button>
-          <button onClick={()=>setView('list')} className={`rounded-full px-4 py-2 text-xs ${view==='list'?'bg-slate-900 text-white':'text-slate-600'}`}><LayoutList size={13} className="mr-1 inline"/>{t('List')}</button>
+          <button onClick={()=>setView('timeline')} className={`rounded-full px-4 py-2 text-xs ${view==='timeline'?'bg-slate-900 text-white':'text-slate-600'}`}><Columns3 size={13} className="mr-1 inline"/>{isArabic?'اليوم':'Day'}</button>
+          <button onClick={()=>setView('list')} className={`rounded-full px-4 py-2 text-xs ${view==='list'?'bg-slate-900 text-white':'text-slate-600'}`}><LayoutList size={13} className="mr-1 inline"/>{isArabic?'القائمة':'List'}</button>
         </div>
       </section>
       <p className="mt-2 text-[11px] text-slate-500">{t('All times are shown in the salon timezone (Asia/Dubai).')}</p>
@@ -105,7 +105,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
             <div className="sticky left-0 z-30 w-16 shrink-0 border-r border-slate-200 bg-white"/>
             {groups.map((g,i)=><div key={g.id} className="w-[230px] shrink-0 border-r border-slate-100 px-3 py-3 text-center">
               {g.avatar?<img src={g.avatar} alt="" className="mx-auto h-12 w-12 rounded-full border-2 object-cover" style={{borderColor:COLORS[i%COLORS.length]}}/>:<div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full text-sm font-bold text-white" style={{backgroundColor:COLORS[i%COLORS.length]}}>{g.name.slice(0,1)}</div>}
-              <div className="mt-1 truncate text-xs font-semibold">{g.name}</div><div className="text-[10px] text-slate-500">{g.items.length} {t('appointments')}</div>
+              <div className="mt-1 truncate text-xs font-semibold">{g.name}</div><div className="text-[10px] text-slate-500">{g.items.length} {isArabic?'مواعيد':'appointments'}</div>
             </div>)}
           </div>
           <div className="flex">
