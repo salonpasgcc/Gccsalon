@@ -303,6 +303,11 @@ function Shell() {
                   if (membershipError) throw membershipError;
                   if (!membership?.is_active || !['owner', 'manager', 'reception', 'cashier', 'staff'].includes(membership.role)) {
                     await supabase.auth.signOut({ scope: 'local' });
+                    setIsAuthenticated(false);
+                    setCustomerEmail(null);
+                    setCustomerName('');
+                    setCustomerAuthOpen(true);
+                    setView('portal');
                     setCustomerAuthMessage(t('This account does not have active team access. Use the customer sign-in or ask the salon owner to assign your team account.'));
                     return;
                   }
