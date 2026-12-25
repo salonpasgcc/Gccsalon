@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarDays, ChevronDown, KeyRound, LayoutDashboard, LogIn, LogOut, Mail, Moon, Sun, UserRound, X } from 'lucide-react';
+import { ChevronDown, KeyRound, LogIn, LogOut, Mail, Moon, Sun, UserRound, X } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { CustomerPortal } from './components/CustomerPortal';
 import { ToastStack } from './Toast';
