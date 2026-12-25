@@ -12,7 +12,7 @@ type TimeOffRow = { id: string; starts_at: string; ends_at: string; reason: stri
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DEFAULT_DAY: DaySchedule = { off: false, start: '09:00', end: '18:00' };
 
-export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
+export function SupabaseStaffOperations({ salonId, canManageAssignments = true }: { salonId: string; canManageAssignments?: boolean }) {
   const { t, dir, isArabic } = useI18n();
   const [staff, setStaff] = useState<StaffRow[]>([]);
   const [services, setServices] = useState<ServiceRow[]>([]);
@@ -129,15 +129,17 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
       const insertHours = await supabase.from('staff_working_hours').insert(rows);
       if (insertHours.error) throw new Error(t('Unable to save staff schedule.'));
 
-      const deleteAssignments = await supabase.from('staff_services').delete().eq('salon_id', salonId).eq('staff_id', selected);
-      if (deleteAssignments.error) throw new Error(t('Unable to save staff schedule.'));
-      if (assigned.length) {
-        const insertAssignments = await supabase.from('staff_services').insert(
-          assigned.map((service_id) => ({ salon_id: salonId, staff_id: selected, service_id })),
-        );
-        if (insertAssignments.error) throw new Error(t('Unable to save staff schedule.'));
+      if (canManageAssignments) {
+        const deleteAssignments = await supabase.from('staff_services').delete().eq('salon_id', salonId).eq('staff_id', selected);
+        if (deleteAssignments.error) throw new Error(t('Unable to save staff schedule.'));
+        if (assigned.length) {
+          const insertAssignments = await supabase.from('staff_services').insert(
+            assigned.map((service_id) => ({ salon_id: salonId, staff_id: selected, service_id })),
+          );
+          if (insertAssignments.error) throw new Error(t('Unable to save staff schedule.'));
+        }
       }
-      setMessage(t('Schedule and service assignments saved.'));
+      setMessage(canManageAssignments ? t('Schedule and service assignments saved.') : t('Staff working hours and time off saved.'));
     } catch (cause) {
       setError(cause instanceof Error && cause.message === t('End time must be later than start time for every working day.') ? cause.message : t('Unable to save staff schedule.'));
     } finally { setSaving(false); }
@@ -162,10 +164,10 @@ export function SupabaseStaffOperations({ salonId }: { salonId: string }) {
         </div>)}
       </div>
     </div>
-    <div className="glass rounded-2xl p-5">
+    {canManageAssignments && <div className="glass rounded-2xl p-5">
       <h3 className="mb-3 text-sm font-medium text-pearl-50">{t('Services this specialist can perform')}</h3>
       {activeServices.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{activeServices.map((service) => <label key={service.id} className="flex items-center gap-3 rounded-xl border border-white/10 p-3 text-sm text-pearl-200"><input type="checkbox" checked={assigned.includes(service.id)} onChange={(event) => setAssigned((current) => event.target.checked ? [...current, service.id] : current.filter((id) => id !== service.id))}/ >{isArabic && service.name_ar ? service.name_ar : service.name}</label>)}</div> : <p className="text-sm text-pearl-400" >{t('No active services. Add services first.')}</p>}
-    </div>
+    </div>}
     <div className="glass rounded-2xl p-5">
       <h3 className="mb-3 text-sm font-medium text-pearl-50">{t('Time off & leave')}</h3>
       <p className="mb-4 text-xs leading-5 text-pearl-400">{t('Add a date and time range when this specialist cannot accept bookings.')}</p>
