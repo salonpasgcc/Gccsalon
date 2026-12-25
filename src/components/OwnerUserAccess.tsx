@@ -36,7 +36,7 @@ const groups: { title: string; permissions: { key: PermissionKey; label: string 
   { title: 'Finance', permissions: [
     { key: 'finance_view', label: 'View sales and revenue' },
     { key: 'expenses_manage', label: 'Manage expenses' },
-    { key: 'daily_closing_manage', label: 'Manage daily opening and closing' },
+    { key: 'daily_closing_manage', label: 'Access daily closing and opening cash' },
   ] },
   { title: 'Administration', permissions: [
     { key: 'reviews_manage', label: 'Moderate reviews and ratings' },
@@ -95,7 +95,7 @@ export function OwnerUserAccess({ salonId }: Props) {
   };
 
   const setPermission = (user: AccessUser, key: PermissionKey, checked: boolean) => {
-    if (user.is_owner || ownerOnlyPermissions.includes(key)) return;
+    if (user.is_owner || user.role === 'staff' || ownerOnlyPermissions.includes(key)) return;
     setDrafts((current) => {
       const next = { ...(current[user.user_id] ?? {}) };
       if (checked === Boolean(user.default_permissions[key])) delete next[key];
@@ -106,7 +106,7 @@ export function OwnerUserAccess({ salonId }: Props) {
   };
 
   const resetDefaults = (user: AccessUser) => {
-    if (user.is_owner) return;
+    if (user.is_owner || user.role === 'staff') return;
     setDrafts((current) => ({ ...current, [user.user_id]: {} }));
     setMessage('');
   };
@@ -119,7 +119,7 @@ export function OwnerUserAccess({ salonId }: Props) {
   };
 
   const save = async (user: AccessUser) => {
-    if (!supabase || user.is_owner) return;
+    if (!supabase || user.is_owner || user.role === 'staff') return;
     setSavingId(user.user_id);
     setError('');
     setMessage('');
@@ -204,7 +204,7 @@ export function OwnerUserAccess({ salonId }: Props) {
                               <span className="block">{t(label)}</span>
                               {!user.is_owner && <span className="mt-0.5 block text-[10px] text-pearl-500">{ownerOnlyPermissions.includes(key) ? t('Owner only') : overridden ? t('Custom override') : t('Role default')}</span>}
                             </span>
-                            <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--gold)]" checked={checked} disabled={user.is_owner || !user.is_active || ownerOnlyPermissions.includes(key)}
+                            <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--gold)]" checked={checked} disabled={user.is_owner || user.role === 'staff' || !user.is_active || ownerOnlyPermissions.includes(key)}
                               onChange={(event) => setPermission(user, key, event.target.checked)}/>
                           </label>
                         );
@@ -216,11 +216,13 @@ export function OwnerUserAccess({ salonId }: Props) {
               <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-3">
                 {user.is_owner ? (
                   <p className="flex items-center gap-2 text-xs text-gold-300"><LockKeyhole size={13}/>{t('Owner cannot be deactivated or have permissions changed.')}</p>
+                ) : user.role === 'staff' ? (
+                  <p className="text-xs text-pearl-400">{t('Service staff access is controlled by assigned services and the staff portal.')}</p>
                 ) : (
                   <>
-                    <button type="button" onClick={() => resetDefaults(user)} disabled={!user.is_active || !Object.keys(drafts[user.user_id] ?? {}).length}
+                    <button type="button" onClick={() => resetDefaults(user)} disabled={user.role === 'staff' || !user.is_active || !Object.keys(drafts[user.user_id] ?? {}).length}
                       className="btn-ghost flex items-center gap-2 px-3 py-2 text-xs disabled:opacity-40"><RotateCcw size={13}/>{t('Use role defaults')}</button>
-                    <button type="button" onClick={() => void save(user)} disabled={!user.is_active || !hasChanges(user) || savingId === user.user_id}
+                    <button type="button" onClick={() => void save(user)} disabled={user.role === 'staff' || !user.is_active || !hasChanges(user) || savingId === user.user_id}
                       className="btn-gold flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-40"><Save size={13}/>{savingId === user.user_id ? t('Saving…') : t('Save permissions')}</button>
                   </>
                 )}
