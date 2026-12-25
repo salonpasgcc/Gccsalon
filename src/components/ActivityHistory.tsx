@@ -18,6 +18,13 @@ type ActivityLog = {
 
 function activityRecordLabel(log: ActivityLog, t: (key: string) => string): string {
   if (log.entity_table === 'customers') return t('Customer record');
+  if (log.entity_table === 'staff_services') {
+    if (log.record_label && log.record_label !== 'staff_services record') return log.record_label;
+    const [staffId, serviceId] = log.record_id.split(':');
+    const staffRef = staffId ? staffId.slice(0, 8).toUpperCase() : '—';
+    const serviceRef = serviceId ? serviceId.slice(0, 8).toUpperCase() : '—';
+    return `${t('Staff-service assignment')} · ${t('Staff')} #${staffRef} / ${t('Service')} #${serviceRef}`;
+  }
   if (log.record_label && log.record_label !== 'bookings record') return log.record_label;
   if (log.entity_table === 'bookings') return `${t('Booking')} #${log.record_id.slice(0, 8).toUpperCase()}`;
   if (log.entity_table === 'staff') return `${t('Staff record')} #${log.record_id.slice(0, 8).toUpperCase()}`;
