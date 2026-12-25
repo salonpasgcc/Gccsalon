@@ -17,6 +17,7 @@ import { SettingsPanel } from './SettingsPanel';
 import { useBrand } from '../brand';
 import { Settings } from '../brand';
 import { ActivityHistory } from './ActivityHistory';
+import { OwnerUserAccess } from './OwnerUserAccess';
 import { ReviewsModeration } from './ReviewsModeration';
 import { DailyClosing } from './DailyClosing';
 import { useI18n } from '../i18n';
@@ -37,7 +38,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const cur = settings.currency;
 
   const [view, setView] = useState<ViewMode>('list');
-  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity' | 'reviews' | 'sales' | 'closing' | 'gallery'>('bookings');
+  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity' | 'reviews' | 'sales' | 'closing' | 'gallery' | 'access'>('bookings');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [payFilter, setPayFilter] = useState<PayFilter>('All');
@@ -273,7 +274,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         </div>}
 
         <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-nowrap gap-2 overflow-x-auto pb-2">
-          {(isCashier ? ['schedule' as const, 'bookings' as const, 'closing' as const] : ['schedule', 'bookings', ...(role === 'owner' ? ['sales' as const, 'closing' as const, 'reviews' as const, 'activity' as const] : role === 'manager' ? ['closing' as const] : []), 'services', 'staff', ...(role === 'owner' ? ['gallery' as const, 'settings' as const] : [])] as const).map((tabKey) => (
+          {(isCashier ? ['schedule' as const, 'bookings' as const, 'closing' as const] : ['schedule', 'bookings', ...(role === 'owner' ? ['sales' as const, 'closing' as const, 'reviews' as const, 'activity' as const] : role === 'manager' ? ['closing' as const] : []), 'services', 'staff', ...(role === 'owner' ? ['gallery' as const, 'access' as const, 'settings' as const] : [])] as const).map((tabKey) => (
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}
@@ -281,7 +282,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 tab === tabKey ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
               }`}
             >
-              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : tabKey === 'sales' ? t('Sales & Revenue') : tabKey === 'closing' ? t('Daily Closing') : tabKey === 'gallery' ? t('Salon Gallery') : t(tabKey)}
+              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : tabKey === 'sales' ? t('Sales & Revenue') : tabKey === 'closing' ? t('Daily Closing') : tabKey === 'gallery' ? t('Salon Gallery') : tabKey === 'access' ? t('User Access & Permissions') : t(tabKey)}
             </button>
           ))}
         </nav>
@@ -294,6 +295,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         {tab === 'reviews' && role === 'owner' && <ReviewsModeration salonId={salonId} />}
         {tab === 'closing' && <DailyClosing salonId={salonId} bookings={bookings} services={services} currency={cur} canClose={role === 'owner'} canOpenCash={role === 'owner' || role === 'cashier'} canManageExpenses={role !== 'cashier'} />}
         {tab === 'activity' && role === 'owner' && <ActivityHistory salonId={salonId} />}
+        {tab === 'access' && role === 'owner' && <OwnerUserAccess salonId={salonId} />}
 
         {tab === 'sales' && role === 'owner' && (
           <section className="mt-6 space-y-5">
