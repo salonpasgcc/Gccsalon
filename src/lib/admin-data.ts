@@ -185,9 +185,17 @@ export async function listManagedBookings(salonId: string): Promise<Booking[]> {
   const rows = bookingsResult.data ?? [];
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
-  const linesResult = await db.from('booking_services').select('booking_id,service_id').in('booking_id', ids);
+  const staffIds = Array.from(new Set(rows.map((row) => row.staff_id).filter((id): id is string => Boolean(id))));
+  const [linesResult, staffResult] = await Promise.all([
+    db.from('booking_services').select('booking_id,service_id').in('booking_id', ids),
+    staffIds.length
+      ? db.from('staff').select('id,display_name,display_name_ar').eq('salon_id', salonId).in('id', staffIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
   if (linesResult.error) throw new Error(linesResult.error.message);
+  if (staffResult.error) throw new Error(staffResult.error.message);
   const lines = linesResult.data ?? [];
+  const staffById = new Map((staffResult.data ?? []).map((person) => [person.id, person]));
   const timezone = salonResult.data.timezone as string;
   return rows.map((row) => {
     const when = dateTimeInZone(row.starts_at, timezone);
@@ -195,6 +203,8 @@ export async function listManagedBookings(salonId: string): Promise<Booking[]> {
       id: row.id,
       serviceIds: lines.filter((line) => line.booking_id === row.id).map((line) => line.service_id),
       specialistId: row.staff_id,
+      specialistName: row.staff_id ? staffById.get(row.staff_id)?.display_name ?? null : null,
+      specialistNameAr: row.staff_id ? staffById.get(row.staff_id)?.display_name_ar ?? null : null,
       date: when.date,
       paymentDate: row.paid_at ? dateTimeInZone(row.paid_at, timezone).date : undefined,
       time: when.time,
