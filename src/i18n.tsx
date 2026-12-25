@@ -5,6 +5,13 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  "Please enter your name, a valid mobile number, and a valid email address.": "يرجى إدخال الاسم ورقم هاتف محمول صالح وعنوان بريد إلكتروني صالح.",
+  "Full name": "الاسم الكامل",
+  "Phone": "رقم الهاتف المحمول",
+  "Email": "البريد الإلكتروني",
+  "Continue as Guest": "المتابعة كضيف",
+  "No account needed — enter your contact details to book.": "لا حاجة إلى إنشاء حساب — أدخل بيانات الاتصال لحجز موعد.",
+  "Optional: Sign in or create an account to keep track of your visits.": "اختياري: سجّل الدخول أو أنشئ حساباً لمتابعة زياراتك.",
   "Customer": "العميل",
   "Customer record": "سجل العميل",
   "Staff-service assignment": "تعيين خدمة للموظف",
