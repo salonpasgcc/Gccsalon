@@ -232,7 +232,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="micro-label text-gold-300">{t('Operations Center')}</p>
-            <h1 className="mt-2 font-display text-4xl text-pearl-50">{t(isCashier ? 'Cashier Workspace' : 'Owner Dashboard')}</h1>
+            <h1 className="mt-2 font-display text-4xl text-pearl-50">{t(isCashier ? 'Receptionist / Cashier Workspace' : 'Owner Dashboard')}</h1>
           </div>
           <div className="flex items-center gap-3">
             <div className="relative">
@@ -272,7 +272,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         </div>}
 
         <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-nowrap gap-2 overflow-x-auto pb-2">
-          {(isCashier ? ['bookings' as const, 'closing' as const] : ['schedule', 'bookings', ...(role === 'owner' ? ['sales' as const, 'closing' as const, 'reviews' as const, 'activity' as const] : role === 'manager' ? ['closing' as const] : []), 'services', 'staff', ...(role === 'owner' ? ['settings' as const] : [])] as const).map((tabKey) => (
+          {(isCashier ? ['schedule' as const, 'bookings' as const, 'closing' as const] : ['schedule', 'bookings', ...(role === 'owner' ? ['sales' as const, 'closing' as const, 'reviews' as const, 'activity' as const] : role === 'manager' ? ['closing' as const] : []), 'services', 'staff', ...(role === 'owner' ? ['settings' as const] : [])] as const).map((tabKey) => (
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}
@@ -287,7 +287,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
 
         {tab === 'services' && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
         {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} canManageAccounts={role === 'owner'} /></div>}
-        {tab === 'schedule' && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} /></div>}
+        {tab === 'schedule' && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} canManageAssignments={!isCashier} /></div>}
         {tab === 'settings' && role === 'owner' && <div className="mt-6"><SettingsPanel salonId={salonId} isOwner /></div>}
         {tab === 'reviews' && role === 'owner' && <ReviewsModeration salonId={salonId} />}
         {tab === 'closing' && <DailyClosing salonId={salonId} bookings={bookings} services={services} currency={cur} canClose={role === 'owner'} canOpenCash={role === 'owner' || role === 'cashier'} canManageExpenses={role !== 'cashier'} />}
