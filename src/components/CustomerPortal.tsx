@@ -11,6 +11,7 @@ import { BookingDrawer } from './BookingDrawer';
 import { MyBookings } from './MyBookings';
 import { useI18n } from '../i18n';
 import { supabase } from '../lib/supabase';
+import { SalonGalleryShowcase } from './SalonGallery';
 
 type Filter = 'All' | Category;
 
@@ -71,11 +72,7 @@ export function CustomerPortal({ signedIn, authHidden, customerEmail, customerNa
       {/* HERO */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
-          <img
-            src="https://images.pexels.com/photos/7195803/pexels-photo-7195803.jpeg?auto=compress&cs=tinysrgb&w=1600"
-            alt="LUMIÈRE Atelier interior"
-            className="h-full w-full object-cover opacity-25"
-          />
+          <div className="h-full w-full bg-[radial-gradient(ellipse_at_top,_rgba(212,175,55,0.16),_transparent_55%)]" />
           <div className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-obsidian/80 to-obsidian" />
         </div>
         <div className="relative mx-auto max-w-7xl px-6 pb-20 pt-24 sm:pt-32">
@@ -117,6 +114,9 @@ export function CustomerPortal({ signedIn, authHidden, customerEmail, customerNa
           </div>
         </div>
       </section>
+
+      {/* SALON PHOTO SHOWCASE */}
+      <SalonGalleryShowcase salonId={salonId} />
 
       {/* SERVICES */}
       <section className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
