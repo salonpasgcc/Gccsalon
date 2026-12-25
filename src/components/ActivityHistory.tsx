@@ -16,6 +16,20 @@ type ActivityLog = {
   created_at: string;
 };
 
+function activityRecordLabel(log: ActivityLog, t: (key: string) => string): string {
+  if (log.entity_table === 'customers') return t('Customer record');
+  if (log.record_label && log.record_label !== 'bookings record') return log.record_label;
+  if (log.entity_table === 'bookings') return `${t('Booking')} #${log.record_id.slice(0, 8).toUpperCase()}`;
+  if (log.entity_table === 'staff') return `${t('Staff record')} #${log.record_id.slice(0, 8).toUpperCase()}`;
+  return log.record_label || `${t('Record')} #${log.record_id.slice(0, 8).toUpperCase()}`;
+}
+
+function activityActorLabel(log: ActivityLog, t: (key: string) => string): string {
+  if (log.actor_role === 'system') return `${t('System')} · ${t('System process')}`;
+  if (log.actor_role === 'customer') return t('Customer');
+  return log.actor_name || t('Unknown user');
+}
+
 function readable(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—';
   if (typeof value === 'object') return JSON.stringify(value);
@@ -99,8 +113,8 @@ export function ActivityHistory({ salonId }: { salonId: string }) {
                       <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${log.action === 'DELETE' ? 'bg-rose-400/10 text-rose-300' : log.action === 'INSERT' ? 'bg-emerald-400/10 text-emerald-300' : 'bg-gold-400/10 text-gold-300'}`}>{actionLabel}</span>
                       <span className="text-xs text-pearl-300">{t(log.entity_table)}</span>
                     </div>
-                    <p className="mt-2 truncate text-sm font-medium text-pearl-100">{log.entity_table === 'customers' ? t('Customer record') : (log.record_label || log.record_id)}</p>
-                    <p className="mt-1 text-xs text-pearl-400">{log.actor_role === 'customer' ? t('Customer') : log.actor_name} · {t(log.actor_role === 'staff' ? 'Staff member' : log.actor_role)}</p>
+                    <p className="mt-2 truncate text-sm font-medium text-pearl-100">{activityRecordLabel(log, t)}</p>
+                    <p className="mt-1 text-xs text-pearl-400">{activityActorLabel(log, t)}{log.actor_role !== 'system' && log.actor_role !== 'customer' ? ` · ${t(log.actor_role === 'staff' ? 'Staff member' : log.actor_role)}` : ''}</p>
                   </div>
                   <time className="shrink-0 text-[11px] text-pearl-500" dateTime={log.created_at}>
                     {new Intl.DateTimeFormat(dateLocale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(log.created_at))}
