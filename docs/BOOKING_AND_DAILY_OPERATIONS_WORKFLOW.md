@@ -103,9 +103,15 @@ Never infer one status from the other. Preserve payment, refund, and status-chan
 
 ## 3. Receptionist / cashier / salon in-charge workflow | سير عمل موظف الاستقبال / أمين الصندوق / مسؤول الصالون
 
-The receptionist/cashier can manage staff working hours and time off from **Schedule** when acting as salon in-charge. Changes are saved to the salon schedule and affect booking availability. The role cannot edit staff profiles, staff accounts, service assignments, service prices, or salon settings.
+The Reception and Cashier login roles can manage staff working hours and time off from **Schedule** when acting as salon in-charge. Changes are saved to the salon schedule and affect booking availability. Neither role can edit staff profiles, staff accounts, service assignments, service prices, or salon settings.
 
 يمكن لموظف الاستقبال/أمين الصندوق إدارة ساعات عمل الموظفين وإجازاتهم من تبويب **الجدول** عند عمله مسؤولاً عن الصالون. تُحفظ التغييرات في جدول الصالون وتؤثر في توفر الحجوزات. ولا يمكن لهذا الدور تعديل ملفات الموظفين أو حساباتهم أو الخدمات المخصصة لهم أو أسعار الخدمات أو إعدادات الصالون.
+
+## 4. Reception and cashier workflow | سير عمل الاستقبال وأمين الصندوق
+
+Reception and Cashier have the same login permissions. Follow the same booking, payment, opening-cash, and schedule procedures regardless of which of these two roles is assigned.
+
+لدى الاستقبال وأمين الصندوق صلاحيات دخول متطابقة. اتبع إجراءات الحجوزات والدفع والرصيد الافتتاحي والجدول نفسها أياً كان الدور المعيّن.
 
 ## 4. Cashier workflow | سير عمل أمين الصندوق
 
