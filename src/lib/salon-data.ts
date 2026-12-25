@@ -112,7 +112,7 @@ export async function createPublicBooking(input: {
   startsAt: string;
   customerName: string;
   customerPhone: string;
-  customerEmail?: string;
+  customerEmail: string;
   notes?: string;
 }): Promise<string> {
   const db = supabase;
@@ -126,7 +126,7 @@ export async function createPublicBooking(input: {
       p_starts_at: input.startsAt,
       p_customer_name: input.customerName,
       p_customer_phone: input.customerPhone,
-      p_customer_email: input.customerEmail ?? null,
+      p_customer_email: input.customerEmail,
       p_notes: input.notes ?? null,
       p_payment_method: 'pay_at_salon',
     });
