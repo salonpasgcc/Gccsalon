@@ -56,6 +56,21 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   const [permissions, setPermissions] = useState<Record<string, boolean> | null>(null);
   const [needsPassword, setNeedsPassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
+  const [setupAvailable, setSetupAvailable] = useState(false);
+  const [setupAuthenticated, setSetupAuthenticated] = useState(false);
+  const [setupBusy, setSetupBusy] = useState(false);
+  const [setupMessage, setSetupMessage] = useState('');
+  const [setupPendingVerification, setSetupPendingVerification] = useState(false);
+  const [setupOwnerName, setSetupOwnerName] = useState('');
+  const [setupEmail, setSetupEmail] = useState('');
+  const [setupPassword, setSetupPassword] = useState('');
+  const [setupPhone, setSetupPhone] = useState('');
+  const [setupSalonName, setSetupSalonName] = useState(salonName);
+  const [setupSalonNameAr, setSetupSalonNameAr] = useState('');
+  const [setupCountry, setSetupCountry] = useState('United Arab Emirates');
+  const [setupCity, setSetupCity] = useState('');
+  const [setupTimezone, setSetupTimezone] = useState('Asia/Dubai');
+  const [setupCurrency, setSetupCurrency] = useState('AED');
 
   useEffect(() => {
     const client = supabase;
@@ -63,8 +78,27 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     let alive = true;
     const check = async (id: string | null) => {
       if (!alive) return;
-      if (!id) { setRole(null); setPermissions(null); setNeedsPassword(false); setError(''); setChecking(false); return; }
+      setChecking(true);
       try {
+        const { data: canSetUp, error: setupError } = await client.rpc('get_salon_setup_status', { p_salon_id: salonId });
+        if (setupError) throw setupError;
+        if (!alive) return;
+        setSetupAvailable(Boolean(canSetUp));
+        setSetupAuthenticated(Boolean(id));
+        if (canSetUp) {
+          setRole(null); setPermissions(null); setNeedsPassword(false); setError('');
+          if (id) {
+            const { data: current } = await client.auth.getUser();
+            if (alive && current.user) {
+              setSetupOwnerName(current.user.user_metadata?.full_name ?? '');
+              setSetupEmail(current.user.email ?? '');
+              setSetupPhone(current.user.user_metadata?.phone ?? '');
+            }
+          }
+          if (alive) setChecking(false);
+          return;
+        }
+        if (!id) { setRole(null); setPermissions(null); setNeedsPassword(false); setError(''); setChecking(false); return; }
         const { data: currentUser } = await client.auth.getUser();
         if (currentUser.user?.user_metadata?.must_change_password === true ||
             (currentUser.user?.invited_at && currentUser.user.user_metadata?.staff_password_set !== true)) {
@@ -78,7 +112,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
         if (alive) {
           setRole(null);
           setPermissions(null);
-          setError(t('This account has no active owner, manager, cashier, reception, or staff access. Team members must use the verified email assigned by the salon owner.'));
+          setError(t('Unable to check the salon setup status or team access. Please refresh and try again.'));
         }
       } finally {
         if (alive) setChecking(false);
@@ -90,6 +124,72 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, [salonId, t]);
+
+  const completeInitialSetup = async () => {
+    if (!supabase) throw new Error('Supabase is not configured.');
+    const { data: current, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!current.user) throw new Error('Sign in and verify your email before completing setup.');
+    const { error: claimError } = await supabase.rpc('claim_initial_salon_owner', {
+      p_salon_id: salonId,
+      p_full_name: setupOwnerName.trim(),
+      p_salon_name: setupSalonName.trim(),
+      p_salon_name_ar: setupSalonNameAr.trim() || null,
+      p_phone: setupPhone.trim() || null,
+      p_country: setupCountry.trim() || null,
+      p_city: setupCity.trim() || null,
+      p_timezone: setupTimezone,
+      p_currency: setupCurrency,
+    });
+    if (claimError) throw claimError;
+    const nextRole = await resolveSalonRole(salonId, current.user.id);
+    const nextPermissions = await resolveSalonPermissions(salonId);
+    setSetupAvailable(false);
+    setSetupPendingVerification(false);
+    setSetupMessage('');
+    setSetupPassword('');
+    setRole(nextRole);
+    setPermissions(nextPermissions);
+  };
+
+  const submitInitialSetup = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!supabase || setupBusy) return;
+    if (!setupOwnerName.trim() || !setupSalonName.trim() || !setupEmail.trim()) {
+      setSetupMessage(t('Complete the required fields before continuing.'));
+      return;
+    }
+    setSetupBusy(true);
+    setSetupMessage('');
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData.session?.user) {
+        await completeInitialSetup();
+        return;
+      }
+      if (setupPassword.length < 8) throw new Error(t('Password must be at least 8 characters.'));
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: setupEmail.trim().toLowerCase(),
+        password: setupPassword,
+        options: {
+          emailRedirectTo: window.location.origin + '/?view=team',
+          data: { full_name: setupOwnerName.trim(), phone: setupPhone.trim() },
+        },
+      });
+      if (signUpError) throw signUpError;
+      setSetupPassword('');
+      if (data.session?.user) {
+        await completeInitialSetup();
+      } else {
+        setSetupPendingVerification(true);
+        setSetupMessage(t('Account created. Verify your email, then return here to finish setting up your salon.'));
+      }
+    } catch (cause) {
+      setSetupMessage(cause instanceof Error ? cause.message : t('Unable to complete the initial salon setup. Please try again.'));
+    } finally {
+      setSetupBusy(false);
+    }
+  };
 
   const handleSignOut = async () => {
     if (!supabase || busy) return;
@@ -185,6 +285,44 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       setBusy(false);
     }
   };
+
+  if (setupAvailable) return (
+    <main className="ambient-glow flex min-h-[75vh] items-center justify-center px-5 py-12">
+      <section className="glass w-full max-w-2xl rounded-3xl p-7 sm:p-9">
+        <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/30 bg-gold-400/10 text-gold-300"><UserPlus size={21}/></div>
+        <p className="micro-label text-gold-300">{t('First-time setup')} · {t('Step 1 of 1')}</p>
+        <h1 className="mt-2 font-display text-3xl text-pearl-50">{t('Set up your salon')}</h1>
+        <p className="mt-2 text-sm leading-6 text-pearl-300">{t('Create the salon profile and the first Owner account. This setup is available only once.')}</p>
+        <form onSubmit={submitInitialSetup} className="mt-6 space-y-5">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <h2 className="text-sm font-semibold text-pearl-50">{t('Salon information')}</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="block"><span className="micro-label mb-2 block">{t('Salon name (English)')} *</span><input className="field" value={setupSalonName} onChange={e=>setSetupSalonName(e.target.value)} required maxLength={120}/></label>
+              <label className="block"><span className="micro-label mb-2 block">{t('Salon name (Arabic)')}</span><input className="field" dir="rtl" value={setupSalonNameAr} onChange={e=>setSetupSalonNameAr(e.target.value)} maxLength={120}/></label>
+              <label className="block"><span className="micro-label mb-2 block">{t('Country')}</span><input className="field" value={setupCountry} onChange={e=>setSetupCountry(e.target.value)} maxLength={100}/></label>
+              <label className="block"><span className="micro-label mb-2 block">{t('City')}</span><input className="field" value={setupCity} onChange={e=>setSetupCity(e.target.value)} maxLength={100}/></label>
+              <label className="block"><span className="micro-label mb-2 block">{t('Salon mobile number')}</span><input className="field" type="tel" value={setupPhone} onChange={e=>setSetupPhone(e.target.value)} maxLength={25}/></label>
+              <label className="block"><span className="micro-label mb-2 block">{t('Currency')}</span><select className="field" value={setupCurrency} onChange={e=>setSetupCurrency(e.target.value)}><option value="AED">AED – UAE Dirham</option><option value="SAR">SAR – Saudi Riyal</option><option value="QAR">QAR – Qatari Riyal</option><option value="KWD">KWD – Kuwaiti Dinar</option><option value="BHD">BHD – Bahraini Dinar</option><option value="OMR">OMR – Omani Rial</option><option value="USD">USD – US Dollar</option></select></label>
+              <label className="block sm:col-span-2"><span className="micro-label mb-2 block">{t('Salon timezone')}</span><select className="field" value={setupTimezone} onChange={e=>setSetupTimezone(e.target.value)}><option value="Asia/Dubai">UAE / Oman – Asia/Dubai</option><option value="Asia/Riyadh">Saudi Arabia / Kuwait / Qatar / Bahrain – Asia/Riyadh</option></select></label>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <h2 className="text-sm font-semibold text-pearl-50">{t('Owner account')}</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="block"><span className="micro-label mb-2 block">{t('Owner full name')} *</span><input className="field" value={setupOwnerName} onChange={e=>setSetupOwnerName(e.target.value)} required maxLength={120} autoComplete="name"/></label>
+              <label className="block"><span className="micro-label mb-2 block">{t('Owner mobile number')}</span><input className="field" type="tel" value={setupPhone} onChange={e=>setSetupPhone(e.target.value)} maxLength={25} autoComplete="tel"/></label>
+              <label className="block sm:col-span-2"><span className="micro-label mb-2 block">{t('Owner email')} *</span><input className="field" type="email" value={setupEmail} onChange={e=>setSetupEmail(e.target.value)} required autoComplete="email" disabled={setupAuthenticated}/></label>
+              {!setupAuthenticated && <label className="block sm:col-span-2"><span className="micro-label mb-2 block">{t('Create password (minimum 8 characters)')} *</span><input className="field" type="password" minLength={8} value={setupPassword} onChange={e=>setSetupPassword(e.target.value)} required autoComplete="new-password"/></label>}
+            </div>
+          </div>
+          {setupPendingVerification && !setupAuthenticated && <p className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{t('Check your inbox and verify the Owner email address. After verification, this page will let you finish the setup.')}</p>}
+          {setupMessage && <p role="status" className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{setupMessage}</p>}
+          <button disabled={setupBusy || (setupAuthenticated && !setupOwnerName.trim())} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><UserPlus size={15}/>{setupBusy ? t('Please wait…') : setupAuthenticated ? t('Complete salon setup & create Owner') : t('Create Owner account')}</button>
+        </form>
+        <p className="mt-5 text-center text-[11px] leading-5 text-pearl-500">{t('The first Owner is protected by the database. A second Owner cannot be registered through this setup.')}</p>
+      </section>
+    </main>
+  );
 
   if (needsPassword) return (
     <main className="ambient-glow flex min-h-[70vh] items-center justify-center px-5 py-12">
