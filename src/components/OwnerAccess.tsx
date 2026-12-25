@@ -68,7 +68,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
         const { data: currentUser } = await client.auth.getUser();
         if (currentUser.user?.user_metadata?.must_change_password === true ||
             (currentUser.user?.invited_at && currentUser.user.user_metadata?.staff_password_set !== true)) {
-          if (alive) { setNeedsPassword(true); setRole(null); setError(''); setChecking(false); }
+          if (alive) { setNeedsPassword(true); setRole(null); setPermissions(null); setError(''); setChecking(false); }
           return;
         }
         const nextRole = await resolveSalonRole(salonId, id);
