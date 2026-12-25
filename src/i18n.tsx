@@ -548,7 +548,7 @@ const ar: Record<string, string> = {
   'The owner sets the initial password. Give it to the staff member privately; they must change it after their first sign-in.': 'يحدد المالك كلمة المرور الأولية. شاركها مع الموظف بشكل خاص؛ ويجب عليه تغييرها بعد أول تسجيل دخول.',
   'Changing the login email updates the staff sign-in email. Password changes are handled with Reset Password.': 'يؤدي تغيير البريد الإلكتروني إلى تحديث بريد تسجيل دخول الموظف. يتم تغيير كلمة المرور عبر خيار إعادة تعيين كلمة المرور.',
   'Invalid staff role.': 'صلاحية الموظف غير صحيحة.',
-  'Change password': 'تغيير كلمة المرور',
+  'Profile': 'الملف الشخصي',\n  'View profile': 'عرض الملف الشخصي',\n  'Logout': 'تسجيل الخروج',\n  'Cancel': 'إلغاء',\n  'Change password': 'تغيير كلمة المرور',
   'You can change your password whenever you need.': 'يمكنك تغيير كلمة المرور في أي وقت.',
   'New password (at least 8 characters)': 'كلمة مرور جديدة (8 أحرف على الأقل)',
   'Your password has been changed successfully.': 'تم تغيير كلمة المرور بنجاح.',
