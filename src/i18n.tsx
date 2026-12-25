@@ -602,7 +602,6 @@ const ar: Record<string, string> = {
   'Move up': 'تحريك للأعلى',
   'Move down': 'تحريك للأسفل',
   'Delete this gallery photo permanently?': 'هل تريد حذف صورة المعرض نهائياً؟',
-  'Upload salon photos, add English and Arabic captions, and control what customers can see.': 'ارفع صور الصالون وأضف أوصافاً باللغتين الإنجليزية والعربية وتحكم فيما يراه العملاء.',
 
 };
 
