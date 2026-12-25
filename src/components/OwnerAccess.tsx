@@ -142,6 +142,8 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       p_currency: setupCurrency,
     });
     if (claimError) throw claimError;
+    const { error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError) throw refreshError;
     const nextRole = await resolveSalonRole(salonId, current.user.id);
     const nextPermissions = await resolveSalonPermissions(salonId);
     setSetupAvailable(false);
@@ -303,7 +305,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
               <label className="block"><span className="micro-label mb-2 block">{t('City')}</span><input className="field" value={setupCity} onChange={e=>setSetupCity(e.target.value)} maxLength={100}/></label>
               <label className="block"><span className="micro-label mb-2 block">{t('Salon mobile number')}</span><input className="field" type="tel" value={setupPhone} onChange={e=>setSetupPhone(e.target.value)} maxLength={25}/></label>
               <label className="block"><span className="micro-label mb-2 block">{t('Currency')}</span><select className="field" value={setupCurrency} onChange={e=>setSetupCurrency(e.target.value)}><option value="AED">AED – UAE Dirham</option><option value="SAR">SAR – Saudi Riyal</option><option value="QAR">QAR – Qatari Riyal</option><option value="KWD">KWD – Kuwaiti Dinar</option><option value="BHD">BHD – Bahraini Dinar</option><option value="OMR">OMR – Omani Rial</option><option value="USD">USD – US Dollar</option></select></label>
-              <label className="block sm:col-span-2"><span className="micro-label mb-2 block">{t('Salon timezone')}</span><select className="field" value={setupTimezone} onChange={e=>setSetupTimezone(e.target.value)}><option value="Asia/Dubai">UAE / Oman – Asia/Dubai</option><option value="Asia/Riyadh">Saudi Arabia / Kuwait / Qatar / Bahrain – Asia/Riyadh</option></select></label>
+              <label className="block sm:col-span-2"><span className="micro-label mb-2 block">{t('Salon timezone')}</span><select className="field" value={setupTimezone} onChange={e=>setSetupTimezone(e.target.value)}><option value="Asia/Dubai">UAE – Asia/Dubai</option><option value="Asia/Riyadh">Saudi Arabia – Asia/Riyadh</option><option value="Asia/Qatar">Qatar – Asia/Qatar</option><option value="Asia/Kuwait">Kuwait – Asia/Kuwait</option><option value="Asia/Bahrain">Bahrain – Asia/Bahrain</option><option value="Asia/Muscat">Oman – Asia/Muscat</option></select></label>
             </div>
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
