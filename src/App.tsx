@@ -15,7 +15,7 @@ type View = 'portal' | 'dashboard';
 // Keep auth emails on the public production domain, never a protected Vercel preview URL.
 const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app/?view=team';
 
-function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, canAccessDashboard, salonId, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; isAuthenticated: boolean; isSalonMember: boolean; canAccessDashboard: boolean; salonId: string; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
+function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, canAccessDashboard, salonId, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; isAuthenticated: boolean; isSalonMember: boolean; canAccessDashboard: boolean; salonId: string; onSignIn: (mode?: 'signin' | 'team') => void; onSignOut: () => void; onOpenVisits: () => void }) {
   const { bookings, toastApi } = useStore();
   const { settings, logoSrc, logoPx, theme, setTheme } = useBrand();
   const { language, setLanguage, t } = useI18n();
@@ -101,7 +101,7 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, 
           {tabs.map((t) => (
             <button
               key={t.key}
-              onClick={() => setView(t.key)}
+              onClick={() => { if (t.key === 'dashboard') onSignIn('team'); else setView(t.key); }}
               className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium transition-all duration-300 ${
                 view === t.key
                   ? 'bg-gold-400 text-obsidian-900 shadow-glow-gold'
@@ -147,7 +147,7 @@ function Shell() {
   const [customerAuthName, setCustomerAuthName] = useState('');
   const [customerAuthMobile, setCustomerAuthMobile] = useState('');
   const [customerAuthPassword, setCustomerAuthPassword] = useState('');
-  const [customerAuthMode, setCustomerAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [customerAuthMode, setCustomerAuthMode] = useState<'signin' | 'signup' | 'team'>('signin');
   const [customerAuthMessage, setCustomerAuthMessage] = useState('');
   const [customerAccountExists, setCustomerAccountExists] = useState(false);
   const [customerVerificationPending, setCustomerVerificationPending] = useState(false);
@@ -233,7 +233,7 @@ function Shell() {
 
   return (
     <div className="min-h-screen bg-obsidian" dir={dir}>
-      <TopBar view={view} setView={setView} customerEmail={customerEmail} isAuthenticated={isAuthenticated} isSalonMember={isSalonMember} canAccessDashboard={canAccessDashboard} salonId={tenant?.id ?? ''} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onSignOut={() => { void handleSignOut(); }} onOpenVisits={() => setVisitsOpen(true)} />
+      <TopBar view={view} setView={setView} customerEmail={customerEmail} isAuthenticated={isAuthenticated} isSalonMember={isSalonMember} canAccessDashboard={canAccessDashboard} salonId={tenant?.id ?? ''} onSignIn={(mode = 'signin') => { setCustomerAuthMode(mode); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onSignOut={() => { void handleSignOut(); }} onOpenVisits={() => setVisitsOpen(true)} />
       {view === 'portal' ? <CustomerPortal salonId={tenant?.id ?? null} signedIn={Boolean(customerEmail)} authHidden={isAuthenticated && !customerEmail} customerEmail={customerEmail} customerName={customerName} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
       {passwordRecoveryOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" dir={dir}>
@@ -283,17 +283,31 @@ function Shell() {
             <button type="button" onClick={() => setCustomerAuthOpen(false)} aria-label={t('Close')} className="absolute right-5 top-5 rounded-full border border-white/10 p-2 text-pearl-300 hover:text-gold-300"><X size={15}/></button>
             <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/30 bg-gold-400/10 text-gold-300"><Mail size={20}/></div>
             <p className="micro-label text-gold-300">{t('Customer account')}</p>
-            <h2 id="customer-signin-title" className="mt-2 font-display text-3xl text-pearl-50">{t(customerAuthMode === 'signup' ? 'Create Account' : 'Sign In')}</h2>
-            <div className="mt-4 grid grid-cols-2 rounded-xl border border-white/10 p-1">
+            <h2 id="customer-signin-title" className="mt-2 font-display text-3xl text-pearl-50">{t(customerAuthMode === 'signup' ? 'Create Account' : customerAuthMode === 'team' ? 'Team Access' : 'Sign In')}</h2>
+            <div className="mt-4 grid grid-cols-3 rounded-xl border border-white/10 p-1">
               <button type="button" onClick={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signin' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Sign In')}</button>
               <button type="button" onClick={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'signup' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Create Account')}</button>
+              <button type="button" onClick={() => { setCustomerAuthMode('team'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'team' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Team Access')}</button>
             </div>
-            <p className="mt-3 text-sm leading-6 text-pearl-300">{t(customerAuthMode === 'signup' ? 'Create a customer account to manage your appointments.' : 'Sign in with your email and password to manage your appointments.')}</p>
+            <p className="mt-3 text-sm leading-6 text-pearl-300">{t(customerAuthMode === 'signup' ? 'Create a customer account to manage your appointments.' : customerAuthMode === 'team' ? 'Sign in with your assigned team email and password. Your role determines which dashboard opens.' : 'Sign in with your email and password to manage your appointments.')}</p>
             <form className="mt-6 space-y-4" onSubmit={async (event) => {
               event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Authentication is not configured yet.')); return; }
               setCustomerAuthBusy(true); setCustomerAuthMessage('');
               try {
-                if (customerAuthMode === 'signup') {
+                if (customerAuthMode === 'team') {
+                  const { data: signedIn, error: signInError } = await supabase.auth.signInWithPassword({ email: customerAuthEmail.trim(), password: customerAuthPassword });
+                  if (signInError) throw signInError;
+                  const userId = signedIn.user?.id;
+                  if (!userId) throw new Error('Unable to verify the signed-in account.');
+                  const { data: membership, error: membershipError } = await supabase.from('salon_members').select('role,is_active').eq('salon_id', tenant?.id ?? '').eq('user_id', userId).maybeSingle();
+                  if (membershipError) throw membershipError;
+                  if (!membership?.is_active || !['owner', 'manager', 'reception', 'cashier', 'staff'].includes(membership.role)) {
+                    await supabase.auth.signOut({ scope: 'local' });
+                    setCustomerAuthMessage(t('This account does not have active team access. Use the customer sign-in or ask the salon owner to assign your team account.'));
+                    return;
+                  }
+                  setCustomerAuthMessage('');
+                } else if (customerAuthMode === 'signup') {
                   const normalizedEmail = customerAuthEmail.trim().toLowerCase();
                   const { data, error } = await supabase.auth.signUp({ email: normalizedEmail, password: customerAuthPassword, options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { full_name: customerAuthName.trim(), phone: customerAuthMobile.trim() } } });
                   const existingAccount = !error && Boolean(data.user) && (data.user?.identities?.length ?? 0) === 0;
@@ -335,7 +349,7 @@ function Shell() {
               <label className="block"><span className="micro-label mb-2 block">{t('Email')}</span><input className="field" type="email" value={customerAuthEmail} onChange={(event) => setCustomerAuthEmail(event.target.value)} autoComplete="email" required placeholder="you@example.com" /></label>
               <label className="block"><span className="micro-label mb-2 block">{t('Password')}</span><input className="field" type="password" value={customerAuthPassword} onChange={(event) => setCustomerAuthPassword(event.target.value)} autoComplete={customerAuthMode === 'signup' ? 'new-password' : 'current-password'} required minLength={customerAuthMode === 'signup' ? 8 : undefined} /></label>
               {customerAuthMessage && <p role="status" className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-3 text-xs leading-5 text-pearl-200">{customerAuthMessage}</p>}
-              <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Please wait…') : t(customerAuthMode === 'signup' ? 'Create Account' : 'Sign In')}</button>
+              <button disabled={customerAuthBusy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"><Mail size={15}/>{customerAuthBusy ? t('Please wait…') : t(customerAuthMode === 'signup' ? 'Create Account' : customerAuthMode === 'team' ? 'Team Sign In' : 'Sign In')}</button>
               {customerVerificationPending && customerAuthMode === 'signup' && (
                 <div className="space-y-3 rounded-xl border border-gold-400/20 bg-gold-400/5 p-4">
                   <p className="text-xs leading-5 text-pearl-200">{t('A verification email was sent to')} <strong className="break-all text-gold-300">{customerAuthEmail.trim()}</strong>. {t('Open the email and select the confirmation link. Check your spam folder if it is not in your inbox.')}</p>
@@ -355,7 +369,7 @@ function Shell() {
                   }} className="w-full rounded-xl border border-gold-400/30 px-4 py-3 text-xs font-semibold text-gold-300 hover:bg-gold-400/10 disabled:opacity-50">{t('Resend verification email')}</button>
                 </div>
               )}
-              {(customerAccountExists || customerAuthMode === 'signin') && <button type="button" disabled={customerAuthBusy || !customerAuthEmail.trim()} onClick={async () => {
+              {(customerAccountExists || customerAuthMode === 'signin' || customerAuthMode === 'team') && <button type="button" disabled={customerAuthBusy || !customerAuthEmail.trim()} onClick={async () => {
                 if (!supabase) return;
                 setCustomerAuthBusy(true);
                 setCustomerAuthMessage('');
