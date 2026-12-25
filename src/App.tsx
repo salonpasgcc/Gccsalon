@@ -264,6 +264,7 @@ function Shell() {
               <button type="button" onClick={() => { setCustomerAuthMode('team'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'team' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Team Access')}</button>
             </div>
             <p className="mt-3 text-sm leading-6 text-pearl-300">{t(customerAuthMode === 'signup' ? 'Create a customer account to manage your appointments.' : customerAuthMode === 'team' ? 'Sign in with your assigned team email and password. Your role determines which dashboard opens.' : 'Sign in with your email and password to manage your appointments.')}</p>
+            {customerAuthMode === 'team' && <button type="button" onClick={() => { setCustomerAuthOpen(false); setView('dashboard'); }} className="mt-4 w-full rounded-xl border border-gold-400/30 bg-gold-400/5 px-4 py-3 text-xs font-semibold text-gold-300 hover:bg-gold-400/10">{t('New salon? Start first-time setup')}</button>}
             <form className="mt-6 space-y-4" onSubmit={async (event) => {
               event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Authentication is not configured yet.')); return; }
               setCustomerAuthBusy(true); setCustomerAuthMessage('');
