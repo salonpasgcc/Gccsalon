@@ -100,6 +100,7 @@ export function CustomerPortal({ signedIn, authHidden, customerEmail, customerNa
                 <div className="flex flex-wrap gap-3"><button onClick={onSignIn} className="btn-ghost px-6 py-4 text-sm">{t('Sign In')}</button><button onClick={onCreateAccount} className="btn-ghost px-6 py-4 text-sm">{t('Create Account')}</button></div>
               ) : null}
             </div>
+            {!signedIn && <p className="mt-3 max-w-xl text-xs text-pearl-400">{t('No account needed — enter your contact details to book.')} {t('Optional: Sign in or create an account to keep track of your visits.')}</p>}
           </div>
           <div className="mt-14 grid max-w-2xl grid-cols-3 gap-4 animate-fade-up" style={{ animationDelay: '120ms' }}>
             {[
