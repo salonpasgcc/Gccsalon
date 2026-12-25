@@ -424,6 +424,7 @@ const ar: Record<string, string> = {
   'Chat on WhatsApp': 'تواصل عبر واتساب', 'Open': 'مفتوح',
   'Reserve Your Ritual': 'احجز تجربتك', 'Appointment Pass': 'بطاقة الموعد الرقمية',
   'Step': 'الخطوة', 'of': 'من', 'Specialist': 'الأخصائي', 'Date & Time': 'التاريخ والوقت',
+  'Book as Guest': 'إتمام الحجز كضيف',
   'Done': 'تم', 'Confirm Booking': 'تأكيد الحجز', 'Total': 'الإجمالي',
   'Any Available Specialist': 'أي أخصائي متاح', 'Fastest option — we assign the best match.': 'الخيار الأسرع — سنختار لك الأنسب.',
   'Choose a date': 'اختر التاريخ', 'Choose a time': 'اختر الوقت',
