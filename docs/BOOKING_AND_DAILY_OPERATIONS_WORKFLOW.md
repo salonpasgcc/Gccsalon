@@ -6,12 +6,13 @@ This document describes the expected end-to-end workflow for customers, cashiers
 
 ## 1. Customer journey | رحلة العميل
 
-1. **Register / Sign in — التسجيل / تسجيل الدخول**
-   - The customer creates an account or signs in with their existing account.
-   - ينشئ العميل حساباً أو يسجل الدخول باستخدام حسابه الحالي.
+1. **Continue as Guest or Sign in — المتابعة كضيف أو تسجيل الدخول**
+   - Customers may book without creating an account. Signing in or creating an account remains optional.
+   - يمكن للعملاء الحجز دون إنشاء حساب. يظل تسجيل الدخول أو إنشاء الحساب اختيارياً.
 
 2. **Create a booking — إنشاء حجز**
-   - Select a service, preferred staff member (if applicable), date, and available time.
+   - Select a service, preferred staff member (if applicable), date, and available time. Enter a full name, mobile number, and valid email address; all three contact fields are required for every booking.
+   - اختر الخدمة والموظف المفضل (إن وجد) والتاريخ والوقت المتاح. أدخل الاسم الكامل ورقم الهاتف المحمول وعنوان بريد إلكتروني صالح؛ جميع بيانات الاتصال الثلاثة إلزامية لكل حجز.
    - يختار العميل الخدمة والموظف المفضل (إن وجد) والتاريخ والوقت المتاح.
 
 3. **Booking confirmation — تأكيد الحجز**
@@ -21,8 +22,8 @@ This document describes the expected end-to-end workflow for customers, cashiers
    - يظهر الحجز في قائمة حجوزات الصالون بالحالة المناسبة.
 
 4. **View the appointment — عرض الموعد**
-   - The customer can review the appointment in **Your Visits / My Bookings**.
-   - يمكن للعميل مراجعة الموعد في صفحة **زياراتك / حجوزاتي**.
+   - Signed-in customers can review appointments in **Your Visits / My Bookings**. Guest bookings are managed by the salon team; guests do not receive account-based visit history unless they later create/sign in to an account and the booking is securely linked.
+   - يمكن للعملاء المسجلين مراجعة المواعيد في صفحة **زياراتك / حجوزاتي**. يدير فريق الصالون حجوزات الضيوف؛ ولا يحصل الضيوف على سجل زيارات مرتبط بالحساب إلا بعد إنشاء حساب أو تسجيل الدخول وربط الحجز به بأمان.
 
 5. **Visit and receive the service — الحضور واستلام الخدمة**
    - The customer arrives at the salon and the team checks the booking.
