@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowUp, Eye, EyeOff, ImagePlus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, EyeOff, ImagePlus, Pencil, Trash2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
 
@@ -60,6 +60,7 @@ export function SalonGalleryManager({ salonId }: { salonId: string }) {
   const [titleAr, setTitleAr] = useState('');
   const [caption, setCaption] = useState('');
   const [captionAr, setCaptionAr] = useState('');
+  const [editing, setEditing] = useState<GalleryItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -116,6 +117,16 @@ export function SalonGalleryManager({ salonId }: { salonId: string }) {
     else setError(updateError.message);
     await reload(); setBusy(false);
   };
+  const saveDetails = async () => {
+    if (!db || !editing) return;
+    setBusy(true); setError('');
+    const { error: saveError } = await db.from('salon_gallery').update({
+      category: editing.category, title: editing.title?.trim() || null, title_ar: editing.title_ar?.trim() || null,
+      caption: editing.caption?.trim() || null, caption_ar: editing.caption_ar?.trim() || null, updated_at: new Date().toISOString(),
+    }).eq('id', editing.id).eq('salon_id', salonId);
+    if (saveError) setError(saveError.message); else { setEditing(null); await reload(); }
+    setBusy(false);
+  };
   const remove = async (item: GalleryItem) => {
     if (!db || !window.confirm(t('Delete this gallery photo permanently?'))) return;
     setBusy(true); setError('');
@@ -144,8 +155,25 @@ export function SalonGalleryManager({ salonId }: { salonId: string }) {
     {loading ? <p className="text-sm text-pearl-400">{t('Loading gallery…')}</p> : items.length === 0 ? <p className="glass rounded-xl p-6 text-center text-sm text-pearl-400">{t('No gallery photos yet. Upload your first salon photo.')}</p> :
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((item,index)=><article key={item.id} className="glass overflow-hidden rounded-2xl">
         <div className="relative aspect-[4/3] bg-black/20"><img src={item.image_url} alt={item.title || ''} className="h-full w-full object-cover"/><span className="absolute start-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] text-white">{categoryLabel(item.category)}</span></div>
-        <div className="space-y-3 p-4"><div><p className="font-medium text-pearl-50">{isArabic ? item.title_ar || item.title || categoryLabel(item.category) : item.title || categoryLabel(item.category)}</p><p className="mt-1 line-clamp-2 text-xs text-pearl-400">{isArabic ? item.caption_ar || item.caption : item.caption}</p></div>
-          <div className="flex flex-wrap items-center justify-between gap-2"><span className={`text-xs ${item.is_active ? 'text-emerald-300' : 'text-pearl-400'}`}>{item.is_active ? t('Visible on website') : t('Hidden from website')}</span><div className="flex items-center gap-3"><button type="button" disabled={busy || index===0} onClick={()=>void move(item,-1)} aria-label={t('Move up')} className="text-pearl-300 hover:text-gold-300 disabled:opacity-30"><ArrowUp size={15}/></button><button type="button" disabled={busy || index===items.length-1} onClick={()=>void move(item,1)} aria-label={t('Move down')} className="text-pearl-300 hover:text-gold-300 disabled:opacity-30"><ArrowDown size={15}/></button><button type="button" disabled={busy} onClick={()=>void toggle(item)} className="text-pearl-300 hover:text-gold-300">{item.is_active?<Eye size={15}/>:<EyeOff size={15}/>}</button><button type="button" disabled={busy} onClick={()=>void remove(item)} aria-label={t('Delete')} className="text-rose-300 hover:text-rose-200"><Trash2 size={15}/></button></div></div>
+        <div className="space-y-3 p-4">
+          {editing?.id === item.id ? <div className="space-y-2">
+            <select className="field" value={editing.category} onChange={e=>setEditing({...editing,category:e.target.value as GalleryCategory})}>{categories.map(c=><option key={c} value={c}>{categoryLabel(c)}</option>)}</select>
+            <input className="field" placeholder={t('Photo title (English)')} value={editing.title??''} onChange={e=>setEditing({...editing,title:e.target.value})}/>
+            <input dir="rtl" className="field" placeholder={t('Photo title (Arabic)')} value={editing.title_ar??''} onChange={e=>setEditing({...editing,title_ar:e.target.value})}/>
+            <textarea className="field min-h-16" placeholder={t('Caption (English)')} value={editing.caption??''} onChange={e=>setEditing({...editing,caption:e.target.value})}/>
+            <textarea dir="rtl" className="field min-h-16" placeholder={t('Caption (Arabic)')} value={editing.caption_ar??''} onChange={e=>setEditing({...editing,caption_ar:e.target.value})}/>
+            <div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void saveDetails()} className="btn-gold px-3 py-2 text-xs">{t('Save details')}</button><button type="button" onClick={()=>setEditing(null)} className="btn-ghost px-3 py-2 text-xs">{t('Cancel')}</button></div>
+          </div> : <div>
+            <p className="font-medium text-pearl-50">{isArabic ? item.title_ar || item.title || categoryLabel(item.category) : item.title || categoryLabel(item.category)}</p>
+            <p className="mt-1 line-clamp-2 text-xs text-pearl-400">{isArabic ? item.caption_ar || item.caption : item.caption}</p>
+          </div>}
+          <div className="flex flex-wrap items-center justify-between gap-2"><span className={`text-xs ${item.is_active ? 'text-emerald-300' : 'text-pearl-400'}`}>{item.is_active ? t('Visible on website') : t('Hidden from website')}</span><div className="flex items-center gap-3">
+            <button type="button" disabled={busy || index===0} onClick={()=>void move(item,-1)} aria-label={t('Move up')} className="text-pearl-300 hover:text-gold-300 disabled:opacity-30"><ArrowUp size={15}/></button>
+            <button type="button" disabled={busy || index===items.length-1} onClick={()=>void move(item,1)} aria-label={t('Move down')} className="text-pearl-300 hover:text-gold-300 disabled:opacity-30"><ArrowDown size={15}/></button>
+            <button type="button" disabled={busy} onClick={()=>setEditing({...item})} aria-label={t('Edit details')} className="text-pearl-300 hover:text-gold-300"><Pencil size={15}/></button>
+            <button type="button" disabled={busy} onClick={()=>void toggle(item)} className="text-pearl-300 hover:text-gold-300">{item.is_active?<Eye size={15}/>:<EyeOff size={15}/>}</button>
+            <button type="button" disabled={busy} onClick={()=>void remove(item)} aria-label={t('Delete')} className="text-rose-300 hover:text-rose-200"><Trash2 size={15}/></button>
+          </div></div>
         </div>
       </article>)}</div>}
   </div>;
