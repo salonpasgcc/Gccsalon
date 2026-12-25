@@ -15,7 +15,7 @@ type View = 'portal' | 'dashboard';
 const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app/?view=team';
 
 function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, canAccessDashboard, salonId, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; isAuthenticated: boolean; isSalonMember: boolean; canAccessDashboard: boolean; salonId: string; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
-  const { bookings } = useStore();
+  const { bookings, toastApi } = useStore();
   const { settings, logoSrc, logoPx, theme, setTheme } = useBrand();
   const { language, setLanguage, t } = useI18n();
   const upcoming = bookings.filter((b) => b.status === 'Confirmed').length;
@@ -35,9 +35,9 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, 
     let query = supabase.from('staff').select('display_name,display_name_ar,role_title,role_title_ar,avatar_url').eq('salon_id', salonId);
     query = staffId ? query.eq('id', staffId) : query.eq('profile_id', user.id);
     const { data } = await query.maybeSingle();
-    if (active) setProfile({name:data?.display_name || user.user_metadata?.full_name || 'Staff',nameAr:data?.display_name_ar || '',title:data?.role_title || '',titleAr:data?.role_title_ar || '',avatar:data?.avatar_url || null,email:user.email || ''});
+    if (active) setProfile({name:data?.display_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Account',nameAr:data?.display_name_ar || '',title:data?.role_title || user.user_metadata?.role_title || '',titleAr:data?.role_title_ar || user.user_metadata?.role_title_ar || '',avatar:data?.avatar_url || null,email:user.email || ''});
   }; void load(); return () => { active = false; }; }, [isSalonMember, salonId]);
-  const changePassword = async (event: React.FormEvent) => { event.preventDefault(); if (!supabase || newPassword.length < 8) { setProfileError(t('Password must be at least 8 characters.')); return; } setPasswordBusy(true); setProfileError(''); try { const { error } = await supabase.auth.updateUser({password:newPassword,data:{staff_password_set:true,must_change_password:false}}); if (error) throw error; setNewPassword(''); setPasswordOpen(false); setProfileError(t('Your password has been changed successfully.')); } catch { setProfileError(t('Unable to change your password. Please try again.')); } finally { setPasswordBusy(false); } };
+  const changePassword = async (event: React.FormEvent) => { event.preventDefault(); if (!supabase || newPassword.length < 8) { setProfileError(t('Password must be at least 8 characters.')); return; } setPasswordBusy(true); setProfileError(''); try { const { error } = await supabase.auth.updateUser({password:newPassword,data:{staff_password_set:true,must_change_password:false}}); if (error) throw error; setNewPassword(''); setPasswordOpen(false); setProfileError(''); toastApi.toast(t('Your password has been changed successfully.'), 'success'); } catch { setProfileError(t('Unable to change your password. Please try again.')); } finally { setPasswordBusy(false); } };
 
   const isStaffDashboard = view === 'dashboard' && isAuthenticated && isSalonMember;
   const tabs: { key: View; label: string; icon: React.ReactNode }[] = [
