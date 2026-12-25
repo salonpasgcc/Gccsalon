@@ -34,7 +34,11 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
   const [error,setError]=useState('');
   const [newPassword,setNewPassword]=useState('');
   const [passwordMessage,setPasswordMessage]=useState('');
-  const [passwordBusy,setPasswordBusy]=useState(false);\n  const [profileMenuOpen,setProfileMenuOpen]=useState(false);\n  const [profileOpen,setProfileOpen]=useState(false);\n  const [passwordFormOpen,setPasswordFormOpen]=useState(false);\n  const [profile,setProfile]=useState<{name:string;nameAr:string;title:string;titleAr:string;avatar:string|null;email:string}>({name:'',nameAr:'',title:'',titleAr:'',avatar:null,email:''});
+  const [passwordBusy,setPasswordBusy]=useState(false);
+  const [profileMenuOpen,setProfileMenuOpen]=useState(false);
+  const [profileOpen,setProfileOpen]=useState(false);
+  const [passwordFormOpen,setPasswordFormOpen]=useState(false);
+  const [profile,setProfile]=useState<{name:string;nameAr:string;title:string;titleAr:string;avatar:string|null;email:string}>({name:'',nameAr:'',title:'',titleAr:'',avatar:null,email:''});
 
   const reload=async()=>{
     setLoading(true); setError('');
@@ -42,7 +46,19 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     catch { setError(t('Unable to load your appointments.')); }
     finally { setLoading(false); }
   };
-  useEffect(()=>{ void reload(); },[salonId,selectedDay,t]);\n  useEffect(()=>{\n    let active=true;\n    const loadProfile=async()=>{\n      if(!supabase)return;\n      const {data:{user}}=await supabase.auth.getUser();\n      if(!user||!active)return;\n      const {data}=await supabase.from('staff').select('display_name,display_name_ar,role_title,role_title_ar,avatar_url').eq('salon_id',salonId).eq('profile_id',user.id).maybeSingle();\n      if(active)setProfile({name:data?.display_name||user.user_metadata?.full_name||user.email||'Staff',nameAr:data?.display_name_ar||'',title:data?.role_title||'',titleAr:data?.role_title_ar||'',avatar:data?.avatar_url||null,email:user.email||''});\n    };\n    void loadProfile();\n    return ()=>{active=false;};\n  },[salonId]);
+  useEffect(()=>{ void reload(); },[salonId,selectedDay,t]);
+  useEffect(()=>{
+    let active=true;
+    const loadProfile=async()=>{
+      if(!supabase)return;
+      const {data:{user}}=await supabase.auth.getUser();
+      if(!user||!active)return;
+      const {data}=await supabase.from('staff').select('display_name,display_name_ar,role_title,role_title_ar,avatar_url').eq('salon_id',salonId).eq('profile_id',user.id).maybeSingle();
+      if(active)setProfile({name:data?.display_name||user.user_metadata?.full_name||user.email||'Staff',nameAr:data?.display_name_ar||'',title:data?.role_title||'',titleAr:data?.role_title_ar||'',avatar:data?.avatar_url||null,email:user.email||''});
+    };
+    void loadProfile();
+    return ()=>{active=false;};
+  },[salonId]);
   const groups=useMemo(()=>{
     const map=new Map<string,StaffBooking[]>();
     bookings.forEach(b=>map.set(b.specialistId,[...(map.get(b.specialistId)??[]),b]));
