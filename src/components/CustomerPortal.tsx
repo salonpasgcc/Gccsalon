@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  CalendarPlus, Clock, DollarSign, Instagram, Mail, MapPin, MessageCircle, Phone, Plus, Sparkles, Star, Users,
+  CalendarPlus, Clock, Instagram, Mail, MapPin, MessageCircle, Phone, Plus, Sparkles, Star, Users,
 } from 'lucide-react';
 import { useStore } from '../store';
 import {
@@ -158,7 +158,7 @@ export function CustomerPortal({ signedIn, authHidden, customerEmail, customerNa
                     <Clock size={12} /> {svc.durationMin} {t('min')}
                   </span>
                   <span className="flex items-center gap-1">
-                    <DollarSign size={12} /> {formatPrice(svc.price, settings.currency)}
+                    {formatPrice(svc.price, settings.currency)}
                   </span>
                 </div>
                 <button
