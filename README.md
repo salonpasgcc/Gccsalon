@@ -26,6 +26,12 @@ The interface supports English and Arabic, with right-to-left presentation for A
 - **[دليل النظام الكامل](docs/SALON_PAS_SYSTEM_MANUAL.md)** — دليل المستخدم والأدوار وبوابة العملاء والحجوزات وحالات الدفع والخدمة وتقويم الموظفين وإجراءات أمين الصندوق والمبيعات والمصروفات والإقفال اليومي والإدارة والأمان وحل المشكلات وقوائم العمل اليومية.
 - **[سير عمل الحجوزات والعمليات اليومية](docs/BOOKING_AND_DAILY_OPERATIONS_WORKFLOW.md)** — إجراءات تفصيلية باللغتين للحجوزات والدفع والموظفين ومطابقة النقد.
 
+## Salon photo showcase | معرض صور الصالون
+
+Each dedicated salon deployment has its own gallery stored in that salon's Supabase project. Owners manage photos from **Owner Dashboard → Salon Gallery**. Upload JPG, PNG, or WebP images up to 5 MB, choose Interior, Our Work, Our Team, or Ambience, and add English and Arabic titles and captions. Owners can reorder photos, hide or show them, and permanently delete them. Only active photos appear in the public customer website; customers can open an image in a larger lightbox view.
+
+يحتوي كل نشر مستقل للصالون على معرض صور خاص به محفوظ في مشروع Supabase الخاص بذلك الصالون. يدير المالك الصور من **لوحة المالك ← معرض الصالون**. يمكن رفع صور JPG أو PNG أو WebP بحجم يصل إلى 5 ميجابايت، واختيار فئة التصميم الداخلي أو أعمالنا أو فريقنا أو الأجواء، وإضافة عناوين وأوصاف باللغتين الإنجليزية والعربية. ويمكن للمالك إعادة ترتيب الصور أو إخفاءها أو إظهارها أو حذفها نهائياً. تظهر الصور النشطة فقط على موقع العملاء، ويمكن للعملاء فتح الصورة بحجم أكبر.
+
 ## Important operating principle | مبدأ تشغيلي مهم
 
 **Booking Status and Payment Status are separate.** A successful payment does not mean the service is completed. A completed service does not mean payment has been received. Always record the real event and preserve payment history.
