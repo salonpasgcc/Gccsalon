@@ -101,7 +101,13 @@ These are two independent fields and must never be treated as interchangeable.
 Never infer one status from the other. Preserve payment, refund, and status-change audit history, including who made each change and when.
 لا تستنتج إحدى الحالتين من الأخرى. احتفظ بسجل تدقيق للمدفوعات والمبالغ المستردة وتغييرات الحالات، بما في ذلك من أجرى كل تغيير ووقت إجرائه.
 
-## 3. Cashier workflow | سير عمل أمين الصندوق
+## 3. Receptionist / cashier / salon in-charge workflow | سير عمل موظف الاستقبال / أمين الصندوق / مسؤول الصالون
+
+The receptionist/cashier can manage staff working hours and time off from **Schedule** when acting as salon in-charge. Changes are saved to the salon schedule and affect booking availability. The role cannot edit staff profiles, staff accounts, service assignments, service prices, or salon settings.
+
+يمكن لموظف الاستقبال/أمين الصندوق إدارة ساعات عمل الموظفين وإجازاتهم من تبويب **الجدول** عند عمله مسؤولاً عن الصالون. تُحفظ التغييرات في جدول الصالون وتؤثر في توفر الحجوزات. ولا يمكن لهذا الدور تعديل ملفات الموظفين أو حساباتهم أو الخدمات المخصصة لهم أو أسعار الخدمات أو إعدادات الصالون.
+
+## 4. Cashier workflow | سير عمل أمين الصندوق
 
 1. Sign in using the cashier account. / تسجيل الدخول باستخدام حساب أمين الصندوق.
 2. Open **Today's Bookings** and check the customer's booking details. / فتح **حجوزات اليوم** والتحقق من تفاصيل حجز العميل.
