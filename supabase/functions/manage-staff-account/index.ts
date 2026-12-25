@@ -71,7 +71,7 @@ Deno.serve(async (req: Request) => {
       const email = String(body.email ?? "").trim().toLowerCase();
       const role = String(body.access_role ?? "staff");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
-      if (!["staff", "cashier", "manager"].includes(role)) return json({ error: "Invalid staff role." }, 400);
+      if (!["staff", "cashier", "reception", "manager"].includes(role)) return json({ error: "Invalid staff role." }, 400);
       const { error: linkError } = await admin.from("staff_account_links").upsert(
         { staff_id: staffId, salon_id: salonId, email, access_role: role }, { onConflict: "staff_id" });
       if (linkError) throw linkError;
@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
       const role = String(body.access_role ?? "staff");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
       if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
-      if (!["staff", "cashier", "manager"].includes(role)) return json({ error: "Invalid staff role." }, 400);
+      if (!["staff", "cashier", "reception", "manager"].includes(role)) return json({ error: "Invalid staff role." }, 400);
 
       // Owner confirms the address belongs to the staff member; this action skips email verification.
       const { error: linkError } = await admin.from("staff_account_links").upsert(
@@ -144,7 +144,7 @@ Deno.serve(async (req: Request) => {
       const email = String(body.email ?? "").trim().toLowerCase();
       const role = String(body.access_role ?? "staff");
       if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
-      if (!["staff", "cashier", "manager"].includes(role)) return json({ error: "Invalid staff role." }, 400);
+      if (!["staff", "cashier", "reception", "manager"].includes(role)) return json({ error: "Invalid staff role." }, 400);
 
       const { data: existingLink, error: existingLinkError } = await admin.from("staff_account_links")
         .select("email").eq("salon_id", salonId).eq("staff_id", staffId).maybeSingle();
@@ -308,7 +308,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "role") {
       const role = String(body.access_role ?? "");
-      if (!staff.profile_id || !["staff", "cashier", "manager"].includes(role)) {
+      if (!staff.profile_id || !["staff", "cashier", "reception", "manager"].includes(role)) {
         return json({ error: "Cannot update role for this account." }, 400);
       }
       const { error } = await admin.from("salon_members").update({ role })
