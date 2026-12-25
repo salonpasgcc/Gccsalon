@@ -288,7 +288,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
                 tab === tabKey ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
               }`}
             >
-              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : tabKey === 'sales' ? t('Sales & Revenue') : tabKey === 'closing' ? t('Daily Closing') : tabKey === 'gallery' ? t('Salon Gallery') : tabKey === 'access' ? t('User Access & Permissions') : t(tabKey)}
+              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : tabKey === 'sales' ? t('Sales & Revenue') : tabKey === 'closing' ? t('Daily Closing') : tabKey === 'gallery' ? t('Salon Gallery') : tabKey === 'access' ? t('User Access') : t(tabKey)}
             </button>
           ))}
         </nav>
