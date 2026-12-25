@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, KeyRound, LayoutList, LogOut, RefreshCw, Columns3 } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, KeyRound, LayoutList, LogOut, RefreshCw, Columns3, ChevronDown, UserRound, X } from 'lucide-react';
 import type { BookingStatus } from '../data';
 import { formatDateLabel } from '../data';
 import { listStaffTeamCalendar, updateManagedBookingStatus, type StaffBooking } from '../lib/admin-data';
@@ -34,7 +34,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
   const [error,setError]=useState('');
   const [newPassword,setNewPassword]=useState('');
   const [passwordMessage,setPasswordMessage]=useState('');
-  const [passwordBusy,setPasswordBusy]=useState(false);
+  const [passwordBusy,setPasswordBusy]=useState(false);\n  const [profileMenuOpen,setProfileMenuOpen]=useState(false);\n  const [profileOpen,setProfileOpen]=useState(false);\n  const [passwordFormOpen,setPasswordFormOpen]=useState(false);\n  const [profile,setProfile]=useState<{name:string;nameAr:string;title:string;titleAr:string;avatar:string|null;email:string}>({name:'',nameAr:'',title:'',titleAr:'',avatar:null,email:''});
 
   const reload=async()=>{
     setLoading(true); setError('');
@@ -42,7 +42,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     catch { setError(t('Unable to load your appointments.')); }
     finally { setLoading(false); }
   };
-  useEffect(()=>{ void reload(); },[salonId,selectedDay,t]);
+  useEffect(()=>{ void reload(); },[salonId,selectedDay,t]);\n  useEffect(()=>{\n    let active=true;\n    const loadProfile=async()=>{\n      if(!supabase)return;\n      const {data:{user}}=await supabase.auth.getUser();\n      if(!user||!active)return;\n      const {data}=await supabase.from('staff').select('display_name,display_name_ar,role_title,role_title_ar,avatar_url').eq('salon_id',salonId).eq('profile_id',user.id).maybeSingle();\n      if(active)setProfile({name:data?.display_name||user.user_metadata?.full_name||user.email||'Staff',nameAr:data?.display_name_ar||'',title:data?.role_title||'',titleAr:data?.role_title_ar||'',avatar:data?.avatar_url||null,email:user.email||''});\n    };\n    void loadProfile();\n    return ()=>{active=false;};\n  },[salonId]);
   const groups=useMemo(()=>{
     const map=new Map<string,StaffBooking[]>();
     bookings.forEach(b=>map.set(b.specialistId,[...(map.get(b.specialistId)??[]),b]));
@@ -52,7 +52,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
   const changePassword=async(e:FormEvent)=>{
     e.preventDefault(); if(!supabase||newPassword.length<8){setError(t('Password must be at least 8 characters.'));return;}
     setPasswordBusy(true);setError('');setPasswordMessage('');
-    try{const {error:e}=await supabase.auth.updateUser({password:newPassword,data:{staff_password_set:true,must_change_password:false}});if(e)throw e;setNewPassword('');setPasswordMessage(t('Your password has been changed successfully.'));}
+    try{const {error:e}=await supabase.auth.updateUser({password:newPassword,data:{staff_password_set:true,must_change_password:false}});if(e)throw e;setNewPassword('');setPasswordMessage(t('Your password has been changed successfully.'));setPasswordFormOpen(false);setProfileMenuOpen(false);}
     catch{setError(t('Unable to change your password. Please try again.'));}finally{setPasswordBusy(false);}
   };
   const updateStatus=async(b:StaffBooking,status:BookingStatus)=>{
@@ -79,7 +79,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     <div className="mx-auto max-w-[1600px] px-3 py-5 sm:px-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="text-xs font-semibold uppercase tracking-[.18em] text-slate-500">{t('Team workspace')}</p><h1 className="mt-1 text-2xl font-bold">{t('Team Calendar')}</h1><p className="mt-1 text-xs text-slate-500">{t('View the team schedule. Other specialists’ appointments are read-only.')}</p></div>
-        <div className="flex gap-2"><button onClick={()=>void reload()} disabled={loading} className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs"><RefreshCw size={13} className="mr-1 inline"/>{t('Refresh')}</button><button onClick={()=>void signOut()} className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs"><LogOut size={13} className="mr-1 inline"/>{t('Sign out')}</button></div>
+        <div className="flex items-center gap-2"><button onClick={()=>void reload()} disabled={loading} aria-label={t('Refresh')} className="rounded-full border border-slate-200 bg-white p-2.5 text-xs"><RefreshCw size={15}/></button><div className="relative"><button type="button" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={()=>setProfileMenuOpen(v=>!v)} className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-3 shadow-sm"><span className="h-9 w-9 overflow-hidden rounded-full bg-slate-200">{profile.avatar?<img src={profile.avatar} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full w-full items-center justify-center text-sm font-bold text-slate-600">{(isArabic&&profile.nameAr?profile.nameAr:profile.name).slice(0,1).toUpperCase()}</span>}</span><span className="hidden max-w-[130px] truncate text-xs font-semibold sm:block">{isArabic&&profile.nameAr?profile.nameAr:profile.name||t('Profile')}</span><ChevronDown size={14}/></button>{profileMenuOpen&&<><button aria-label={t('Close')} className="fixed inset-0 z-30 cursor-default" onClick={()=>setProfileMenuOpen(false)}/><div role="menu" className="absolute right-0 z-40 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl"><div className="border-b border-slate-100 px-3 py-2.5"><p className="truncate text-xs font-semibold">{isArabic&&profile.nameAr?profile.nameAr:profile.name}</p><p className="truncate text-[11px] text-slate-500">{profile.email}</p></div><button role="menuitem" onClick={()=>{setProfileMenuOpen(false);setProfileOpen(true);}} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-xs hover:bg-slate-50"><UserRound size={14}/>{t('View profile')}</button><button role="menuitem" onClick={()=>{setProfileMenuOpen(false);setPasswordFormOpen(true);setPasswordMessage('');}} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-xs hover:bg-slate-50"><KeyRound size={14}/>{t('Change password')}</button><button role="menuitem" onClick={()=>void signOut()} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-xs text-rose-600 hover:bg-rose-50"><LogOut size={14}/>{t('Logout')}</button></div></>}</div></div>
       </header>
       {error&&<p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       <section className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
@@ -125,11 +125,12 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
           </div>
         </div>
       </section>}
-      <form onSubmit={changePassword} className="mt-7 rounded-xl border border-slate-200 bg-white p-4">
+      {passwordFormOpen&&<form onSubmit={changePassword} className="mt-7 rounded-xl border border-slate-200 bg-white p-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold"><KeyRound size={15}/>{t('Change password')}</h2><p className="mt-1 text-xs text-slate-500">{t('You can change your password whenever you need.')}</p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row"><input type="password" minLength={8} required autoComplete="new-password" className="field flex-1" placeholder={t('New password (at least 8 characters)')} value={newPassword} onChange={e=>setNewPassword(e.target.value)}/><button disabled={passwordBusy} className="btn-gold px-4 py-2 text-xs">{passwordBusy?t('Please wait…'):t('Update password')}</button></div>
         {passwordMessage&&<p role="status" className="mt-2 text-xs text-emerald-700">{passwordMessage}</p>}
-      </form>
+      <div className="mt-3 flex justify-end"><button type="button" onClick={()=>setPasswordFormOpen(false)} className="text-xs text-slate-500">{t('Cancel')}</button></div></form>}
+      {profileOpen&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setProfileOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="staff-profile-title" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"><div className="flex items-center justify-between"><h2 id="staff-profile-title" className="text-base font-bold">{t('View profile')}</h2><button type="button" onClick={()=>setProfileOpen(false)} aria-label={t('Close')} className="rounded-full p-1.5 hover:bg-slate-100"><X size={17}/></button></div><div className="mt-5 text-center">{profile.avatar?<img src={profile.avatar} alt="" className="mx-auto h-20 w-20 rounded-full object-cover"/>:<div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-slate-200 text-2xl font-bold text-slate-600">{(isArabic&&profile.nameAr?profile.nameAr:profile.name).slice(0,1).toUpperCase()}</div>}<p className="mt-3 text-base font-semibold">{isArabic&&profile.nameAr?profile.nameAr:profile.name}</p><p className="mt-1 text-xs text-slate-500">{isArabic&&profile.titleAr?profile.titleAr:profile.title}</p></div><div className="mt-5 rounded-xl bg-slate-50 p-3"><p className="text-[10px] uppercase tracking-wide text-slate-500">{t('Email')}</p><p className="mt-1 break-all text-sm">{profile.email}</p></div><button type="button" onClick={()=>setProfileOpen(false)} className="btn-gold mt-5 w-full py-2.5 text-xs">{t('Close')}</button></section></div>}
     </div>
   </main>;
 }
