@@ -50,7 +50,7 @@ export function SupabaseServicesManager({ salonId }: { salonId: string }) {
   </div>;
 }
 
-type StaffAccountInfo = { email: string; access_role: 'staff'|'cashier'|'manager'; is_linked: boolean; is_enabled: boolean };
+type StaffAccountInfo = { email: string; access_role: 'staff'|'cashier'|'reception'|'manager'; is_linked: boolean; is_enabled: boolean };
 async function runStaffAccountAction(payload: Record<string, unknown>) {
   if (!supabase) throw new Error('Supabase is not configured.');
   const { data, error } = await supabase.functions.invoke('manage-staff-account', { body: payload });
@@ -70,15 +70,15 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
   const [loginEmail,setLoginEmail]=useState('');
   const [editEmail,setEditEmail]=useState('');
   const [initialPassword,setInitialPassword]=useState('');
-  const [accessRole,setAccessRole]=useState<'staff'|'cashier'|'manager'>('staff');
-  const [editAccessRole,setEditAccessRole]=useState<'staff'|'cashier'|'manager'>('staff');
+  const [accessRole,setAccessRole]=useState<'staff'|'cashier'|'reception'|'manager'>('staff');
+  const [editAccessRole,setEditAccessRole]=useState<'staff'|'cashier'|'reception'|'manager'>('staff');
   const [accountInfo,setAccountInfo]=useState<Record<string,StaffAccountInfo>>({});
   const [staffView,setStaffView]=useState<'active'|'deactivated'>('active');
   const reload=async()=>{setLoading(true);try{
     const staff=await listManagedStaff(salonId); setItems(staff);
     if(canManageAccounts){
       const result=await runStaffAccountAction({action:'list',salon_id:salonId});
-      const rows=(result.accounts??[]) as {staff_id:string;email:string;access_role:'staff'|'cashier'|'manager';is_linked:boolean;is_enabled:boolean}[];
+      const rows=(result.accounts??[]) as {staff_id:string;email:string;access_role:'staff'|'cashier'|'reception'|'manager';is_linked:boolean;is_enabled:boolean}[];
       setAccountInfo(Object.fromEntries(rows.map(row=>[row.staff_id,{email:row.email,access_role:row.access_role,is_linked:row.is_linked,is_enabled:row.is_enabled}])));
     }
     setError('');
@@ -137,18 +137,18 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
       {canManageAccounts && !editing.id && <>
         <label><span className="micro-label mb-2 block">{t('Staff login email')}</span><input required type="email" className="field" value={loginEmail} onChange={e=>setLoginEmail(e.target.value)} autoComplete="email" placeholder="name@example.com"/></label>
         <label><span className="micro-label mb-2 block">{t('Initial password (at least 8 characters)')}</span><input required type="password" minLength={8} className="field" value={initialPassword} onChange={e=>setInitialPassword(e.target.value)} autoComplete="new-password"/></label>
-        <label><span className="micro-label mb-2 block">{t('Login role')}</span><select className="field" value={accessRole} onChange={e=>setAccessRole(e.target.value as 'staff'|'cashier'|'manager')}><option value="staff">{t('Staff')}</option><option value="cashier">{t('Cashier')}</option><option value="manager">{t('Manager')}</option></select></label>
+        <label><span className="micro-label mb-2 block">{t('Login role')}</span><select className="field" value={accessRole} onChange={e=>setAccessRole(e.target.value as 'staff'|'cashier'|'reception'|'manager')}><option value="staff">{t('Staff')}</option><option value="cashier">{t('Cashier')}</option><option value="reception">{t('Reception')}</option><option value="manager">{t('Manager')}</option></select></label>
         <p className="text-xs text-pearl-400 sm:col-span-2">{t('The owner sets the initial password. Give it to the staff member privately; they must change it after their first sign-in.')}</p>
       </>}
       {canManageAccounts && editing.id && <>
         <label><span className="micro-label mb-2 block">{t('Staff login email')}</span><input required type="email" className="field" value={editEmail} onChange={e=>setEditEmail(e.target.value)} autoComplete="email" placeholder="name@example.com"/></label>
-        <label><span className="micro-label mb-2 block">{t('Login role')}</span><select className="field" value={editAccessRole} onChange={e=>setEditAccessRole(e.target.value as 'staff'|'cashier'|'manager')}><option value="staff">{t('Staff')}</option><option value="cashier">{t('Cashier')}</option><option value="manager">{t('Manager')}</option></select></label>
+        <label><span className="micro-label mb-2 block">{t('Login role')}</span><select className="field" value={editAccessRole} onChange={e=>setEditAccessRole(e.target.value as 'staff'|'cashier'|'reception'|'manager')}><option value="staff">{t('Staff')}</option><option value="cashier">{t('Cashier')}</option><option value="reception">{t('Reception')}</option><option value="manager">{t('Manager')}</option></select></label>
         <p className="text-xs text-pearl-400 sm:col-span-2">{t('Changing the login email updates the staff sign-in email. Password changes are handled with Reset Password.')}</p>
       </>}
     </div><div className="mt-4 flex gap-3"><button disabled={busy} className="btn-gold flex items-center gap-2 px-5 py-2.5 text-sm"><Save size={14}/>{t("Save to database")}</button><button type="button" onClick={()=>{setPhotoFile(null);setEditing(null)}} className="btn-ghost flex items-center gap-2 px-5 py-2.5 text-sm"><X size={14}/> Cancel</button></div></form>}
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.filter(s=>staffView==='active'?s.is_active:!s.is_active).map(s=><article key={s.id} className="glass flex items-center gap-4 rounded-2xl p-4"><img src={s.avatar_url||'https://placehold.co/96x96?text=Staff'} alt={s.display_name} className="h-14 w-14 rounded-full object-cover" /><div className="min-w-0 flex-1"><p className="truncate font-medium text-pearl-50">{isArabic ? (s.display_name_ar || s.display_name) : s.display_name}</p><p className="text-xs text-pearl-300">{isArabic ? (s.role_title_ar || s.role_title || 'Specialist') : (s.role_title || 'Specialist')}</p><p className="mt-1 text-[11px] text-gold-300">★ {Number(s.rating).toFixed(1)}</p></div><div className="flex flex-col gap-2 items-start">
       {staffView==='active' ? <>
-        <button onClick={()=>{setPhotoFile(null);setEditEmail(accountInfo[s.id]?.email??'');setEditAccessRole((accountInfo[s.id]?.access_role??'staff') as 'staff'|'cashier'|'manager');setEditing({...s})}} className="text-xs text-pearl-300 hover:text-gold-300">{t('Edit')}</button>
+        <button onClick={()=>{setPhotoFile(null);setEditEmail(accountInfo[s.id]?.email??'');setEditAccessRole((accountInfo[s.id]?.access_role??'staff') as 'staff'|'cashier'|'reception'|'manager');setEditing({...s})}} className="text-xs text-pearl-300 hover:text-gold-300">{t('Edit')}</button>
         {canManageAccounts && <button disabled={busy} onClick={()=>void resetStaffPassword(s)} className="flex items-center gap-1 text-xs text-pearl-300 hover:text-gold-300"><KeyRound size={12}/>{t('Reset Password')}</button>}
         <button disabled={busy} onClick={()=>void toggle(s)} className="text-xs text-pearl-300 hover:text-gold-300">{t('Deactivate')}</button>
       </> : <>
