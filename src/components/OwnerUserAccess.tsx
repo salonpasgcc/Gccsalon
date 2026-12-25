@@ -220,9 +220,9 @@ export function OwnerUserAccess({ salonId }: Props) {
                   <p className="text-xs text-pearl-400">{t('Service staff access is controlled by assigned services and the staff portal.')}</p>
                 ) : (
                   <>
-                    <button type="button" onClick={() => resetDefaults(user)} disabled={user.role === 'staff' || !user.is_active || !Object.keys(drafts[user.user_id] ?? {}).length}
+                    <button type="button" onClick={() => resetDefaults(user)} disabled={!user.is_active || !Object.keys(drafts[user.user_id] ?? {}).length}
                       className="btn-ghost flex items-center gap-2 px-3 py-2 text-xs disabled:opacity-40"><RotateCcw size={13}/>{t('Use role defaults')}</button>
-                    <button type="button" onClick={() => void save(user)} disabled={user.role === 'staff' || !user.is_active || !hasChanges(user) || savingId === user.user_id}
+                    <button type="button" onClick={() => void save(user)} disabled={!user.is_active || !hasChanges(user) || savingId === user.user_id}
                       className="btn-gold flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-40"><Save size={13}/>{savingId === user.user_id ? t('Saving…') : t('Save permissions')}</button>
                   </>
                 )}
