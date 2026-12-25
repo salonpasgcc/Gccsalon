@@ -323,6 +323,7 @@ const ar: Record<string, string> = {
   "List": "القائمة",
   "Timeline": "الجدول الزمني",
   "Any Available": "أي أخصائي متاح",
+  "Assigned Staff": "الموظف المعيّن",
   "Status set to": "تم تغيير الحالة إلى",
   "Marked as Paid": "تم التحديد كمدفوع",
   "Marked as Unpaid": "تم التحديد كغير مدفوع",
