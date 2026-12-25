@@ -528,7 +528,7 @@ const ar: Record<string, string> = {
   '9715xxxxxxxxx': '9715xxxxxxxxx',
   '@yoursalon': '@yoursalon',
 
-  'Team Access': 'دخول الفريق',
+
   'Team Sign In': 'تسجيل دخول الفريق',
   'Sign in with your assigned team email and password. Your role determines which dashboard opens.': 'سجّل الدخول باستخدام البريد الإلكتروني وكلمة المرور المخصصين للفريق. تحدد صلاحيتك لوحة التحكم التي ستفتح.',
   'This account does not have active team access. Use the customer sign-in or ask the salon owner to assign your team account.': 'لا يملك هذا الحساب صلاحية دخول نشطة للفريق. استخدم دخول العملاء أو اطلب من مالك الصالون تعيين حساب الفريق لك.',
