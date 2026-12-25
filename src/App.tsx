@@ -176,6 +176,9 @@ function Shell() {
       if (active) {
         const role = memberships?.[0]?.role;
         setIsSalonMember(Boolean(memberships?.length));
+        // Salon team accounts must land in their role dashboard after sign-in;
+        // the public portal/dashboard switcher is intentionally hidden for them.
+        if (memberships?.length) setView('dashboard');
         // A verified authenticated session completes sign-in for customers and salon members.
         // Close the modal for every account type so owner/manager logins do not leave it looping.
         setCustomerAuthOpen(false);
