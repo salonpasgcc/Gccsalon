@@ -51,13 +51,11 @@ export function CustomerPortal({ signedIn, authHidden, customerEmail, customerNa
   };
 
   const openBooking = (specialistId?: string) => {
-    if (!signedIn) { onSignIn(); return; }
     setPreselect(specialistId);
     setBookingOpen(true);
   };
 
   const openWithPending = () => {
-    if (!signedIn) { onSignIn(); return; }
     setPreselect(undefined);
     setBookingOpen(true);
   };
@@ -274,7 +272,7 @@ export function CustomerPortal({ signedIn, authHidden, customerEmail, customerNa
       </footer>
 
       <BookingDrawer
-        open={bookingOpen && signedIn}
+        open={bookingOpen}
         signedIn={signedIn}
         customerEmail={customerEmail ?? ''}
         customerName={customerName}
