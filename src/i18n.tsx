@@ -8,8 +8,6 @@ const ar: Record<string, string> = {
   "Customer": "العميل",
   "Customer record": "سجل العميل",
   "Staff-service assignment": "تعيين خدمة للموظف",
-  "Staff record": "سجل الموظف",
-  "Service": "الخدمة",
   "No availability": "لا توجد مواعيد متاحة",
   "Available": "متاح",
   "Checking dates…": "جارٍ التحقق من التواريخ…",
