@@ -478,7 +478,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               <Info label={t('Time')} value={formatTime(detail.time)} />
               <Info label={t('Phone')} value={detail.customerPhone} />
               <Info label={t('Email')} value={detail.customerEmail} />
-              <Info label={t('Specialist')} value={detail.specialistName ?? specialists.find((s) => s.id === detail.specialistId)?.name ?? t('Any Available')} />
+              <Info label={t('Specialist')} value={(dir === 'rtl' ? detail.specialistNameAr : detail.specialistName) ?? (dir === 'rtl' ? specialists.find((s) => s.id === detail.specialistId)?.nameAr : specialists.find((s) => s.id === detail.specialistId)?.name) ?? t('Any Available')} />
               <Info label={t('Payment method')} value={detail.paymentMethod === 'Cash' || detail.paymentMethod === 'Card' || detail.paymentMethod === 'Visa' || detail.paymentMethod === 'Mastercard' ? `${t('At Salon')} / ${t(detail.paymentMethod)}` : t(detail.paymentMethod)} />
             </div>
             <div>
@@ -576,7 +576,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                           <p className="font-semibold text-pearl-50">{booking.customerName || t('Customer')}</p>
                           <p className="mt-1 text-xs text-pearl-400">{formatDateLabel(booking.date)} · {formatTime(booking.time)}</p>
                           <p className="mt-2 text-xs text-pearl-300">{booking.serviceIds.map((id) => serviceById(id, services)?.name).filter(Boolean).join(', ') || t('Services')}</p>
-                          <p className="mt-1 text-xs text-pearl-400">{t('Specialist')}: {booking.specialistName ?? specialists.find((s) => s.id === booking.specialistId)?.name ?? t('Any Available')}</p>
+                          <p className="mt-1 text-xs text-pearl-400">{t('Specialist')}: {(dir === 'rtl' ? booking.specialistNameAr : booking.specialistName) ?? (dir === 'rtl' ? specialists.find((s) => s.id === booking.specialistId)?.nameAr : specialists.find((s) => s.id === booking.specialistId)?.name) ?? t('Any Available')}</p>
                         </div>
                         <div className="shrink-0 text-end">
                           <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[10px] font-semibold text-amber-300">{t('Unpaid')}</span>
@@ -648,7 +648,7 @@ function ListView({
                 {b.serviceIds.map((id) => serviceById(id, services)?.name).filter(Boolean).join(', ')}
               </td>
               <td className="px-5 py-4 text-pearl-300">
-                {b.specialistName ?? specialists.find((s) => s.id === b.specialistId)?.name ?? t('Any Available')}
+                {(dir === 'rtl' ? b.specialistNameAr : b.specialistName) ?? (dir === 'rtl' ? specialists.find((s) => s.id === b.specialistId)?.nameAr : specialists.find((s) => s.id === b.specialistId)?.name) ?? t('Any Available')}
               </td>
               <td className="px-5 py-4 font-medium text-gold-300">{formatPrice(bookingTotal(b, services), cur)}</td>
               <td className="px-5 py-4">
