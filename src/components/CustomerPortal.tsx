@@ -189,11 +189,11 @@ export function CustomerPortal({ signedIn, authHidden, customerEmail, customerNa
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {specialists.map((sp) => (
             <article key={sp.id} className="glass overflow-hidden rounded-2xl transition-all duration-300 hover:border-gold-400/40">
-              <div className="relative h-56 overflow-hidden">
+              <div className="relative flex h-72 items-center justify-center overflow-hidden bg-black/20 sm:h-80">
                 <img
                   src={sp.photo}
                   alt={sp.name}
-                  className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                  className="h-full w-full object-contain object-center"
                 />
                 <span
                   className={`absolute right-3 top-3 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium backdrop-blur-md ${
