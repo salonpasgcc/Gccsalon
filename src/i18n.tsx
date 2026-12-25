@@ -561,6 +561,8 @@ const ar: Record<string, string> = {
   'Deactivated Staff': 'الموظفون المعطلون',
   'Reactivate': 'إعادة تفعيل',
   'Delete Permanently': 'حذف نهائي',
+  'Receptionist / Cashier Workspace': 'مساحة عمل موظف الاستقبال / أمين الصندوق',
+  'Staff working hours and time off saved.': 'تم حفظ ساعات عمل الموظفين وإجازاتهم.',
   'No active staff found.': 'لا يوجد موظفون نشطون.',
   'No deactivated staff found.': 'لا يوجد موظفون معطلون.',
   'Permanently delete this staff profile? This is only allowed when no bookings are linked. This action cannot be undone.': 'هل تريد حذف ملف الموظف نهائياً؟ يُسمح بذلك فقط إذا لم تكن هناك حجوزات مرتبطة به. لا يمكن التراجع عن هذا الإجراء.',
