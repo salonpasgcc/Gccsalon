@@ -371,7 +371,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
                 disabled={!canNext || submitting}
                 className="btn-gold flex items-center gap-2 px-6 py-3 text-sm"
               >
-                {submitting ? t('Booking…') : step === 3 ? t('Confirm Booking') : t('Continue')}{' '}
+                {submitting ? t('Booking…') : step === 3 ? (signedIn ? t('Confirm Booking') : t('Book as Guest')) : t('Continue')}{' '}
                 {step === 3 ? <Check size={15} /> : <ArrowRight size={15} />}
               </button>
             </div>
