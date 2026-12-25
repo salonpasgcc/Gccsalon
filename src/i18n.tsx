@@ -187,7 +187,7 @@ const ar: Record<string, string> = {
   "Cashier Workspace": "مساحة عمل أمين الصندوق",
   "Staff": "موظف",
   "Manager": "مدير",
-  "This account has no active owner, manager, cashier, reception, or staff access. Team members must use the verified email assigned by the salon owner.": "لا يملك هذا الحساب صلاحية نشطة كمالك أو مدير أو أمين صندوق أو موظف. يجب على أعضاء الفريق استخدام البريد الإلكتروني الموثق الذي خصصه مالك الصالون.",
+  "This account has no active owner, manager, cashier, reception, or staff access. Team members must use the verified email assigned by the salon owner.": "لا يملك هذا الحساب صلاحية نشطة كمالك أو مدير أو أمين صندوق أو موظف استقبال أو موظف. يجب على أعضاء الفريق استخدام البريد الإلكتروني الموثق الذي خصصه مالك الصالون.",
 
   "Supabase is not configured.": "لم يتم إعداد Supabase.",
   "Unable to load staff operations.": "تعذر تحميل إعدادات الموظفين.",
