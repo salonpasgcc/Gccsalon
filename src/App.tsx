@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, LayoutDashboard, LogIn, LogOut, Mail, Moon, Sun, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, KeyRound, LayoutDashboard, LogIn, LogOut, Mail, Moon, Sun, UserRound, X } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { CustomerPortal } from './components/CustomerPortal';
 import { ToastStack } from './Toast';
@@ -14,13 +14,30 @@ type View = 'portal' | 'dashboard';
 // Keep auth emails on the public production domain, never a protected Vercel preview URL.
 const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app/?view=team';
 
-function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, canAccessDashboard, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; isAuthenticated: boolean; isSalonMember: boolean; canAccessDashboard: boolean; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
+function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, canAccessDashboard, salonId, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; isAuthenticated: boolean; isSalonMember: boolean; canAccessDashboard: boolean; salonId: string; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
   const { bookings } = useStore();
   const { settings, logoSrc, logoPx, theme, setTheme } = useBrand();
   const { language, setLanguage, t } = useI18n();
   const upcoming = bookings.filter((b) => b.status === 'Confirmed').length;
   const displaySalonName = language === 'ar' && settings.salonNameAr ? settings.salonNameAr : settings.salonName;
   const words = displaySalonName.trim().split(/\s+/);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [profile, setProfile] = useState<{name:string;nameAr:string;title:string;titleAr:string;avatar:string|null;email:string}>({name:'',nameAr:'',title:'',titleAr:'',avatar:null,email:''});
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  useEffect(() => { let active = true; const load = async () => {
+    if (!isSalonMember || !supabase || !salonId) return;
+    const { data: { user } } = await supabase.auth.getUser(); if (!user || !active) return;
+    const staffId = typeof user.user_metadata?.staff_id === 'string' ? user.user_metadata.staff_id : '';
+    let query = supabase.from('staff').select('display_name,display_name_ar,role_title,role_title_ar,avatar_url').eq('salon_id', salonId);
+    query = staffId ? query.eq('id', staffId) : query.eq('profile_id', user.id);
+    const { data } = await query.maybeSingle();
+    if (active) setProfile({name:data?.display_name || user.user_metadata?.full_name || 'Staff',nameAr:data?.display_name_ar || '',title:data?.role_title || '',titleAr:data?.role_title_ar || '',avatar:data?.avatar_url || null,email:user.email || ''});
+  }; void load(); return () => { active = false; }; }, [isSalonMember, salonId]);
+  const changePassword = async (event: React.FormEvent) => { event.preventDefault(); if (!supabase || newPassword.length < 8) { setProfileError(t('Password must be at least 8 characters.')); return; } setPasswordBusy(true); setProfileError(''); try { const { error } = await supabase.auth.updateUser({password:newPassword,data:{staff_password_set:true,must_change_password:false}}); if (error) throw error; setNewPassword(''); setPasswordOpen(false); setProfileError(t('Your password has been changed successfully.')); } catch { setProfileError(t('Unable to change your password. Please try again.')); } finally { setPasswordBusy(false); } };
 
   const isStaffDashboard = view === 'dashboard' && isAuthenticated && isSalonMember;
   const tabs: { key: View; label: string; icon: React.ReactNode }[] = [
@@ -70,7 +87,13 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, 
           <button onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')} aria-label={language === 'en' ? 'Switch to Arabic' : 'Switch to English'} className="rounded-full border border-white/15 px-3 py-2 text-xs font-semibold text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{language === 'en' ? 'العربية' : 'English'}</button>
           {customerEmail && <button onClick={onOpenVisits} className="rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20">{t('Your Visits')}</button>}
           {!isStaffDashboard && !(view === 'dashboard' && canAccessDashboard) && (isAuthenticated ? (
-            <button onClick={onSignOut} aria-label={t('Sign out')} title={t('Sign out')} className="rounded-full border border-white/10 p-2.5 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300"><LogOut size={15}/></button>
+            isSalonMember ? <div className="relative">
+              <button type="button" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen(v => !v)} className="flex items-center gap-2 rounded-full border border-white/15 bg-white/5 py-1.5 pl-1.5 pr-3 text-pearl-100 hover:border-gold-400/50">
+                <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-gold-400/15 text-gold-300">{profile.avatar ? <img src={profile.avatar} alt="" className="h-full w-full object-cover"/> : <span className="text-xs font-semibold">{(language === 'ar' && profile.nameAr ? profile.nameAr : profile.name || 'S').slice(0,1).toUpperCase()}</span>}</span>
+                <span className="hidden max-w-[120px] truncate text-xs font-semibold sm:block">{language === 'ar' && profile.nameAr ? profile.nameAr : profile.name || t('Profile')}</span><ChevronDown size={14}/>
+              </button>
+              {profileMenuOpen && <><button aria-label={t('Close')} className="fixed inset-0 z-30 cursor-default" onClick={() => setProfileMenuOpen(false)}/><div role="menu" className="absolute right-0 z-40 mt-2 w-56 overflow-hidden rounded-xl border border-white/10 bg-obsidian-800 p-1.5 text-left shadow-2xl"><div className="border-b border-white/10 px-3 py-2.5"><p className="truncate text-xs font-semibold text-pearl-50">{language === 'ar' && profile.nameAr ? profile.nameAr : profile.name || t('Staff')}</p></div><button role="menuitem" onClick={() => {setProfileMenuOpen(false);setProfileOpen(true);}} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-xs text-pearl-200 hover:bg-white/5"><UserRound size={14}/>{t('View profile')}</button><button role="menuitem" onClick={() => {setProfileMenuOpen(false);setPasswordOpen(true);setProfileError('');}} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-xs text-pearl-200 hover:bg-white/5"><KeyRound size={14}/>{t('Change password')}</button><button role="menuitem" onClick={onSignOut} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-xs text-rose-300 hover:bg-white/5"><LogOut size={14}/>{t('Logout')}</button></div></>}
+            </div> : <button onClick={onSignOut} aria-label={t('Sign out')} title={t('Sign out')} className="rounded-full border border-white/10 p-2.5 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300"><LogOut size={15}/></button>
           ) : (
             <button onClick={onSignIn} className="flex items-center gap-2 rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20"><LogIn size={14}/>{t('Sign In')}</button>
           ))}
@@ -99,6 +122,8 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, 
           ))}
         </nav>
       </div>
+      {profileOpen && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4" role="presentation" onMouseDown={e => {if(e.target===e.currentTarget)setProfileOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="team-profile-title" className="glass-strong w-full max-w-sm rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between"><h2 id="team-profile-title" className="text-base font-semibold text-pearl-50">{t('View profile')}</h2><button type="button" onClick={()=>setProfileOpen(false)} aria-label={t('Close')} className="rounded-full p-1.5 text-pearl-300 hover:bg-white/10"><X size={17}/></button></div><div className="mt-5 text-center">{profile.avatar?<img src={profile.avatar} alt="" className="mx-auto h-20 w-20 rounded-full object-cover"/>:<div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gold-400/15 text-2xl font-bold text-gold-300">{(language==='ar'&&profile.nameAr?profile.nameAr:profile.name).slice(0,1).toUpperCase()}</div>}<p className="mt-3 text-base font-semibold text-pearl-50">{language==='ar'&&profile.nameAr?profile.nameAr:profile.name}</p><p className="mt-1 text-xs text-pearl-400">{language==='ar'&&profile.titleAr?profile.titleAr:profile.title}</p></div><div className="mt-5 rounded-xl bg-white/5 p-3"><p className="micro-label">{t('Email')}</p><p className="mt-1 break-all text-sm text-pearl-100">{profile.email}</p></div><button type="button" onClick={()=>setProfileOpen(false)} className="btn-gold mt-5 w-full py-2.5 text-xs">{t('Close')}</button></section></div>}
+      {passwordOpen && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4"><form onSubmit={changePassword} className="glass-strong w-full max-w-sm rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between"><h2 className="flex items-center gap-2 text-base font-semibold text-pearl-50"><KeyRound size={16}/>{t('Change password')}</h2><button type="button" onClick={()=>setPasswordOpen(false)} aria-label={t('Close')} className="rounded-full p-1.5 text-pearl-300 hover:bg-white/10"><X size={17}/></button></div><p className="mt-2 text-xs text-pearl-400">{t('You can change your password whenever you need.')}</p><input type="password" minLength={8} required autoComplete="new-password" className="field mt-4" placeholder={t('New password (at least 8 characters)')} value={newPassword} onChange={e=>setNewPassword(e.target.value)}/>{profileError&&<p role="status" className="mt-2 text-xs text-pearl-200">{profileError}</p>}<div className="mt-4 flex justify-end gap-2"><button type="button" onClick={()=>setPasswordOpen(false)} className="btn-ghost px-4 py-2 text-xs">{t('Cancel')}</button><button disabled={passwordBusy} className="btn-gold px-4 py-2 text-xs">{passwordBusy?t('Please wait…'):t('Update password')}</button></div></form></div>}
     </header>
   );
 }
@@ -204,7 +229,7 @@ function Shell() {
 
   return (
     <div className="min-h-screen bg-obsidian" dir={dir}>
-      <TopBar view={view} setView={setView} customerEmail={customerEmail} isAuthenticated={isAuthenticated} isSalonMember={isSalonMember} canAccessDashboard={canAccessDashboard} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onSignOut={() => { void handleSignOut(); }} onOpenVisits={() => setVisitsOpen(true)} />
+      <TopBar view={view} setView={setView} customerEmail={customerEmail} isAuthenticated={isAuthenticated} isSalonMember={isSalonMember} canAccessDashboard={canAccessDashboard} salonId={tenant?.id ?? ''} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onSignOut={() => { void handleSignOut(); }} onOpenVisits={() => setVisitsOpen(true)} />
       {view === 'portal' ? <CustomerPortal salonId={tenant?.id ?? null} signedIn={Boolean(customerEmail)} authHidden={isAuthenticated && !customerEmail} customerEmail={customerEmail} customerName={customerName} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
       {passwordRecoveryOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" dir={dir}>
