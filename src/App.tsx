@@ -41,10 +41,6 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, 
   const changePassword = async (event: React.FormEvent) => { event.preventDefault(); if (!supabase || newPassword.length < 8) { setProfileError(t('Password must be at least 8 characters.')); return; } setPasswordBusy(true); setProfileError(''); try { const { error } = await supabase.auth.updateUser({password:newPassword,data:{staff_password_set:true,must_change_password:false}}); if (error) throw error; setNewPassword(''); setPasswordOpen(false); setProfileError(''); toastApi.toast(t('Your password has been changed successfully.'), 'success'); } catch { setProfileError(t('Unable to change your password. Please try again.')); } finally { setPasswordBusy(false); } };
 
   const isStaffDashboard = view === 'dashboard' && isAuthenticated && isSalonMember;
-  const tabs: { key: View; label: string; icon: React.ReactNode }[] = [
-    ...(!isSalonMember ? [{ key: 'portal' as const, label: t('Customer Portal'), icon: <CalendarDays size={14} /> }] : []),
-    ...(!isSalonMember ? [{ key: 'dashboard' as const, label: canAccessDashboard ? t('Owner Dashboard') : t('Team Access'), icon: <LayoutDashboard size={14} /> }] : []),
-  ];
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-obsidian-900/80 backdrop-blur-xl">
@@ -98,29 +94,7 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, 
           ) : (
             <button onClick={() => onSignIn()} className="flex items-center gap-2 rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20"><LogIn size={14}/>{t('Sign In')}</button>
           ))}
-          {tabs.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => { if (t.key === 'dashboard') onSignIn('team'); else setView(t.key); }}
-              className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium transition-all duration-300 ${
-                view === t.key
-                  ? 'bg-gold-400 text-obsidian-900 shadow-glow-gold'
-                  : 'border border-white/10 bg-white/5 text-pearl-300 hover:border-gold-400/50 hover:text-gold-300'
-              }`}
-            >
-              {t.icon}
-              <span className="hidden sm:inline">{t.label}</span>
-              {t.key === 'dashboard' && upcoming > 0 && (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
-                    view === t.key ? 'bg-obsidian-900/20 text-obsidian-900' : 'bg-gold-400/20 text-gold-300'
-                  }`}
-                >
-                  {upcoming}
-                </span>
-              )}
-            </button>
-          ))}
+
         </nav>
       </div>
       {profileOpen && createPortal(<div className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto overscroll-contain bg-black/70 p-4" role="presentation" onMouseDown={e => {if(e.target===e.currentTarget)setProfileOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="team-profile-title" className="glass-strong my-auto max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between"><h2 id="team-profile-title" className="text-base font-semibold text-pearl-50">{t('View profile')}</h2><button type="button" onClick={()=>setProfileOpen(false)} aria-label={t('Close')} className="rounded-full p-1.5 text-pearl-300 hover:bg-white/10"><X size={17}/></button></div><div className="mt-5 text-center">{profile.avatar?<img src={profile.avatar} alt="" className="mx-auto h-20 w-20 rounded-full object-cover"/>:<div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gold-400/15 text-2xl font-bold text-gold-300">{(language==='ar'&&profile.nameAr?profile.nameAr:profile.name).slice(0,1).toUpperCase()}</div>}<p className="mt-3 text-base font-semibold text-pearl-50">{language==='ar'&&profile.nameAr?profile.nameAr:profile.name}</p><p className="mt-1 text-xs text-pearl-400">{language==='ar'&&profile.titleAr?profile.titleAr:profile.title}</p></div><div className="mt-5 rounded-xl bg-white/5 p-3"><p className="micro-label">{t('Email')}</p><p className="mt-1 break-all text-sm text-pearl-100">{profile.email}</p></div><button type="button" onClick={()=>setProfileOpen(false)} className="btn-gold mt-5 w-full py-2.5 text-xs">{t('Close')}</button></section></div>, document.body)}
