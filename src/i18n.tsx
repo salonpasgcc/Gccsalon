@@ -652,6 +652,33 @@ const ar: Record<string, string> = {
   "Owner only": "للمالك فقط",
   "Access daily closing and opening cash": "الوصول إلى الإغلاق اليومي والنقد الافتتاحي",
   "Service staff access is controlled by assigned services and the staff portal.": "يتم التحكم في صلاحيات موظفي تقديم الخدمات من خلال الخدمات المعيّنة وبوابة الفريق.",
+  "First-time setup": "الإعداد لأول مرة",
+  "Step 1 of 1": "الخطوة 1 من 1",
+  "Set up your salon": "إعداد الصالون",
+  "Create the salon profile and the first Owner account. This setup is available only once.": "أنشئ ملف الصالون وحساب المالك الأول. هذا الإعداد متاح مرة واحدة فقط.",
+  "Salon information": "معلومات الصالون",
+  "Salon name (English)": "اسم الصالون (بالإنجليزية)",
+  "Salon name (Arabic)": "اسم الصالون (بالعربية)",
+  "Country": "الدولة",
+  "City": "المدينة",
+  "Salon mobile number": "رقم هاتف الصالون",
+  "Currency": "العملة",
+  "Salon timezone": "المنطقة الزمنية للصالون",
+  "Owner account": "حساب المالك",
+  "Owner full name": "الاسم الكامل للمالك",
+  "Owner mobile number": "رقم هاتف المالك",
+  "Owner email": "البريد الإلكتروني للمالك",
+  "Create password (minimum 8 characters)": "إنشاء كلمة مرور (8 أحرف على الأقل)",
+  "Complete salon setup & create Owner": "إكمال إعداد الصالون وإنشاء حساب المالك",
+  "Create Owner account": "إنشاء حساب المالك",
+  "Complete the required fields before continuing.": "أكمل الحقول المطلوبة للمتابعة.",
+  "Account created. Verify your email, then return here to finish setting up your salon.": "تم إنشاء الحساب. تحقق من بريدك الإلكتروني ثم عُد إلى هنا لإكمال إعداد الصالون.",
+  "Check your inbox and verify the Owner email address. After verification, this page will let you finish the setup.": "تحقق من صندوق الوارد وأكد البريد الإلكتروني للمالك. بعد التحقق، يمكنك العودة لإكمال الإعداد.",
+  "The first Owner is protected by the database. A second Owner cannot be registered through this setup.": "يحمي النظام حساب المالك الأول على مستوى قاعدة البيانات. ولا يمكن تسجيل مالك ثانٍ من خلال هذا الإعداد.",
+  "New salon? Start first-time setup": "صالون جديد؟ ابدأ الإعداد لأول مرة",
+  "Unable to check the salon setup status or team access. Please refresh and try again.": "تعذر التحقق من حالة إعداد الصالون أو صلاحية الفريق. يرجى تحديث الصفحة والمحاولة مرة أخرى.",
+  "Unable to complete the initial salon setup. Please try again.": "تعذر إكمال الإعداد الأولي للصالون. يرجى المحاولة مرة أخرى."
+
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
