@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowDown, ArrowUp, Eye, EyeOff, ImagePlus, Trash2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
@@ -74,7 +74,7 @@ export function SalonGalleryManager({ salonId }: { salonId: string }) {
     setLoading(false);
   };
   useEffect(() => { void reload(); }, [salonId]);
-  const upload = async (event: React.FormEvent) => {
+  const upload = async (event: FormEvent) => {
     event.preventDefault();
     if (!db || !file) return;
     if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) { setError(t('Choose a JPG, PNG or WebP image up to 5 MB.')); return; }
