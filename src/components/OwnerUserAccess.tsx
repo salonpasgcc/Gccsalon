@@ -47,6 +47,7 @@ const groups: { title: string; permissions: { key: PermissionKey; label: string 
 ];
 
 type Props = { salonId: string };
+const ownerOnlyPermissions: PermissionKey[] = ['reviews_manage', 'activity_view', 'settings_manage', 'gallery_manage'];
 
 export function OwnerUserAccess({ salonId }: Props) {
   const { t, dir } = useI18n();
@@ -94,7 +95,7 @@ export function OwnerUserAccess({ salonId }: Props) {
   };
 
   const setPermission = (user: AccessUser, key: PermissionKey, checked: boolean) => {
-    if (user.is_owner) return;
+    if (user.is_owner || ownerOnlyPermissions.includes(key)) return;
     setDrafts((current) => {
       const next = { ...(current[user.user_id] ?? {}) };
       if (checked === Boolean(user.default_permissions[key])) delete next[key];
@@ -201,9 +202,9 @@ export function OwnerUserAccess({ salonId }: Props) {
                           <label key={key} className="flex cursor-pointer items-start justify-between gap-3 text-xs text-pearl-200">
                             <span className="min-w-0">
                               <span className="block">{t(label)}</span>
-                              {!user.is_owner && <span className="mt-0.5 block text-[10px] text-pearl-500">{overridden ? t('Custom override') : t('Role default')}</span>}
+                              {!user.is_owner && <span className="mt-0.5 block text-[10px] text-pearl-500">{ownerOnlyPermissions.includes(key) ? t('Owner only') : overridden ? t('Custom override') : t('Role default')}</span>}
                             </span>
-                            <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--gold)]" checked={checked} disabled={user.is_owner || !user.is_active}
+                            <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--gold)]" checked={checked} disabled={user.is_owner || !user.is_active || ownerOnlyPermissions.includes(key)}
                               onChange={(event) => setPermission(user, key, event.target.checked)}/>
                           </label>
                         );
