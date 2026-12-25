@@ -30,7 +30,7 @@ type PaymentMethodFilter = 'All' | 'Cash' | 'Card';
 
 const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
 
-export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owner' | 'manager' | 'cashier' | 'reception' }) {
+export function OwnerDashboard({ salonId, role, permissions }: { salonId: string; role: 'owner' | 'manager' | 'cashier' | 'reception'; permissions: Record<string, boolean> }) {
   const { bookings, services, specialists, setBookingPayment, setBookingStatus, loadManagedBookings, toastApi } = useStore();
   const { t, dir } = useI18n();
   const { toast } = toastApi;
@@ -60,6 +60,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
   const knownBookingIds = useRef<Set<string> | null>(null);
   const [notificationsReady, setNotificationsReady] = useState(false);
   const isCashier = role === 'cashier' || role === 'reception';
+  const can = (permission: string) => role === 'owner' || permissions[permission] === true;
 
   useEffect(() => {
     let active = true;
@@ -199,14 +200,10 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
     try {
       await setBookingPayment(b.id, nextPayment, method);
       paymentSaved = true;
-      if (nextPayment === 'Paid') {
-        await setBookingStatus(b.id, 'Completed');
-      }
       setDetail({
         ...b,
         payment: nextPayment,
         paymentMethod: nextPayment === 'Paid' ? method : 'At Salon',
-        status: nextPayment === 'Paid' ? 'Completed' : b.status,
       });
       toast(nextPayment === 'Paid' ? t('Marked as Paid') : t('Marked as Unpaid'));
     } catch {
@@ -247,7 +244,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 {newBookings.length === 0 ? <p className="px-4 py-6 text-center text-sm text-pearl-400">{t('No new booking notifications.')}</p> : <div className="max-h-80 overflow-y-auto">{newBookings.slice(0, 20).map((booking) => <button key={booking.id} type="button" onClick={() => { setTab('bookings'); setDateFilter(booking.date); setStatusFilter('All'); setDetail(booking); setNotificationsOpen(false); }} className="block w-full border-b border-white/5 px-4 py-3 text-start transition hover:bg-white/5"><span className="block text-sm font-medium text-pearl-50">{booking.customerName || t('New booking')}</span><span className="mt-1 block text-xs text-pearl-400">{formatDateLabel(booking.date)} · {formatTime(booking.time)}</span></button>)}</div>}
               </div>}
             </div>
-            {!isCashier && <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm"><Plus size={15} /> {t('Add Walk-in')}</button>}
+            {can('bookings_manage') && <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm"><Plus size={15} /> {t('Add Walk-in')}</button>}
           </div>
         </div>
 
@@ -274,7 +271,16 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
         </div>}
 
         <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-nowrap gap-2 overflow-x-auto pb-2">
-          {(isCashier ? ['schedule' as const, 'bookings' as const, 'closing' as const] : ['schedule', 'bookings', ...(role === 'owner' ? ['sales' as const, 'closing' as const, 'reviews' as const, 'activity' as const] : role === 'manager' ? ['closing' as const] : []), 'services', 'staff', ...(role === 'owner' ? ['gallery' as const, 'access' as const, 'settings' as const] : [])] as const).map((tabKey) => (
+          {([
+            ...(can('schedule_manage') ? ['schedule' as const] : []),
+            ...(can('bookings_view') ? ['bookings' as const] : []),
+            ...(can('finance_view') ? ['sales' as const] : []),
+            ...(can('daily_closing_manage') ? ['closing' as const] : []),
+            ...(role === 'owner' ? ['reviews' as const, 'activity' as const] : []),
+            ...(can('services_manage') ? ['services' as const] : []),
+            ...(can('staff_manage') ? ['staff' as const] : []),
+            ...(role === 'owner' ? ['gallery' as const, 'access' as const, 'settings' as const] : []),
+          ] as const).map((tabKey) => (
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}
@@ -287,17 +293,17 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
           ))}
         </nav>
 
-        {tab === 'services' && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
-        {tab === 'staff' && <div className="mt-6"><SupabaseStaffManager salonId={salonId} canManageAccounts={role === 'owner'} /></div>}
-        {tab === 'schedule' && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} canManageAssignments={!isCashier} /></div>}
+        {tab === 'services' && can('services_manage') && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
+        {tab === 'staff' && can('staff_manage') && <div className="mt-6"><SupabaseStaffManager salonId={salonId} canManageAccounts={role === 'owner'} /></div>}
+        {tab === 'schedule' && can('schedule_manage') && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} canManageAssignments={can('schedule_manage')} /></div>}
         {tab === 'gallery' && role === 'owner' && <div className="mt-6"><SalonGalleryManager salonId={salonId} /></div>}
         {tab === 'settings' && role === 'owner' && <div className="mt-6"><SettingsPanel salonId={salonId} isOwner /></div>}
         {tab === 'reviews' && role === 'owner' && <ReviewsModeration salonId={salonId} />}
-        {tab === 'closing' && <DailyClosing salonId={salonId} bookings={bookings} services={services} currency={cur} canClose={role === 'owner'} canOpenCash={role === 'owner' || role === 'cashier'} canManageExpenses={role !== 'cashier'} />}
+        {tab === 'closing' && can('daily_closing_manage') && <DailyClosing salonId={salonId} bookings={bookings} services={services} currency={cur} canClose={role === 'owner'} canOpenCash={can('daily_closing_manage') && (role === 'owner' || role === 'cashier' || role === 'reception')} canManageExpenses={can('expenses_manage')} />}
         {tab === 'activity' && role === 'owner' && <ActivityHistory salonId={salonId} />}
         {tab === 'access' && role === 'owner' && <OwnerUserAccess salonId={salonId} />}
 
-        {tab === 'sales' && role === 'owner' && (
+        {tab === 'sales' && can('finance_view') && (
           <section className="mt-6 space-y-5">
             <div className="glass rounded-2xl p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -451,7 +457,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
               setBookingStatus(b.id, s);
               toast(`${t('Status set to')} ${t(s)}`);
             }}
-            isCashier={isCashier}
+            isCashier={!can('bookings_manage')}
             onOpen={(b) => { setSelectedPaymentMethod('Cash'); setDetail(b); }}
           />
         ) : (
@@ -509,7 +515,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-pearl-200">{detail.notes}</p>
               </div>
             )}
-            {!isCashier && <div>
+            {can('bookings_manage') && <div>
               <p className="micro-label mb-2">{t('Update status')}</p>
               <div className="flex flex-wrap gap-2">
                 {STATUS_OPTIONS.map((s) => (
@@ -545,7 +551,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
                 </select>
               </div>
             )}
-            {(!isCashier || detail.payment !== 'Paid') && <button
+            {can('payments_manage') && (!isCashier || detail.payment !== 'Paid') && <button
               type="button"
               disabled={paymentSaving}
               onClick={() => { void handleTogglePayment(detail, selectedPaymentMethod); }}
@@ -598,7 +604,7 @@ export function OwnerDashboard({ salonId, role }: { salonId: string; role: 'owne
           </section>
         </div>
       )}
-      {!isCashier && <WalkInDrawer open={walkInOpen} onClose={() => setWalkInOpen(false)} />}
+      {can('bookings_manage') && <WalkInDrawer open={walkInOpen} onClose={() => setWalkInOpen(false)} />}
     </div>
   );
 }
