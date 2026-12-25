@@ -5,7 +5,7 @@ import { StaffDashboard } from './StaffDashboard';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
 
-type SalonRole = 'owner' | 'manager' | 'cashier' | 'staff';
+type SalonRole = 'owner' | 'manager' | 'cashier' | 'reception' | 'staff';
 type AccessMode = 'signin' | 'signup';
 type Props = { salonId: string; salonName: string };
 
@@ -31,7 +31,7 @@ async function resolveSalonRole(salonId: string, userId: string): Promise<SalonR
     if (error) throw error;
   }
 
-  if (!data?.is_active || !['owner', 'manager', 'cashier', 'staff'].includes(data.role)) {
+  if (!data?.is_active || !['owner', 'manager', 'cashier', 'reception', 'staff'].includes(data.role)) {
     throw new Error('This account does not have active access to this salon.');
   }
   return data.role as SalonRole;
@@ -68,7 +68,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       } catch {
         if (alive) {
           setRole(null);
-          setError(t('This account has no active owner, manager, cashier, or staff access. Team members must use the verified email assigned by the salon owner.'));
+          setError(t('This account has no active owner, manager, cashier, reception, or staff access. Team members must use the verified email assigned by the salon owner.'));
         }
       } finally {
         if (alive) setChecking(false);
@@ -188,7 +188,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   );
   if (checking) return <div className="mx-auto max-w-lg p-12 text-center text-pearl-300">{t('Checking secure team access…')}</div>;
   if (role === 'staff') return <StaffDashboard salonId={salonId}/>;
-  if (role === 'owner' || role === 'manager' || role === 'cashier') return <div><div className="mx-auto flex max-w-7xl justify-end px-6 pt-5"><button disabled={busy} onClick={() => void handleSignOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-50"><LogOut size={14}/> {t('Sign out')}</button></div><OwnerDashboard salonId={salonId} role={role}/></div>;
+  if (role === 'owner' || role === 'manager' || role === 'cashier' || role === 'reception') return <div><div className="mx-auto flex max-w-7xl justify-end px-6 pt-5"><button disabled={busy} onClick={() => void handleSignOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-50"><LogOut size={14}/> {t('Sign out')}</button></div><OwnerDashboard salonId={salonId} role={role}/></div>;
 
   return (
     <main className="ambient-glow flex min-h-[70vh] items-center justify-center px-5 py-12">
