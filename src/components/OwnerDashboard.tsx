@@ -270,7 +270,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
           ))}
         </div>}
 
-        <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-nowrap gap-2 overflow-x-auto pb-2">
+        <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-wrap gap-2 pb-2">
           {([
             ...(can('schedule_manage') ? ['schedule' as const] : []),
             ...(can('bookings_view') ? ['bookings' as const] : []),
