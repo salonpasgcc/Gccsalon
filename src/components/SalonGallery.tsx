@@ -82,9 +82,9 @@ export function SalonGalleryManager({ salonId }: { salonId: string }) {
     const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
     const path = `${salonId}/gallery/${crypto.randomUUID()}.${extension}`;
     try {
-      const { error: uploadError } = await db.storage.from('salon-assets').upload(path, file, { contentType: file.type, cacheControl: '3600', upsert: false });
+      const { error: uploadError } = await db.storage.from('salon-gallery').upload(path, file, { contentType: file.type, cacheControl: '3600', upsert: false });
       if (uploadError) throw uploadError;
-      const imageUrl = db.storage.from('salon-assets').getPublicUrl(path).data.publicUrl;
+      const imageUrl = db.storage.from('salon-gallery').getPublicUrl(path).data.publicUrl;
       const { data: userData } = await db.auth.getUser();
       const { error: insertError } = await db.from('salon_gallery').insert({
         salon_id: salonId, storage_path: path, image_url: imageUrl, category,
@@ -92,7 +92,7 @@ export function SalonGalleryManager({ salonId }: { salonId: string }) {
         caption: caption.trim() || null, caption_ar: captionAr.trim() || null,
         sort_order: items.length, created_by: userData.user?.id ?? null,
       });
-      if (insertError) { await db.storage.from('salon-assets').remove([path]); throw insertError; }
+      if (insertError) { await db.storage.from('salon-gallery').remove([path]); throw insertError; }
       setFile(null); setTitle(''); setTitleAr(''); setCaption(''); setCaptionAr('');
       const input = document.getElementById('salon-gallery-file') as HTMLInputElement | null; if (input) input.value = '';
       await reload();
@@ -121,7 +121,7 @@ export function SalonGalleryManager({ salonId }: { salonId: string }) {
     setBusy(true); setError('');
     const { error: deleteError } = await db.from('salon_gallery').delete().eq('id', item.id).eq('salon_id', salonId);
     if (deleteError) setError(deleteError.message);
-    else { const { error: storageError } = await db.storage.from('salon-assets').remove([item.storage_path]); if (storageError) setError(storageError.message); await reload(); }
+    else { const { error: storageError } = await db.storage.from('salon-gallery').remove([item.storage_path]); if (storageError) setError(storageError.message); await reload(); }
     setBusy(false);
   };
   const categoryLabel = (value: GalleryCategory) => t(value === 'interior' ? 'Interior' : value === 'work' ? 'Our Work' : value === 'team' ? 'Our Team' : 'Ambience');
