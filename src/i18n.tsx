@@ -603,6 +603,8 @@ const ar: Record<string, string> = {
   'Move down': 'تحريك للأسفل',
   'Delete this gallery photo permanently?': 'هل تريد حذف صورة المعرض نهائياً؟',
 
+  'Edit details': 'تعديل التفاصيل',
+  'Save details': 'حفظ التفاصيل',
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
