@@ -67,6 +67,20 @@ Salon Pas هو نظام لإدارة عمليات الصالون والمواع�
 
 ## 2. Sign-in and accounts | تسجيل الدخول والحسابات
 
+### First-time salon owner setup | إعداد المالك لأول مرة
+
+For a fresh client installation, the salon database must contain its active salon record but no rows in `salon_members`. Open **Sign In → Team Access → New salon? Start first-time setup**. Enter the salon name in English and Arabic, country, city, contact number, timezone, currency, and the first Owner's name, mobile number, email, and password. If email confirmation is enabled, the Owner must verify the email and return to the Team Access setup page to complete registration.
+
+The database completes the Owner claim as a single protected operation. It is allowed only for a verified signed-in account and only while the salon has no existing team membership. The first Owner receives the Owner role; the setup cannot create a second Owner. Existing salons that already have an Owner skip this wizard and continue using their normal Team Access login. Existing Owner accounts and salon data are not reset or replaced.
+
+For each new client deployment, configure the Supabase Auth Site URL and allowed Redirect URLs to include that client's own production domain and the `/?view=team` path. Apply the repository's Supabase migrations and configure the deployment's `VITE_SALON_SLUG` before handing it to the client.
+
+للتركيبات الجديدة للعملاء، يجب أن يحتوي سجل قاعدة البيانات على سجل الصالون النشط، وألا يحتوي جدول `salon_members` على أي عضويات. افتح **تسجيل الدخول ← دخول الفريق ← صالون جديد؟ ابدأ الإعداد لأول مرة**. أدخل اسم الصالون بالإنجليزية والعربية والدولة والمدينة ورقم الاتصال والمنطقة الزمنية والعملة، ثم بيانات المالك الأول. إذا كان تأكيد البريد الإلكتروني مفعّلاً، يجب على المالك تأكيد بريده والعودة إلى صفحة إعداد دخول الفريق لإكمال التسجيل.
+
+تنفّذ قاعدة البيانات إنشاء المالك كعملية واحدة محمية. ولا يُسمح بها إلا لحساب مسجّل الدخول ومؤكد البريد الإلكتروني، وفقط عندما لا توجد أي عضوية فريق سابقة للصالون. يحصل الحساب الأول على دور المالك، ولا يمكن إنشاء مالك ثانٍ من خلال هذا الإعداد. أما الصالونات الحالية التي لديها مالك فتتجاوز المعالج وتستخدم تسجيل الدخول المعتاد؛ ولا تتم إعادة تعيين حسابات المالك الحالية أو بيانات الصالون.
+
+لكل تركيب جديد، اضبط عنوان الموقع وعناوين إعادة التوجيه المسموح بها في Supabase Auth لتشمل النطاق الإنتاجي الخاص بالعميل ومسار `/?view=team`. طبّق ملفات ترحيل Supabase الموجودة في المستودع واضبط المتغير `VITE_SALON_SLUG` قبل تسليم النظام للعميل.
+
 ### Customer account | حساب العميل
 
 1. Open the production site and choose the customer sign-in or registration flow.
