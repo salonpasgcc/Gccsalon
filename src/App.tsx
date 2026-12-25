@@ -14,7 +14,7 @@ type View = 'portal' | 'dashboard';
 // Keep auth emails on the public production domain, never a protected Vercel preview URL.
 const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app/?view=team';
 
-function TopBar({ view, setView, customerEmail, isAuthenticated, canAccessDashboard, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; isAuthenticated: boolean; canAccessDashboard: boolean; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
+function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, canAccessDashboard, onSignIn, onSignOut, onOpenVisits }: { view: View; setView: (v: View) => void; customerEmail: string | null; isAuthenticated: boolean; isSalonMember: boolean; canAccessDashboard: boolean; onSignIn: () => void; onSignOut: () => void; onOpenVisits: () => void }) {
   const { bookings } = useStore();
   const { settings, logoSrc, logoPx, theme, setTheme } = useBrand();
   const { language, setLanguage, t } = useI18n();
@@ -22,16 +22,16 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, canAccessDashbo
   const displaySalonName = language === 'ar' && settings.salonNameAr ? settings.salonNameAr : settings.salonName;
   const words = displaySalonName.trim().split(/\s+/);
 
-  const isStaffDashboard = view === 'dashboard' && isAuthenticated && !canAccessDashboard;
+  const isStaffDashboard = view === 'dashboard' && isAuthenticated && isSalonMember;
   const tabs: { key: View; label: string; icon: React.ReactNode }[] = [
-    ...(!isStaffDashboard ? [{ key: 'portal' as const, label: t('Customer Portal'), icon: <CalendarDays size={14} /> }] : []),
-    { key: 'dashboard' as const, label: canAccessDashboard ? t('Owner Dashboard') : t('Team Access'), icon: <LayoutDashboard size={14} /> },
+    ...(!isSalonMember ? [{ key: 'portal' as const, label: t('Customer Portal'), icon: <CalendarDays size={14} /> }] : []),
+    ...(!isSalonMember ? [{ key: 'dashboard' as const, label: canAccessDashboard ? t('Owner Dashboard') : t('Team Access'), icon: <LayoutDashboard size={14} /> }] : []),
   ];
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-obsidian-900/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-4">
-        <button onClick={() => setView('portal')} className="flex items-center gap-3 text-left">
+        <button onClick={() => { if (!isSalonMember) setView('portal'); }} disabled={isSalonMember} aria-label={displaySalonName} className={`flex items-center gap-3 text-left ${isSalonMember ? 'cursor-default' : ''}`}>
           {logoSrc ? (
             <img
               src={logoSrc}
@@ -114,6 +114,7 @@ function Shell() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [canAccessDashboard, setCanAccessDashboard] = useState(false);
+  const [isSalonMember, setIsSalonMember] = useState(false);
   const [customerAuthBusy, setCustomerAuthBusy] = useState(false);
   const [customerAuthOpen, setCustomerAuthOpen] = useState(false);
   const [customerAuthEmail, setCustomerAuthEmail] = useState('');
@@ -140,7 +141,7 @@ function Shell() {
     let authEventReceived = false;
     const syncCustomerSession = async (userId: string | undefined, email: string | undefined, fullName: string | undefined) => {
       if (!active || !userId) {
-        if (active) { setIsAuthenticated(false); setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false); }
+        if (active) { setIsAuthenticated(false); setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false); setIsSalonMember(false); }
         return;
       }
       // A Supabase session means the user is signed in. Do not gate the header
@@ -149,6 +150,7 @@ function Shell() {
       const { data: memberships } = await client.from('salon_members').select('role').eq('user_id', userId).eq('is_active', true).limit(1);
       if (active) {
         const role = memberships?.[0]?.role;
+        setIsSalonMember(Boolean(memberships?.length));
         // A verified authenticated session completes sign-in for customers and salon members.
         // Close the modal for every account type so owner/manager logins do not leave it looping.
         setCustomerAuthOpen(false);
@@ -194,7 +196,7 @@ function Shell() {
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) { toastApi.toast(t('Unable to sign out. Please try again.'), 'error'); return; }
     setIsAuthenticated(false);
-    setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false);
+    setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false); setIsSalonMember(false);
     setVisitsOpen(false); setCustomerAuthOpen(false); setView('portal');
     setCustomerAuthPassword('');
     toastApi.toast(t('You have been signed out.'), 'success');
@@ -202,7 +204,7 @@ function Shell() {
 
   return (
     <div className="min-h-screen bg-obsidian" dir={dir}>
-      <TopBar view={view} setView={setView} customerEmail={customerEmail} isAuthenticated={isAuthenticated} canAccessDashboard={canAccessDashboard} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onSignOut={() => { void handleSignOut(); }} onOpenVisits={() => setVisitsOpen(true)} />
+      <TopBar view={view} setView={setView} customerEmail={customerEmail} isAuthenticated={isAuthenticated} isSalonMember={isSalonMember} canAccessDashboard={canAccessDashboard} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onSignOut={() => { void handleSignOut(); }} onOpenVisits={() => setVisitsOpen(true)} />
       {view === 'portal' ? <CustomerPortal salonId={tenant?.id ?? null} signedIn={Boolean(customerEmail)} authHidden={isAuthenticated && !customerEmail} customerEmail={customerEmail} customerName={customerName} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
       {passwordRecoveryOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" dir={dir}>
