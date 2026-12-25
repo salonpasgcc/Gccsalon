@@ -37,6 +37,13 @@ async function resolveSalonRole(salonId: string, userId: string): Promise<SalonR
   return data.role as SalonRole;
 }
 
+async function resolveSalonPermissions(salonId: string): Promise<Record<string, boolean>> {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  const { data, error } = await supabase.rpc('get_my_salon_permissions', { p_salon_id: salonId });
+  if (error) throw error;
+  return (data ?? {}) as Record<string, boolean>;
+}
+
 export function OwnerAccess({ salonId, salonName }: Props) {
   const { t } = useI18n();
   const [email, setEmail] = useState('');
@@ -46,6 +53,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [role, setRole] = useState<SalonRole | null>(null);
+  const [permissions, setPermissions] = useState<Record<string, boolean> | null>(null);
   const [needsPassword, setNeedsPassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
 
@@ -55,7 +63,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     let alive = true;
     const check = async (id: string | null) => {
       if (!alive) return;
-      if (!id) { setRole(null); setNeedsPassword(false); setError(''); setChecking(false); return; }
+      if (!id) { setRole(null); setPermissions(null); setNeedsPassword(false); setError(''); setChecking(false); return; }
       try {
         const { data: currentUser } = await client.auth.getUser();
         if (currentUser.user?.user_metadata?.must_change_password === true ||
@@ -64,10 +72,12 @@ export function OwnerAccess({ salonId, salonName }: Props) {
           return;
         }
         const nextRole = await resolveSalonRole(salonId, id);
-        if (alive) { setRole(nextRole); setError(''); }
+        const nextPermissions = nextRole === 'staff' ? null : await resolveSalonPermissions(salonId);
+        if (alive) { setRole(nextRole); setPermissions(nextPermissions); setError(''); }
       } catch {
         if (alive) {
           setRole(null);
+          setPermissions(null);
           setError(t('This account has no active owner, manager, cashier, reception, or staff access. Team members must use the verified email assigned by the salon owner.'));
         }
       } finally {
@@ -90,6 +100,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
       if (signOutError) throw signOutError;
       setRole(null);
+      setPermissions(null);
       setNeedsPassword(false);
       setEmail('');
       setPassword('');
@@ -115,9 +126,11 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       });
       if (updateError) throw updateError;
       const nextRole = await resolveSalonRole(salonId, current.user.id);
+      const nextPermissions = nextRole === 'staff' ? null : await resolveSalonPermissions(salonId);
       setNewPassword('');
       setNeedsPassword(false);
       setRole(nextRole);
+      setPermissions(nextPermissions);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to set your password.'); }
     finally { setBusy(false); }
   };
@@ -163,7 +176,9 @@ export function OwnerAccess({ salonId, salonName }: Props) {
       if (userError) throw userError;
       if (!userData.user) throw new Error('Unable to verify the signed-in account.');
       const nextRole = await resolveSalonRole(salonId, userData.user.id);
+      const nextPermissions = nextRole === 'staff' ? null : await resolveSalonPermissions(salonId);
       setRole(nextRole);
+      setPermissions(nextPermissions);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to complete authentication.');
     } finally {
@@ -188,7 +203,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   );
   if (checking) return <div className="mx-auto max-w-lg p-12 text-center text-pearl-300">{t('Checking secure team access…')}</div>;
   if (role === 'staff') return <StaffDashboard salonId={salonId}/>;
-  if (role === 'owner' || role === 'manager' || role === 'cashier' || role === 'reception') return <div><div className="mx-auto flex max-w-7xl justify-end px-6 pt-5"><button disabled={busy} onClick={() => void handleSignOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-50"><LogOut size={14}/> {t('Sign out')}</button></div><OwnerDashboard salonId={salonId} role={role}/></div>;
+  if (role === 'owner' || role === 'manager' || role === 'cashier' || role === 'reception') return <div><div className="mx-auto flex max-w-7xl justify-end px-6 pt-5"><button disabled={busy} onClick={() => void handleSignOut()} className="btn-ghost flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-50"><LogOut size={14}/> {t('Sign out')}</button></div><OwnerDashboard salonId={salonId} role={role} permissions={permissions ?? {}}/></div>;
 
   return (
     <main className="ambient-glow flex min-h-[70vh] items-center justify-center px-5 py-12">
