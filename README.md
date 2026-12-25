@@ -26,6 +26,12 @@ The interface supports English and Arabic, with right-to-left presentation for A
 - **[دليل النظام الكامل](docs/SALON_PAS_SYSTEM_MANUAL.md)** — دليل المستخدم والأدوار وبوابة العملاء والحجوزات وحالات الدفع والخدمة وتقويم الموظفين وإجراءات أمين الصندوق والمبيعات والمصروفات والإقفال اليومي والإدارة والأمان وحل المشكلات وقوائم العمل اليومية.
 - **[سير عمل الحجوزات والعمليات اليومية](docs/BOOKING_AND_DAILY_OPERATIONS_WORKFLOW.md)** — إجراءات تفصيلية باللغتين للحجوزات والدفع والموظفين ومطابقة النقد.
 
+## First-time Owner setup | إعداد المالك لأول مرة
+
+For a fresh salon deployment, open **Sign In → Team Access → New salon? Start first-time setup**. The wizard collects the salon profile and creates the first verified Owner account. The database allows this claim only while the salon has no team memberships; a second Owner cannot be registered. Existing deployments with an Owner skip the wizard and keep their current accounts unchanged. Configure each client's Supabase Auth redirect allowlist for its own production domain and apply all Supabase migrations before handover.
+
+في النشر الجديد للصالون، افتح **تسجيل الدخول ← دخول الفريق ← صالون جديد؟ ابدأ الإعداد لأول مرة**. يجمع المعالج بيانات الصالون وينشئ أول حساب مالك موثّق. تسمح قاعدة البيانات بهذا الإجراء فقط عندما لا توجد عضويات فريق للصالون، ولا يمكن تسجيل مالك ثانٍ. تتجاوز التركيبات الحالية التي لديها مالك هذا المعالج وتحتفظ بحساباتها كما هي. اضبط قائمة إعادة التوجيه في Supabase Auth على النطاق الإنتاجي الخاص بكل عميل وطبّق جميع ملفات الترحيل قبل التسليم.
+
 ## Salon photo showcase | معرض صور الصالون
 
 Each dedicated salon deployment has its own gallery stored in that salon's Supabase project. Owners manage photos from **Owner Dashboard → Salon Gallery**. Upload JPG, PNG, or WebP images up to 5 MB, choose Interior, Our Work, Our Team, or Ambience, and add English and Arabic titles and captions. Owners can reorder photos, hide or show them, and permanently delete them. Only active photos appear in the public customer website; customers can open an image in a larger lightbox view.
