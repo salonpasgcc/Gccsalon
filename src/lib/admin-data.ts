@@ -220,42 +220,51 @@ export async function listManagedBookings(salonId: string): Promise<Booking[]> {
 
 export type StaffBooking = {
   id: string;
+  specialistId: string;
+  specialistName: string;
+  specialistNameAr: string;
   serviceNames: string[];
+  serviceNamesAr: string[];
   date: string;
   time: string;
+  endTime: string;
   customerName: string;
-  customerPhone: string;
   status: BookingStatus;
 };
 
-/** Minimal appointment data for staff; never fetch customer email, notes, or payment details. */
-export async function listStaffBookings(salonId: string): Promise<StaffBooking[]> {
-  const db = client();
-  const [salonResult, bookingsResult] = await Promise.all([
-    db.from('salons').select('timezone').eq('id', salonId).single(),
-    db.from('bookings')
-      .select('id,starts_at,status,customer_name,customer_phone')
-      .eq('salon_id', salonId).order('starts_at', { ascending: true }),
-  ]);
-  if (salonResult.error) throw new Error(salonResult.error.message);
-  if (bookingsResult.error) throw new Error(bookingsResult.error.message);
-  const rows = bookingsResult.data ?? [];
-  if (rows.length === 0) return [];
-  const ids = rows.map((row) => row.id);
-  const linesResult = await db.from('booking_services').select('booking_id,service_name').in('booking_id', ids);
-  if (linesResult.error) throw new Error(linesResult.error.message);
-  const lines = linesResult.data ?? [];
-  const timezone = salonResult.data.timezone as string;
-  return rows.map((row) => {
-    const when = dateTimeInZone(row.starts_at, timezone);
+/** Staff-only, minimal team-calendar data returned by a role-checked RPC. */
+export async function listStaffTeamCalendar(salonId: string, day: string): Promise<StaffBooking[]> {
+  const { data, error } = await client().rpc('staff_team_calendar', {
+    p_salon_id: salonId,
+    p_day: day,
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row: {
+    booking_id: string;
+    starts_at: string;
+    ends_at: string;
+    booking_status: string;
+    customer_name: string;
+    specialist_id: string;
+    specialist_name: string;
+    specialist_name_ar: string | null;
+    service_names: string | null;
+    service_names_ar: string | null;
+  }) => {
+    const starts = new Date(row.starts_at);
+    const ends = new Date(row.ends_at);
     return {
-      id: row.id,
-      serviceNames: lines.filter((line) => line.booking_id === row.id).map((line) => line.service_name),
-      date: when.date,
-      time: when.time,
+      id: row.booking_id,
+      specialistId: row.specialist_id,
+      specialistName: row.specialist_name,
+      specialistNameAr: row.specialist_name_ar ?? '',
+      serviceNames: row.service_names ? row.service_names.split(', ') : [],
+      serviceNamesAr: row.service_names_ar ? row.service_names_ar.split(', ') : [],
+      date: day,
+      time: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(starts),
+      endTime: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ends),
       customerName: row.customer_name,
-      customerPhone: row.customer_phone ?? '',
-      status: bookingStatusFromDb(row.status),
+      status: bookingStatusFromDb(row.booking_status),
     };
   });
 }
