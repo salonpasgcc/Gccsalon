@@ -41,6 +41,50 @@ The user interface is intended to support **English and Arabic**, including appr
 **Booking status and payment status are separate.** A booking marked Confirmed is not automatically Paid. Only record Paid after payment is actually received or verified.
 **حالة الحجز وحالة الدفع منفصلتان.** لا يعني تأكيد الحجز أنه مدفوع تلقائياً. لا تسجل حالة مدفوع إلا بعد استلام المبلغ أو التحقق من الدفع فعلياً.
 
+### Booking status vs. payment status | حالة الحجز مقابل حالة الدفع
+
+These are two independent fields and must never be treated as interchangeable.
+
+هذان حقلان مستقلان ويجب عدم التعامل معهما على أنهما شيء واحد.
+
+**Booking status / حالة الحجز**
+- **Pending** — awaiting confirmation. / بانتظار التأكيد.
+- **Confirmed** — appointment accepted and scheduled. / تم قبول الموعد وجدولته.
+- **In Progress** — the service has actually started. / بدأت الخدمة فعلياً.
+- **Completed** — the service has actually been finished. / انتهت الخدمة فعلياً.
+- **Cancelled** — the appointment was cancelled. / تم إلغاء الموعد.
+- **No Show** — the customer did not attend. / لم يحضر العميل.
+
+**Payment status / حالة الدفع**
+- **Unpaid** — no successful payment has been received. / لم يتم استلام أي دفعة ناجحة.
+- **Partially Paid** — a deposit or partial amount was received and a balance remains. / تم استلام عربون أو جزء من المبلغ وما زال هناك رصيد مستحق.
+- **Paid** — the full amount was successfully received or verified. / تم استلام المبلغ كاملاً أو التحقق منه بنجاح.
+- **Refunded** — the payment was refunded; retain the original payment and refund records. / تم رد المبلغ؛ يجب الاحتفاظ بسجلات الدفع والاسترداد الأصلية.
+
+**Automatic behavior and operating procedures | السلوك التلقائي وإجراءات التشغيل**
+
+1. A successful online payment changes Payment Status to **Paid** (or **Partially Paid** when only a deposit/partial amount was collected). It must **not** change Booking Status to **Completed**. The appointment remains **Confirmed** until the service begins.
+   عند نجاح الدفع الإلكتروني، تتغير حالة الدفع إلى **مدفوع** (أو **مدفوع جزئياً** عند استلام عربون أو جزء من المبلغ فقط). ويجب **ألا** تتغير حالة الحجز إلى **مكتمل**. يظل الموعد **مؤكداً** حتى تبدأ الخدمة.
+2. When the staff member actually starts the service, update Booking Status to **In Progress**, where permitted.
+   عند بدء الموظف الخدمة فعلياً، يتم تحديث حالة الحجز إلى **قيد التنفيذ**، وفقاً للصلاحيات.
+3. Only after the service is finished may the authorized staff member, manager, or owner update Booking Status to **Completed**.
+   لا يجوز للموظف المخوّل أو المدير أو المالك تحديث حالة الحجز إلى **مكتمل** إلا بعد انتهاء الخدمة.
+4. **Mark as Paid** updates Payment Status only. It must not change Booking Status. Use it only after the full payment is received/verified; use **Partially Paid** when a balance remains.
+   يؤدي خيار **تسجيل كمدفوع** إلى تحديث حالة الدفع فقط، ولا يغير حالة الحجز. يُستخدم بعد استلام المبلغ كاملاً أو التحقق منه؛ وتُستخدم حالة **مدفوع جزئياً** عند بقاء رصيد مستحق.
+5. Cancelling an appointment changes Booking Status to **Cancelled** but must not silently delete, overwrite, or erase payment history. Any refund must be recorded as a separate refund transaction.
+   يؤدي إلغاء الموعد إلى تغيير حالة الحجز إلى **ملغى**، ولكن يجب عدم حذف سجل الدفع أو استبداله أو محوه دون إشعار. ويجب تسجيل أي استرداد كمعاملة استرداد منفصلة.
+6. A refund changes Payment Status to **Refunded** (or records a partial refund distinctly if partial refunds are supported). It does not automatically change Booking Status; the appointment status must continue to reflect what happened to the service.
+   يؤدي رد المبلغ إلى تغيير حالة الدفع إلى **مسترد** (أو تسجيل الاسترداد الجزئي بشكل منفصل إذا كان مدعوماً). ولا يغير ذلك حالة الحجز تلقائياً؛ إذ يجب أن تظل حالة الموعد معبرة عما حدث للخدمة.
+
+**Examples / أمثلة**
+- Online paid before visit: **Confirmed + Paid**. / الدفع الإلكتروني قبل الزيارة: **مؤكد + مدفوع**.
+- Service finished, customer still owes money: **Completed + Unpaid** (or **Partially Paid**). / انتهت الخدمة وما زال على العميل مبلغ: **مكتمل + غير مدفوع** (أو **مدفوع جزئياً**).
+- Service finished and fully paid: **Completed + Paid**. / انتهت الخدمة وتم دفع كامل المبلغ: **مكتمل + مدفوع**.
+- Cancelled after payment, awaiting refund: **Cancelled + Paid** until the refund is actually processed; then record **Refunded**. / تم الإلغاء بعد الدفع مع انتظار الاسترداد: **ملغى + مدفوع** حتى تنفيذ الاسترداد فعلياً، ثم يسجل **مسترد**.
+
+Never infer one status from the other. Preserve payment, refund, and status-change audit history, including who made each change and when.
+لا تستنتج إحدى الحالتين من الأخرى. احتفظ بسجل تدقيق للمدفوعات والمبالغ المستردة وتغييرات الحالات، بما في ذلك من أجرى كل تغيير ووقت إجرائه.
+
 ### Payment workflow | سير عمل الدفع
 
 - The cashier opens Today's Bookings and checks the appointment.
