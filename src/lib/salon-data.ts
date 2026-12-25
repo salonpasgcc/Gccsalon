@@ -57,12 +57,16 @@ export async function fetchPublicSalonData(salonId: string): Promise<PublicSalon
     categoryAr: service.category_ar,
   }));
 
-  const staff: Specialist[] = staffRows.map((person) => {
+  const staff: Specialist[] = staffRows.flatMap((person) => {
     const assigned = assignments
       .filter((assignment) => assignment.staff_id === person.id)
       .map((assignment) => serviceById.get(assignment.service_id))
       .filter((service): service is ServiceRecord => Boolean(service));
-    return {
+    // Only team members assigned to at least one active service belong in the public
+    // specialist roster. Reception/cashier accounts without service assignments stay
+    // available for internal operations but are not bookable service providers.
+    if (assigned.length === 0) return [];
+    return [{
       id: person.id,
       name: person.display_name,
       nameAr: person.display_name_ar,
@@ -72,7 +76,7 @@ export async function fetchPublicSalonData(salonId: string): Promise<PublicSalon
       specialties: Array.from(new Set(assigned.map((service) => service.category))),
       onDuty: true,
       photo: person.avatar_url ?? '',
-    };
+    }];
   });
 
   return { services, staff };
