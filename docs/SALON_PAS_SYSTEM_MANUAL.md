@@ -111,6 +111,24 @@ Permissions are role-based. The actual buttons and actions visible to a user dep
 | **Manager / المدير** | Manage daily operations and booking/service actions granted by the configured role. / إدارة العمليات اليومية وإجراءات الحجز والخدمة الممنوحة للدور. |
 | **Owner / المالك** | Overall salon oversight, staff and service administration, financial review, expenses, reviews, and final daily closing. / الإشراف العام وإدارة الموظفين والخدمات ومراجعة الشؤون المالية والمصروفات والتقييمات والإقفال اليومي النهائي. |
 
+### Owner-managed user access | إدارة صلاحيات المستخدمين بواسطة المالك
+
+The Owner Dashboard includes **User Access & Permissions / إدارة المستخدمين والصلاحيات**. The owner can review every salon login, including the owner account, and adjust supported permissions for individual manager, reception, and cashier accounts. Role defaults apply first; a saved per-user override takes precedence. Changes are enforced by database permissions and recorded in Activity History.
+
+تتضمن لوحة المالك قسم **إدارة المستخدمين والصلاحيات**. يمكن للمالك مراجعة جميع حسابات الدخول الخاصة بالصالون، بما في ذلك حساب المالك، وتعديل الصلاحيات المتاحة بشكل فردي لحسابات المدير والاستقبال وأمين الصندوق. تُطبّق صلاحيات الدور الافتراضية أولاً، ثم تكون الأولوية لأي تعديل محفوظ للمستخدم. تُفرض التغييرات على مستوى قاعدة البيانات وتُسجّل في سجل النشاط.
+
+| Role / الدور | Default access / الصلاحيات الافتراضية |
+|---|---|
+| **Owner / المالك** | Full access. The owner is listed but locked: this screen cannot reduce, deactivate, or delete the owner account. / صلاحية كاملة. يظهر حساب المالك في القائمة لكنه مقفل؛ لا يمكن من هذه الشاشة تقليل صلاحياته أو تعطيله أو حذفه. |
+| **Manager / المدير** | Bookings, payments, schedules, staff and service administration, customer records, expenses, and daily-closing review. Sales access is not enabled by default. / الحجوزات والمدفوعات والجداول وإدارة الموظفين والخدمات وسجلات العملاء والمصروفات ومراجعة الإغلاق اليومي. لا يتم تفعيل عرض المبيعات افتراضياً. |
+| **Reception / الاستقبال** | View bookings, record payments, manage staff schedules and time off, and access opening cash/daily-closing information. No staff-account, service-price, or expense management by default. / عرض الحجوزات وتسجيل المدفوعات وإدارة جداول الموظفين وإجازاتهم والوصول إلى معلومات النقد الافتتاحي والإغلاق اليومي. لا تتوفر افتراضياً إدارة حسابات الموظفين أو أسعار الخدمات أو المصروفات. |
+| **Cashier / أمين الصندوق** | View bookings, record payments, and access opening cash/daily-closing information. Cannot manage staff schedules or expenses by default. / عرض الحجوزات وتسجيل المدفوعات والوصول إلى معلومات النقد الافتتاحي والإغلاق اليومي. لا تتوفر افتراضياً إدارة جداول الموظفين أو المصروفات. |
+| **Service Staff / موظف تقديم الخدمات** | Assignment-scoped staff portal: own bookings and read-only team-calendar visibility. Access is controlled by service assignments, not the general dashboard permission editor. / بوابة موظفين مرتبطة بالتعيينات: الحجوزات الخاصة بالموظف والاطلاع على تقويم الفريق للقراءة فقط. تُدار الصلاحيات من خلال تعيين الخدمات وليس محرر صلاحيات لوحة التحكم العامة. |
+
+Owner-only controls remain restricted to the owner, including user-access administration, staff login-account controls, Activity History, review moderation, salon settings, and gallery management. Service staff retain assignment-scoped access and cannot be granted general salon-wide booking access through this editor.
+
+تظل عناصر التحكم الخاصة بالمالك مقتصرة على المالك، بما في ذلك إدارة صلاحيات المستخدمين وحسابات دخول الموظفين وسجل النشاط ومراجعة التقييمات وإعدادات الصالون وإدارة المعرض. ويظل وصول موظفي تقديم الخدمات مرتبطاً بالتعيينات، ولا يمكن منحهم وصولاً عاماً إلى جميع حجوزات الصالون من خلال هذا المحرر.
+
 **Privacy rule:** Staff team-calendar visibility is for coordination. A staff member may view colleagues' appointment information in the team calendar but must not edit another staff member's booking unless separately authorized.
 
 **قاعدة الخصوصية:** الغرض من عرض تقويم الفريق هو التنسيق. يمكن للموظف الاطلاع على مواعيد زملائه في تقويم الفريق، لكن لا يجوز له تعديل حجوزاتهم ما لم يكن مخوّلاً بشكل منفصل.
