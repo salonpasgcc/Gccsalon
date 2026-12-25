@@ -122,9 +122,8 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
 
   useEffect(() => {
     if (!open) return;
-    if (!signedIn) { onClose(); return; }
-    if (customerEmail) setEmail(customerEmail);
-    setName(customerName.trim());
+    if (signedIn && customerEmail) setEmail(customerEmail);
+    setName(signedIn ? customerName.trim() : '');
     if (preselectedSpecialistId) setSpecialistId(preselectedSpecialistId);
     if (preselectedServiceIds?.length) {
       setSelectedIds((prev) => Array.from(new Set([...prev, ...preselectedServiceIds])));
@@ -233,7 +232,11 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
 
   const confirm = async () => {
     if (submitting || !time) return;
-    if (!signedIn) { toast(t('Please sign in or create an account before booking.'), 'error'); onClose(); return; }
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!name.trim() || !phone.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || phone.replace(/\D/g, '').length < 7) {
+      toast(t('Please enter your name, a valid mobile number, and a valid email address.'), 'error');
+      return;
+    }
     setSubmitting(true);
     try {
       const salonSlug = getConfiguredSalonSlug();
@@ -243,14 +246,14 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
         salonSlug, staffId: specialistId ?? slotStaffId, fallbackStaffIds: eligible.map((person) => person.id), serviceIds: selectedIds,
         startsAt: salonWallTimeToIso(date, time, tenant.timezone),
         customerName: name.trim(), customerPhone: phone.trim(),
-        customerEmail: customerEmail || email.trim() || undefined, notes: notes.trim() || undefined,
+        customerEmail: normalizedEmail, notes: notes.trim() || undefined,
       });
       const specialist = specialistId ? specialists.find((s) => s.id === specialistId) : undefined;
       const assigned = specialist ? (isArabic && specialist.nameAr ? specialist.nameAr : specialist.name) : t('Any Available Specialist');
       addBooking({
         id: bookingId, serviceIds: selectedIds, specialistId: specialistId ?? 'any', date,
         time: formatSalonTime(salonWallTimeToIso(date, time, tenant.timezone), tenant.timezone, isArabic),
-        customerName: name.trim(), customerPhone: phone.trim(), customerEmail: email.trim(),
+        customerName: name.trim(), customerPhone: phone.trim(), customerEmail: normalizedEmail,
         notes: notes.trim() || undefined, paymentMethod: 'At Salon', payment: 'Unpaid', source: 'Online',
         subtotal, taxAmount, total,
       });
@@ -289,7 +292,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
         : step === 2
           ? !!time
           : step === 3
-            ? name.trim().length > 0 && phone.trim().length > 0 && email.trim().length > 0
+            ? name.trim().length > 0 && phone.replace(/\D/g, '').length >= 7 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
             : true;
 
   const goNext = () => {
@@ -584,7 +587,10 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
             <Field label={t("Phone")} icon={<Phone size={14} />}>
               <input
                 className="field"
-                placeholder="+1 555 000 0000"
+                placeholder="+971 50 123 4567"
+                type="tel"
+                autoComplete="tel"
+                required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
@@ -595,8 +601,11 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
               className="field"
               type="email"
               placeholder="jane@example.com"
+              autoComplete="email"
+              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              readOnly={signedIn && Boolean(customerEmail)}
             />
           </Field>
           <Field label={t("Notes (optional)")} icon={<NotebookPen size={14} />}>
