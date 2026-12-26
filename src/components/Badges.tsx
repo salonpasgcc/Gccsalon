@@ -2,8 +2,8 @@ import { BadgeCheck, Sparkles } from 'lucide-react';
 import { BookingStatus, PaymentStatus } from '../data';
 
 const STATUS_STYLE: Record<BookingStatus, string> = {
-  Confirmed: 'text-sky-300 border-sky-400/30 bg-sky-400/10',
-  'In Service': 'text-gold-300 border-gold-400/30 bg-gold-400/10',
+  Confirmed: 'text-amber-300 border-amber-400/30 bg-amber-400/10',
+  'In Service': 'text-sky-300 border-sky-400/30 bg-sky-400/10',
   Completed: 'text-emerald-300 border-emerald-400/30 bg-emerald-400/10',
   Cancelled: 'text-red-300 border-red-400/30 bg-red-400/10',
   'No-Show': 'text-zinc-300 border-zinc-400/30 bg-zinc-400/10',
