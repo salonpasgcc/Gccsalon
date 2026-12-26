@@ -440,7 +440,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
 
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="glass rounded-xl px-4 py-3">
-            <p className="micro-label">{t('Cash in drawer')}</p>
+            <p className="micro-label">{t('Cash Payments')}</p>
             <p className="mt-1 text-xl font-semibold text-emerald-300">{formatPrice(selectedDatePayments.cash, cur)}</p>
           </div>
           <div className="glass rounded-xl px-4 py-3">
