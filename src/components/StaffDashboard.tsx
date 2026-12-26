@@ -102,7 +102,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
       </div>}
     </article>
   );
-  const dayLabel=new Intl.DateTimeFormat(isArabic?'ar-AE':'en-GB',{timeZone:ZONE,weekday:'long',day:'numeric',month:'short',year:'numeric'}).format(new Date(selectedDay+'T12:00:00'));
+  const dayLabel=selectedDay ? new Intl.DateTimeFormat(isArabic?'ar-AE':'en-GB',{timeZone:salonTimezone,weekday:'long',day:'numeric',month:'short',year:'numeric'}).format(new Date(selectedDay+'T12:00:00')) : '';
 
   return <main className="min-h-[70vh] bg-[#f5f6f7] text-slate-800">
     <div className="mx-auto max-w-[1600px] px-3 py-5 sm:px-5">
@@ -113,7 +113,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
       {error&&<p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       <section className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={()=>setSelectedDay(todayInSalon())} className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold">{t('Today')}</button>
+          <button disabled={!selectedDay} onClick={()=>setSelectedDay(todayInSalonTime(salonTimezone))} className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold">{t('Today')}</button>
           <button aria-label={t('Previous day')} onClick={()=>setSelectedDay(d=>shiftDay(d,-1))} className="rounded-full border border-slate-200 p-2"><ChevronLeft size={16}/></button>
           <input aria-label={t('Choose a date')} type="date" value={selectedDay} onChange={e=>e.target.value&&setSelectedDay(e.target.value)} className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs"/>
           <button aria-label={t('Next day')} onClick={()=>setSelectedDay(d=>shiftDay(d,1))} className="rounded-full border border-slate-200 p-2"><ChevronRight size={16}/></button>
