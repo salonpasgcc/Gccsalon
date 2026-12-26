@@ -86,7 +86,10 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
   useEffect(() => {
     let active = true;
     void listViewedManagedBookingIds(salonId).then((ids) => {
-      if (active) setViewedBookingIds((current) => new Set([...current, ...ids]));
+      if (active) {
+        setViewedBookingIds((current) => new Set([...current, ...ids]));
+        setUnreadBookingIds((current) => current.filter((id) => !ids.includes(id)));
+      }
     }).catch((error: unknown) => console.error('Unable to load booking view receipts', error));
     return () => { active = false; };
   }, [salonId]);
@@ -100,7 +103,10 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
     if (!detail) return;
     let active = true;
     void markManagedBookingViewed(salonId, detail.id).then(() => {
-      if (active) setViewedBookingIds((current) => new Set(current).add(detail.id));
+      if (active) {
+        setViewedBookingIds((current) => new Set(current).add(detail.id));
+        setUnreadBookingIds((current) => current.filter((id) => id !== detail.id));
+      }
     }).catch((error: unknown) => console.error('Unable to save booking view receipt', error));
     return () => { active = false; };
   }, [detail?.id, salonId]);
@@ -108,13 +114,13 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
   useEffect(() => {
     if (!notificationsReady || !knownBookingIds.current) return;
     const known = knownBookingIds.current;
-    const added = bookings.filter((booking) => !known.has(booking.id));
+    const added = bookings.filter((booking) => !known.has(booking.id) && !viewedBookingIds.has(booking.id));
     if (added.length) {
       setNewBookings((current) => [...added.filter((item) => !current.some((existing) => existing.id === item.id)), ...current]);
       setUnreadBookingIds((current) => [...new Set([...current, ...added.map((item) => item.id)])]);
     }
     bookings.forEach((booking) => known.add(booking.id));
-  }, [bookings, notificationsReady]);
+  }, [bookings, notificationsReady, viewedBookingIds]);
 
   useEffect(() => {
     const client = supabase;
@@ -326,13 +332,13 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
           </div>
           <div className="flex items-center gap-3">
             <div className="relative">
-              <button type="button" onClick={() => { setNotificationsOpen((open) => !open); setUnreadBookingIds([]); }} aria-label={t('Booking notifications')} aria-expanded={notificationsOpen} className="relative rounded-xl border border-white/10 bg-white/5 p-3 text-pearl-100 transition hover:border-gold-400/50 hover:text-gold-300">
+              <button type="button" onClick={() => setNotificationsOpen((open) => !open)} aria-label={t('Booking notifications')} aria-expanded={notificationsOpen} className="relative rounded-xl border border-white/10 bg-white/5 p-3 text-pearl-100 transition hover:border-gold-400/50 hover:text-gold-300">
                 <Bell size={19} />
                 {unreadBookingIds.length > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-obsidian-900 bg-red-600 px-1 text-[10px] font-bold text-white" aria-label={t('Unread notifications')}>{unreadBookingIds.length > 99 ? '99+' : unreadBookingIds.length}</span>}
               </button>
               {notificationsOpen && <div className="absolute end-0 z-40 mt-2 w-[min(22rem,calc(100vw-3rem))] overflow-hidden rounded-2xl border border-white/10 bg-obsidian-900 shadow-2xl">
-                <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><p className="text-sm font-semibold text-pearl-50">{t('New bookings')}</p><span className="text-xs text-pearl-400">{newBookings.length}</span></div>
-                {newBookings.length === 0 ? <p className="px-4 py-6 text-center text-sm text-pearl-400">{t('No new booking notifications.')}</p> : <div className="max-h-80 overflow-y-auto">{newBookings.slice(0, 20).map((booking) => <button key={booking.id} type="button" onClick={() => { setTab('bookings'); setDateFilter(booking.date); setStatusFilter('All'); setDetail(booking); setNotificationsOpen(false); }} className="block w-full border-b border-white/5 px-4 py-3 text-start transition hover:bg-white/5"><span className="block text-sm font-medium text-pearl-50">{booking.customerName || t('New booking')}</span><span className="mt-1 block text-xs text-pearl-400">{formatDateLabel(booking.date)} · {formatTime(booking.time)}</span></button>)}</div>}
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><p className="text-sm font-semibold text-pearl-50">{t('New bookings')}</p><span className="text-xs text-pearl-400">{unreadBookingIds.length}</span></div>
+                {unreadBookingIds.length === 0 ? <p className="px-4 py-6 text-center text-sm text-pearl-400">{t('No new booking notifications.')}</p> : <div className="max-h-80 overflow-y-auto">{newBookings.filter((booking) => unreadBookingIds.includes(booking.id)).slice(0, 20).map((booking) => <button key={booking.id} type="button" onClick={() => { setTab('bookings'); setDateFilter(booking.date); setStatusFilter('All'); setDetail(booking); setNotificationsOpen(false); }} className="block w-full border-b border-white/5 px-4 py-3 text-start transition hover:bg-white/5"><span className="block text-sm font-medium text-pearl-50">{booking.customerName || t('New booking')}</span><span className="mt-1 block text-xs text-pearl-400">{formatDateLabel(booking.date)} · {formatTime(booking.time)}</span></button>)}</div>}
               </div>}
             </div>
             {can('bookings_manage') && <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm"><Plus size={15} /> {t('Add Walk-in')}</button>}
