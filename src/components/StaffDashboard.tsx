@@ -71,16 +71,16 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
   };
   const statusColor=(status:BookingStatus)=>status==='Confirmed'?'#f6dfad':status==='In Service'?'#cfe5fb':status==='Completed'?'#cdebdc':status==='Cancelled'?'#f7d5d5':'#e5e7eb';
   const card=(b:StaffBooking,color:string,compact=false)=>(
-    <article key={b.id} className="overflow-hidden rounded-lg border border-black/5 p-2.5 text-slate-900 shadow-sm" style={{backgroundColor:color}}>
-      <div className="text-[11px] font-semibold tabular-nums">{b.time} – {b.endTime}</div>
+    <article key={b.id} className={`overflow-hidden rounded-lg border border-black/5 ${compact ? "p-1" : "p-2.5"} text-slate-900 shadow-sm`} style={{backgroundColor:color}}>
+      <div className={`${compact ? "text-[10px]" : "text-[11px]"} font-semibold tabular-nums leading-3`}>{b.time} – {b.endTime}</div>
       {compact ? (
-        <div className="mt-1 flex min-w-0 items-center gap-1">
-          <div className="min-w-0 flex-1 truncate text-xs font-bold">{b.customerName}</div>
+        <div className={`${compact ? "mt-0.5" : "mt-1"} flex min-w-0 items-center gap-1 leading-3">
+          <div className={`min-w-0 flex-1 truncate ${compact ? "text-[10px]" : "text-xs"} font-bold`}>{b.customerName}</div>
           {b.isOwnBooking ? (
-            <select aria-label={t('Update status')} value={b.status} disabled={busyId===b.id} onChange={e=>void updateStatus(b,e.target.value as BookingStatus)} className="max-w-[112px] rounded border border-black/15 bg-white/85 px-1 py-0.5 text-[9px] font-semibold disabled:opacity-50">
+            <select aria-label={t('Update status')} value={b.status} disabled={busyId===b.id} onChange={e=>void updateStatus(b,e.target.value as BookingStatus)} className="max-w-[112px] rounded border border-black/15 bg-white/85 px-1 py-0.5 text-[9px] font-semibold leading-3 disabled:opacity-50">
               {STATUS_OPTIONS.map(s=><option key={s} value={s}>{t(s)}</option>)}
             </select>
-          ) : <span className="shrink-0 text-[9px] font-semibold">{t(b.status)} · {t('Read only')}</span>}
+          ) : <span className="shrink-0 truncate text-[8px] font-semibold leading-3">{t(b.status)} · {t('Read only')}</span>}
         </div>
       ) : (
         <>
@@ -139,7 +139,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
                 const start=Math.max(START_HOUR*60,minutes(b.time));
                 const end=Math.min(END_HOUR*60,minutes(b.endTime));
                 const top=(start-START_HOUR*60)/60*HOUR_HEIGHT;
-                const height=Math.max(48,(end-start)/60*HOUR_HEIGHT-4);
+                const height=Math.max(28,(end-start)/60*HOUR_HEIGHT-4);
                 return <div key={b.id} className="absolute left-1 right-1 z-[1]" style={{top:top+2,height}}>{card(b,statusColor(b.status),true)}</div>;
               })}
             </div>)}
