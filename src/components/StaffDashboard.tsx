@@ -99,7 +99,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     try{await updateManagedBookingStatus(salonId,b.id,status);setBookings(old=>old.map(x=>x.id===b.id?{...x,status}:x));}
     catch{setError(t('Unable to update appointment status.'));}finally{setBusyId(null);}
   };
-  const statusColor=(status:BookingStatus)=>status==='Completed'?'#65b99a':status==='Cancelled'?'#dc7777':status==='In Service'?'#e8b85c':'#8bbce8';
+  const statusColor=(status:BookingStatus)=>status==='Confirmed'?'#f6dfad':status==='In Service'?'#cfe5fb':status==='Completed'?'#cdebdc':status==='Cancelled'?'#f7d5d5':'#e5e7eb';
   const card=(b:StaffBooking,color:string,compact=false)=>(
     <article key={b.id} className="overflow-hidden rounded-lg border border-black/5 p-2.5 text-slate-900 shadow-sm" style={{backgroundColor:color}}>
       <div className="text-[11px] font-semibold tabular-nums">{b.time} – {b.endTime}</div>
@@ -170,7 +170,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
                 const end=Math.min(END_HOUR*60,minutes(b.endTime));
                 const top=(start-START_HOUR*60)/60*HOUR_HEIGHT;
                 const height=Math.max(48,(end-start)/60*HOUR_HEIGHT-4);
-                return <div key={b.id} className="absolute left-1 right-1 z-[1]" style={{top:top+2,height}}>{card(b,COLORS[i%COLORS.length],true)}</div>;
+                return <div key={b.id} className="absolute left-1 right-1 z-[1]" style={{top:top+2,height}}>{card(b,statusColor(b.status),true)}</div>;
               })}
             </div>)}
           </div>
