@@ -23,6 +23,14 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, 
   const displaySalonName = language === 'ar' && settings.salonNameAr ? settings.salonNameAr : settings.salonName;
   const words = displaySalonName.trim().split(/\s+/);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  // Never carry an open account menu across login, logout, or role/view transitions.
+  useEffect(() => { setProfileMenuOpen(false); }, [isAuthenticated, isSalonMember, view]);
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setProfileMenuOpen(false); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [profileMenuOpen]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [profile, setProfile] = useState<{name:string;nameAr:string;title:string;titleAr:string;avatar:string|null;email:string}>({name:'',nameAr:'',title:'',titleAr:'',avatar:null,email:''});
