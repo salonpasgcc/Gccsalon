@@ -121,6 +121,7 @@ function Shell() {
   const [customerEmail, setCustomerEmail] = useState<string | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const [canAccessDashboard, setCanAccessDashboard] = useState(false);
   const [isSalonMember, setIsSalonMember] = useState(false);
   const [customerAuthBusy, setCustomerAuthBusy] = useState(false);
@@ -147,9 +148,9 @@ function Shell() {
     // Prevent a slow initial getSession() response from overwriting a newer
     // sign-in/sign-out event emitted by Supabase.
     let authEventReceived = false;
-    const syncCustomerSession = async (userId: string | undefined, email: string | undefined, fullName: string | undefined) => {
+    const syncCustomerSession = async (userId: string | undefined, email: string | undefined, fullName: string | undefined, phone: string | undefined) => {
       if (!active || !userId) {
-        if (active) { setIsAuthenticated(false); setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false); setIsSalonMember(false); }
+        if (active) { setIsAuthenticated(false); setCustomerEmail(null); setCustomerName(''); setCustomerPhone(''); setCanAccessDashboard(false); setIsSalonMember(false); }
         return;
       }
       // A Supabase session means the user is signed in. Do not gate the header
@@ -170,6 +171,7 @@ function Shell() {
         setCanAccessDashboard(role === 'owner' || role === 'manager' || role === 'cashier' || role === 'reception');
         setCustomerEmail(memberships?.length ? null : (email ?? null));
         setCustomerName(memberships?.length ? '' : (fullName?.trim() ?? ''));
+        setCustomerPhone(memberships?.length ? '' : (phone?.trim() ?? ''));
       }
     };
     // Subscribe before reading the session so no auth event is missed during startup.
@@ -177,11 +179,11 @@ function Shell() {
       authEventReceived = true;
       if (event === 'PASSWORD_RECOVERY') setPasswordRecoveryOpen(true);
       setIsAuthenticated(Boolean(session?.user));
-      void syncCustomerSession(session?.user.id, session?.user.email, session?.user.user_metadata?.full_name);
+      void syncCustomerSession(session?.user.id, session?.user.email, session?.user.user_metadata?.full_name, session?.user.user_metadata?.phone);
     });
     void client.auth.getSession().then(({ data }) => {
       if (!authEventReceived) {
-        void syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.user_metadata?.full_name);
+        void syncCustomerSession(data.session?.user.id, data.session?.user.email, data.session?.user.user_metadata?.full_name, data.session?.user.user_metadata?.phone);
       }
       // Supabase may process the recovery URL before React subscribes to auth events.
       // Detect the recovery marker as a fallback once the recovery session is available.
@@ -207,7 +209,7 @@ function Shell() {
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) { toastApi.toast(t('Unable to sign out. Please try again.'), 'error'); return; }
     setIsAuthenticated(false);
-    setCustomerEmail(null); setCustomerName(''); setCanAccessDashboard(false); setIsSalonMember(false);
+    setCustomerEmail(null); setCustomerName(''); setCustomerPhone(''); setCanAccessDashboard(false); setIsSalonMember(false);
     setVisitsOpen(false); setCustomerAuthOpen(false); setView('portal');
     setCustomerAuthPassword('');
     toastApi.toast(t('You have been signed out.'), 'success');
@@ -216,7 +218,7 @@ function Shell() {
   return (
     <div className="min-h-screen bg-obsidian" dir={dir}>
       <TopBar view={view} setView={setView} customerEmail={customerEmail} isAuthenticated={isAuthenticated} isSalonMember={isSalonMember} canAccessDashboard={canAccessDashboard} salonId={tenant?.id ?? ''} onSignIn={(mode = 'signin') => { setCustomerAuthMode(mode); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onSignOut={() => { void handleSignOut(); }} onOpenVisits={() => setVisitsOpen(true)} />
-      {view === 'portal' ? <CustomerPortal salonId={tenant?.id ?? null} signedIn={Boolean(customerEmail)} authHidden={isAuthenticated && !customerEmail} customerEmail={customerEmail} customerName={customerName} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
+      {view === 'portal' ? <CustomerPortal salonId={tenant?.id ?? null} signedIn={Boolean(customerEmail)} authHidden={isAuthenticated && !customerEmail} customerEmail={customerEmail} customerName={customerName} customerPhone={customerPhone} onSignIn={() => { setCustomerAuthMode('signin'); setCustomerAuthMessage(''); setCustomerAuthOpen(true); }} onCreateAccount={() => { setCustomerAuthMode('signup'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); setCustomerAuthOpen(true); }} onOpenVisits={() => setVisitsOpen(true)} visitsOpen={visitsOpen} onCloseVisits={() => setVisitsOpen(false)} /> : tenantLoading ? <div className="p-12 text-center text-pearl-300">Loading salon…</div> : tenantError ? <div role="alert" className="p-12 text-center text-rose-200">{tenantError}</div> : tenant ? <OwnerAccess salonId={tenant.id} salonName={tenant.name} /> : <div className="p-12 text-center text-pearl-300">Salon configuration is missing. Check VITE_SALON_SLUG and Supabase settings.</div>}
       {passwordRecoveryOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" dir={dir}>
           <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
