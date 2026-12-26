@@ -694,6 +694,7 @@ const ar: Record<string, string> = {
   'Point of sale': 'نقطة البيع',
   'Settle Payment': 'تسوية الدفع',
   'Settle': 'تسوية',
+  'Settled': 'تمت التسوية',
   'Amount due': 'المبلغ المستحق',
   'Cash received': 'المبلغ النقدي المستلم',
   'Change to return': 'المبلغ المتبقي للعميل',
