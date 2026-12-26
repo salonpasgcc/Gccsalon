@@ -612,6 +612,7 @@ const ar: Record<string, string> = {
   'Save details': 'حفظ التفاصيل',
   "Owner controls": "عناصر تحكم المالك",
   "User Access & Permissions": "إدارة المستخدمين والصلاحيات",
+  "User Access": "صلاحيات المستخدمين",
   "Manage each team member’s access. Role defaults are applied automatically; individual changes override those defaults. Owner access is always full and locked.": "إدارة صلاحيات كل عضو في الفريق. تُطبّق صلاحيات الدور تلقائياً، وتتجاوزها التعديلات الفردية. صلاحيات المالك كاملة ومقفلة دائماً.",
   "users": "مستخدمون",
   "Search name, email or role": "ابحث بالاسم أو البريد الإلكتروني أو الدور",
