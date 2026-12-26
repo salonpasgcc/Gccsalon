@@ -751,7 +751,7 @@ function ListView({
               </td>
               <td className="px-5 py-4 font-medium text-gold-300">{formatPrice(bookingTotal(b, services), cur)}</td>
               <td className="px-5 py-4">
-                {isCashier ? <span className="text-pearl-300">{t(b.status)}</span> : <select
+                {isCashier ? <StatusBadge status={b.status} /> : <select
                   value={b.status}
                   onChange={(e) => onStatus(b, e.target.value as BookingStatus)}
                   className="rounded-lg border border-white/10 bg-obsidian-800 px-2 py-1 text-xs text-pearl-100 outline-none focus:border-gold-400/60"
