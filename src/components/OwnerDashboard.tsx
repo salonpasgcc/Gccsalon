@@ -610,7 +610,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
                 ))}
               </div>
             </div>}
-            {isCashier && can('payments_manage') && detail.payment === 'Unpaid' && detail.paymentMethod === 'At Salon' && <button type="button" onClick={() => openSettlement(detail)} className="btn-gold w-full py-3 text-sm">{t('Settle Payment')}</button>}
+            {isCashier && can('payments_manage') && (detail.payment === 'Paid' || (detail.payment === 'Unpaid' && detail.paymentMethod === 'At Salon')) && <button type="button" disabled={detail.payment === 'Paid' || paymentSaving} onClick={() => openSettlement(detail)} className={`w-full py-3 text-sm ${detail.payment === 'Paid' ? 'cursor-not-allowed rounded-xl border border-white/10 bg-white/5 font-semibold text-pearl-400 opacity-70' : 'btn-gold'}`}>{detail.payment === 'Paid' ? t('Settled') : t('Settle Payment')}</button>}
             {!isCashier && detail.payment === 'Unpaid' && detail.paymentMethod === 'At Salon' && (
               <div>
                 <label className="micro-label mb-2 block" htmlFor="payment-method-collected">{t('Payment received by')}</label>
@@ -772,7 +772,7 @@ function ListView({
                 </button>
               </td>
               <td className="px-5 py-4 text-right"><div className="flex items-center justify-end gap-3">
-                {canSettle && b.payment === 'Unpaid' && b.status !== 'Cancelled' && b.status !== 'No-Show' && <button type="button" onClick={() => onSettle(b)} className="rounded-lg bg-gold-400 px-3 py-2 text-xs font-semibold text-obsidian-900 transition hover:bg-gold-300">{t('Settle')}</button>}
+                {canSettle && (b.payment === 'Paid' || (b.payment === 'Unpaid' && b.status !== 'Cancelled' && b.status !== 'No-Show')) && <button type="button" disabled={b.payment === 'Paid'} onClick={() => onSettle(b)} className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${b.payment === 'Paid' ? 'cursor-not-allowed border border-white/10 bg-white/5 text-pearl-400 opacity-70' : 'bg-gold-400 text-obsidian-900 hover:bg-gold-300'}`}>{t(b.payment === 'Paid' ? 'Settled' : 'Settle')}</button>}
                 <button onClick={() => onOpen(b)} className="text-xs text-pearl-300 underline-offset-4 hover:text-gold-300 hover:underline">{t('Details')}</button>
               </div></td>
             </tr>
