@@ -74,7 +74,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     <article key={b.id} className={`overflow-hidden rounded-lg border border-black/5 ${compact ? "p-1" : "p-2.5"} text-slate-900 shadow-sm`} style={{backgroundColor:color}}>
       <div className={`${compact ? "text-[10px]" : "text-[11px]"} font-semibold tabular-nums leading-3`}>{b.time} – {b.endTime}</div>
       {compact ? (
-        <div className={`${compact ? "mt-0.5" : "mt-1"} flex min-w-0 items-center gap-1 leading-3">
+        <div className={`${compact ? "mt-0.5" : "mt-1"} flex min-w-0 items-center gap-1 leading-3`}>
           <div className={`min-w-0 flex-1 truncate ${compact ? "text-[10px]" : "text-xs"} font-bold`}>{b.customerName}</div>
           {b.isOwnBooking ? (
             <select aria-label={t('Update status')} value={b.status} disabled={busyId===b.id} onChange={e=>void updateStatus(b,e.target.value as BookingStatus)} className="max-w-[112px] rounded border border-black/15 bg-white/85 px-1 py-0.5 text-[9px] font-semibold leading-3 disabled:opacity-50">
