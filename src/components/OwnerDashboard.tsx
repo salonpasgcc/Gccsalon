@@ -38,7 +38,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
   const cur = settings.currency;
 
   const [view, setView] = useState<ViewMode>('list');
-  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity' | 'reviews' | 'sales' | 'closing' | 'gallery' | 'access'>(() => role === 'owner' || permissions.schedule_manage === true ? 'schedule' : 'bookings');
+  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity' | 'reviews' | 'sales' | 'closing' | 'gallery' | 'access'>(() => role === 'owner' || (role === 'manager' && permissions.schedule_manage === true) ? 'schedule' : 'bookings');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [payFilter, setPayFilter] = useState<PayFilter>('All');
@@ -272,10 +272,19 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
 
         <nav aria-label={t("Dashboard sections")} className="mt-8 flex flex-wrap gap-2 pb-2">
           {([
-            ...(can('schedule_manage') ? ['schedule' as const] : []),
-            ...(can('bookings_view') ? ['bookings' as const] : []),
-            ...(can('finance_view') ? ['sales' as const] : []),
-            ...(can('daily_closing_manage') ? ['closing' as const] : []),
+            ...(role === 'reception' || role === 'cashier'
+              ? [
+                  ...(can('bookings_view') ? ['bookings' as const] : []),
+                  ...(can('finance_view') ? ['sales' as const] : []),
+                  ...(can('daily_closing_manage') ? ['closing' as const] : []),
+                  ...(can('schedule_manage') ? ['schedule' as const] : []),
+                ]
+              : [
+                  ...(can('schedule_manage') ? ['schedule' as const] : []),
+                  ...(can('bookings_view') ? ['bookings' as const] : []),
+                  ...(can('finance_view') ? ['sales' as const] : []),
+                  ...(can('daily_closing_manage') ? ['closing' as const] : []),
+                ]),
             ...(role === 'owner' ? ['reviews' as const, 'activity' as const] : []),
             ...(can('services_manage') ? ['services' as const] : []),
             ...(can('staff_manage') ? ['staff' as const] : []),
