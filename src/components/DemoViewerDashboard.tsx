@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, CalendarDays, Camera, ClipboardList, CreditCard, DollarSign, Eye, RefreshCw, Settings, Star, Users, Wallet } from 'lucide-react';
+import { Activity, CalendarDays, Camera, ClipboardList, DollarSign, Eye, LogOut, RefreshCw, Settings, Star, Users, Wallet } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
 
@@ -110,7 +110,7 @@ export function DemoViewerDashboard({ salonId, salonName }: { salonId: string; s
   return <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6" dir={dir}>
     <header className="glass mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
       <div><div className="flex items-center gap-2 text-gold-300"><Eye size={15}/><span className="micro-label">{t('Buyer Demo · Read Only')}</span></div><h1 className="mt-2 font-display text-2xl text-pearl-50">{salonName}</h1><p className="mt-1 text-xs text-pearl-400">{t('View-only access. Editing and management actions are disabled.')}</p></div>
-      <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-xs text-pearl-200 hover:border-gold-400/40 disabled:opacity-50"><RefreshCw size={14}/>{t('Refresh')}</button>
+      <div className="flex items-center gap-2"><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-xs text-pearl-200 hover:border-gold-400/40 disabled:opacity-50"><RefreshCw size={14}/>{t('Refresh')}</button><button type="button" onClick={() => void supabase?.auth.signOut({ scope: 'local' })} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-xs text-pearl-200 hover:border-rose-400/40"><LogOut size={14}/>{t('Logout')}</button></div>
     </header>
     <nav className="mb-5 flex gap-2 overflow-x-auto pb-2">{TABS.map(item => { const Icon=item.icon; return <button key={item.id} type="button" onClick={() => setTab(item.id)} className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs transition ${tab===item.id?'border-gold-400/50 bg-gold-400/10 text-gold-300':'border-white/10 text-pearl-300 hover:bg-white/5'}`}><Icon size={14}/>{t(item.label)}</button>; })}</nav>
     {error && <p role="alert" className="mb-4 rounded-xl border border-rose-400/20 bg-rose-400/5 p-3 text-xs text-rose-200">{error}</p>}
