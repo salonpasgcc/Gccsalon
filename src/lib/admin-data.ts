@@ -228,6 +228,32 @@ export async function listManagedBookings(salonId: string): Promise<Booking[]> {
   });
 }
 
+
+/** Booking rows this signed-in team member has already opened. RLS scopes results to auth.uid(). */
+export async function listViewedManagedBookingIds(salonId: string): Promise<string[]> {
+  const { data, error } = await client()
+    .from('booking_new_views')
+    .select('booking_id')
+    .eq('salon_id', salonId);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => row.booking_id as string);
+}
+
+/** Persist a read receipt for the current team member only. */
+export async function markManagedBookingViewed(salonId: string, bookingId: string): Promise<void> {
+  const db = client();
+  const { data: { user }, error: userError } = await db.auth.getUser();
+  if (userError) throw new Error(userError.message);
+  if (!user) throw new Error('Please sign in again.');
+  const { error } = await db.from('booking_new_views').upsert({
+    salon_id: salonId,
+    booking_id: bookingId,
+    user_id: user.id,
+    viewed_at: new Date().toISOString(),
+  }, { onConflict: 'booking_id,user_id' });
+  if (error) throw new Error(error.message);
+}
+
 export type StaffBooking = {
   id: string;
   specialistId: string;
