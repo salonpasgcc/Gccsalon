@@ -745,7 +745,28 @@ function TimelineView({
   onOpen: (b: Booking) => void;
 }) {
   const { t, dir } = useI18n();
-  const hours = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
+  // Keep the normal salon hours visible, and add any out-of-range booking hours.
+  const hours = [...new Set([
+    ...Array.from({ length: 10 }, (_, index) => String(index + 9).padStart(2, '0')),
+    ...bookings.map((booking) => booking.time.slice(0, 2)),
+  ])].sort((a, b) => Number(a) - Number(b));
+  const unassignedBookings = bookings.filter(
+    (booking) => booking.specialistId === 'any' || !specialists.some((specialist) => specialist.id === booking.specialistId),
+  );
+  const columns = [
+    ...specialists.map((specialist) => ({
+      id: specialist.id,
+      name: specialist.name,
+      onDuty: specialist.onDuty,
+      items: bookings.filter((booking) => booking.specialistId === specialist.id),
+    })),
+    ...(unassignedBookings.length > 0 ? [{
+      id: 'any',
+      name: t('Any Available'),
+      onDuty: false,
+      items: unassignedBookings,
+    }] : []),
+  ];
 
   return (
     <div className="glass mt-6 overflow-x-auto rounded-2xl p-4" dir={dir}>
@@ -753,36 +774,42 @@ function TimelineView({
         <thead>
           <tr>
             <th className="w-20 px-3 py-3 text-left text-[10px] uppercase tracking-[0.18em] text-pearl-400">{t('Time')}</th>
-            {specialists.map((s) => (
-              <th key={s.id} className="px-3 py-3 text-left">
+            {columns.map((column) => (
+              <th key={column.id} className="px-3 py-3 text-left">
                 <div className="flex items-center gap-2 text-sm font-medium text-pearl-50">
-                  <span
-                    className={`h-2 w-2 rounded-full ${s.onDuty ? 'bg-emerald-400 animate-pulse-soft' : 'bg-zinc-500'}`}
-                  />
-                  {s.name}
+                  <span className={`h-2 w-2 rounded-full ${column.onDuty ? 'bg-emerald-400 animate-pulse-soft' : 'bg-zinc-500'}`} />
+                  {column.name}
                 </div>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {hours.map((h) => (
-            <tr key={h} className="border-t border-white/5">
-              <td className="px-3 py-3 text-xs text-pearl-400">{formatTime(h)}</td>
-              {specialists.map((s) => {
-                const b = bookings.find((x) => x.specialistId === s.id && x.time === h);
+          {hours.map((hour) => (
+            <tr key={hour} className="border-t border-white/5 align-top">
+              <td className="whitespace-nowrap px-3 py-3 text-xs text-pearl-400">{formatTime(`${hour}:00`)}</td>
+              {columns.map((column) => {
+                const slotBookings = column.items
+                  .filter((booking) => booking.time.slice(0, 2) === hour)
+                  .sort((a, b) => a.time.localeCompare(b.time));
                 return (
-                  <td key={s.id} className="px-2 py-1.5">
-                    {b ? (
-                      <button
-                        onClick={() => onOpen(b)}
-                        className="w-full rounded-xl border border-gold-400/30 bg-gold-400/10 px-3 py-2 text-start text-xs transition-all hover:border-gold-400/70"
-                      >
-                        <p className="font-medium text-pearl-50">{b.customerName}</p>
-                        <p className="mt-0.5 text-[10px] text-pearl-300">
-                          {b.serviceIds.length} {t('services')} · {t(b.payment)}
-                        </p>
-                      </button>
+                  <td key={column.id} className="min-w-[150px] px-2 py-1.5">
+                    {slotBookings.length > 0 ? (
+                      <div className="space-y-2">
+                        {slotBookings.map((booking) => (
+                          <button
+                            key={booking.id}
+                            type="button"
+                            onClick={() => onOpen(booking)}
+                            className="w-full rounded-xl border border-gold-400/30 bg-gold-400/10 px-3 py-2 text-start text-xs transition-all hover:border-gold-400/70"
+                          >
+                            <p className="font-medium text-pearl-50">{booking.customerName}</p>
+                            <p className="mt-0.5 text-[10px] text-pearl-300">
+                              {formatTime(booking.time)} · {booking.serviceIds.length} {t('services')} · {t(booking.payment)}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
                     ) : (
                       <div className="h-10 rounded-xl border border-dashed border-white/5" />
                     )}
