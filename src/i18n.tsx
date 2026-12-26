@@ -5,6 +5,21 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  'Customers': 'العملاء',
+  'Customer database': 'قاعدة بيانات العملاء',
+  'Search by name or mobile number…': 'ابحث بالاسم أو رقم الهاتف المحمول…',
+  'Export Excel CSV': 'تصدير ملف Excel CSV',
+  'Customer name': 'اسم العميل',
+  'Mobile number': 'رقم الهاتف المحمول',
+  'Email': 'البريد الإلكتروني',
+  'Total bookings': 'إجمالي الحجوزات',
+  'Last visit': 'آخر زيارة',
+  'Registered': 'تاريخ التسجيل',
+  'No customers found.': 'لم يتم العثور على عملاء.',
+  'Loading customers…': 'جارٍ تحميل العملاء…',
+  'Customer list exported.': 'تم تصدير قائمة العملاء.',
+  'Unable to load customers.': 'تعذر تحميل العملاء.',
+
   "Please enter your name, a valid mobile number, and a valid email address.": "يرجى إدخال الاسم ورقم هاتف محمول صالح وعنوان بريد إلكتروني صالح.",
   "Continue as Guest": "المتابعة كضيف",
   "No account needed — enter your contact details to book.": "لا حاجة إلى إنشاء حساب — أدخل بيانات الاتصال لحجز موعد.",
