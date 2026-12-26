@@ -123,10 +123,17 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
     const channel = client.channel(`owner-booking-alerts-${salonId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', filter: `salon_id=eq.${salonId}` }, refresh)
       .subscribe();
-    // Poll as a fallback for sessions where Realtime is unavailable or disconnected.
-    const poll = window.setInterval(refresh, 30000);
+    // Poll frequently as a fallback for sessions where Realtime is unavailable or delayed.
+    // Refresh immediately when the tab becomes active again.
+    const poll = window.setInterval(refresh, 5000);
+    const onFocus = () => refresh();
+    const onVisibility = () => { if (document.visibilityState === 'visible') refresh(); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.clearInterval(poll);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
       void client.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
