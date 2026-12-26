@@ -52,6 +52,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
   const [detail, setDetail] = useState<Booking | null>(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'Cash' | 'Card'>('Cash');
   const [paymentSaving, setPaymentSaving] = useState(false);
+  const [cashDrawerBalance, setCashDrawerBalance] = useState(0);
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [pendingPaymentsOpen, setPendingPaymentsOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -126,6 +127,30 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
     };
   }, [bookings, dateFilter, services]);
 
+
+  useEffect(() => {
+    let active = true;
+    async function loadCashDrawerBalance() {
+      if (!supabase) { setCashDrawerBalance(selectedDatePayments.cash); return; }
+      const [openingResult, expensesResult] = await Promise.all([
+        supabase.from('salon_opening_cash').select('amount').eq('salon_id', salonId).eq('opening_date', dateFilter).maybeSingle(),
+        supabase.from('salon_expenses').select('amount,payment_method').eq('salon_id', salonId).eq('expense_date', dateFilter),
+      ]);
+      if (!active) return;
+      if (openingResult.error || expensesResult.error) {
+        console.error('Unable to load cash drawer summary', openingResult.error || expensesResult.error);
+        setCashDrawerBalance(0);
+        return;
+      }
+      const opening = Number(openingResult.data?.amount ?? 0);
+      const cashExpenses = (expensesResult.data ?? [])
+        .filter((expense) => expense.payment_method === 'cash')
+        .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+      setCashDrawerBalance(opening + selectedDatePayments.cash - cashExpenses);
+    }
+    void loadCashDrawerBalance();
+    return () => { active = false; };
+  }, [salonId, dateFilter, selectedDatePayments.cash]);
 
   const salesBookings = useMemo(
     () => bookings.filter((booking) => booking.payment === 'Paid' && (booking.paymentDate ?? booking.date) >= salesStart && (booking.paymentDate ?? booking.date) <= salesEnd),
@@ -438,7 +463,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="glass rounded-xl px-4 py-3">
             <p className="micro-label">{t('Cash Payments')}</p>
             <p className="mt-1 text-xl font-semibold text-emerald-300">{formatPrice(selectedDatePayments.cash, cur)}</p>
@@ -451,6 +476,11 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
             <p className="micro-label">{t('Payments collected')}</p>
             <p className="mt-1 text-xl font-semibold text-gold-300">{formatPrice(selectedDatePayments.cash + selectedDatePayments.card, cur)}</p>
             <p className="mt-1 text-[11px] text-pearl-400">{selectedDatePayments.count} {t('paid bookings')}</p>
+          </div>
+          <div className="glass rounded-xl px-4 py-3">
+            <p className="micro-label">{t('Cash in Drawer')}</p>
+            <p className="mt-1 text-xl font-semibold text-emerald-300">{formatPrice(cashDrawerBalance, cur)}</p>
+            <p className="mt-1 text-[11px] text-pearl-400">{t('Opening cash + cash payments − cash expenses')}</p>
           </div>
         </div>
 
