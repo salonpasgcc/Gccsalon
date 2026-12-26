@@ -9,6 +9,7 @@ import { BrandProvider, useBrand } from './brand';
 import { OwnerAccess } from './components/OwnerAccess';
 import { resolveSalonTenant } from './lib/tenant';
 import { I18nProvider, useI18n } from './i18n';
+import { LegalPage } from './components/LegalPage';
 
 type View = 'portal' | 'dashboard';
 
@@ -402,6 +403,9 @@ function Shell() {
 }
 
 export default function App() {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/privacy') return <LegalPage kind="privacy" />;
+  if (path === '/terms') return <LegalPage kind="terms" />;
   return (
     <I18nProvider>
       <StoreProvider>
