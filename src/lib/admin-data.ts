@@ -245,7 +245,7 @@ export type StaffBooking = {
 };
 
 /** Staff-only, minimal team-calendar data returned by a role-checked RPC. */
-export async function listStaffTeamCalendar(salonId: string, day: string): Promise<StaffBooking[]> {
+export async function listStaffTeamCalendar(salonId: string, day: string, timeZone: string): Promise<StaffBooking[]> {
   const { data, error } = await client().rpc('staff_team_calendar', {
     p_salon_id: salonId,
     p_day: day,
@@ -276,8 +276,8 @@ export async function listStaffTeamCalendar(salonId: string, day: string): Promi
       serviceNames: row.service_names ? row.service_names.split(', ') : [],
       serviceNamesAr: row.service_names_ar ? row.service_names_ar.split(', ') : [],
       date: day,
-      time: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(starts),
-      endTime: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ends),
+      time: new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(starts),
+      endTime: new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ends),
       customerName: row.customer_name,
       status: bookingStatusFromDb(row.booking_status),
       isOwnBooking: row.is_own_booking,
