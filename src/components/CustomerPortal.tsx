@@ -15,7 +15,7 @@ import { SalonGalleryShowcase } from './SalonGallery';
 
 type Filter = 'All' | Category;
 
-export function CustomerPortal({ signedIn, authHidden, customerEmail, customerName, onSignIn, onCreateAccount, onOpenVisits, visitsOpen, onCloseVisits, salonId }: { salonId: string | null; signedIn: boolean; authHidden: boolean; customerEmail: string | null; customerName: string; onSignIn: () => void; onCreateAccount: () => void; onOpenVisits: () => void; visitsOpen: boolean; onCloseVisits: () => void }) {
+export function CustomerPortal({ signedIn, authHidden, customerEmail, customerName, customerPhone, onSignIn, onCreateAccount, onOpenVisits, visitsOpen, onCloseVisits, salonId }: { salonId: string | null; signedIn: boolean; authHidden: boolean; customerEmail: string | null; customerName: string; customerPhone: string; onSignIn: () => void; onCreateAccount: () => void; onOpenVisits: () => void; visitsOpen: boolean; onCloseVisits: () => void }) {
   const { services, specialists, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings } = useBrand();
@@ -277,6 +277,7 @@ export function CustomerPortal({ signedIn, authHidden, customerEmail, customerNa
         signedIn={signedIn}
         customerEmail={customerEmail ?? ''}
         customerName={customerName}
+        customerPhone={customerPhone}
         onClose={() => {
           setBookingOpen(false);
           setPendingIds([]);
