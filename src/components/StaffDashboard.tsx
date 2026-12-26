@@ -59,10 +59,11 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
   useEffect(()=>{ if(selectedDay) void reload(); },[salonId,selectedDay,salonTimezone,t]);
   useEffect(()=>{
     if(!supabase||!selectedDay)return;
-    const channel=supabase.channel(`staff-booking-updates-${salonId}-${selectedDay}`)
+    const client=supabase;
+    const channel=client.channel(`staff-booking-updates-${salonId}-${selectedDay}`)
       .on('postgres_changes',{event:'*',schema:'public',table:'bookings',filter:`salon_id=eq.${salonId}`},()=>{void reload();})
       .subscribe();
-    return ()=>{void supabase.removeChannel(channel);};
+    return ()=>{void client.removeChannel(channel);};
     // reload reads the current selected day and salon timezone.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[salonId,selectedDay,salonTimezone]);
