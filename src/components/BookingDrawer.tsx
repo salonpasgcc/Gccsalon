@@ -19,6 +19,7 @@ type Props = {
   signedIn: boolean;
   customerEmail: string;
   customerName: string;
+  customerPhone: string;
   onClose: () => void;
   preselectedSpecialistId?: string;
   preselectedServiceIds?: string[];
@@ -89,7 +90,7 @@ function salonWallTimeToIso(date: string, time: string, timeZone: string): strin
   return new Date(target - (represented - target)).toISOString();
 }
 
-export function BookingDrawer({ open, signedIn, customerEmail, customerName, onClose, preselectedSpecialistId, preselectedServiceIds }: Props) {
+export function BookingDrawer({ open, signedIn, customerEmail, customerName, customerPhone, onClose, preselectedSpecialistId, preselectedServiceIds }: Props) {
   const { services, specialists, catalogueStatus, addBooking, isSlotTaken, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings, logoSrc } = useBrand();
@@ -124,6 +125,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
     if (!open) return;
     if (signedIn && customerEmail) setEmail(customerEmail);
     setName(signedIn ? customerName.trim() : '');
+    setPhone(signedIn ? customerPhone.trim() : '');
     if (preselectedSpecialistId) setSpecialistId(preselectedSpecialistId);
     if (preselectedServiceIds?.length) {
       setSelectedIds((prev) => Array.from(new Set([...prev, ...preselectedServiceIds])));
@@ -137,7 +139,7 @@ export function BookingDrawer({ open, signedIn, customerEmail, customerName, onC
     }).catch(() => undefined);
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, signedIn, customerEmail, customerName, preselectedSpecialistId, preselectedServiceIds]);
+  }, [open, signedIn, customerEmail, customerName, customerPhone, preselectedSpecialistId, preselectedServiceIds]);
 
   useEffect(() => {
     if (!open || step !== 2 || selectedIds.length === 0 || catalogueStatus !== 'ready') return;
