@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, KeyRound, LogIn, LogOut, Mail, Moon, Sun, UserRound, X } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { CustomerPortal } from './components/CustomerPortal';
+import { CustomerNotifications } from './components/CustomerNotifications';
 import { ToastStack } from './Toast';
 import { StoreProvider, useStore } from './store';
 import { BrandProvider, useBrand } from './brand';
@@ -91,6 +92,7 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, 
         <nav className="flex items-center gap-2">
           <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} className="rounded-full border border-white/15 p-2.5 text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</button>
           <button onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')} aria-label={language === 'en' ? 'Switch to Arabic' : 'Switch to English'} className="rounded-full border border-white/15 px-3 py-2 text-xs font-semibold text-pearl-100 hover:border-gold-400/60 hover:text-gold-300">{language === 'en' ? 'العربية' : 'English'}</button>
+          {customerEmail && <CustomerNotifications customerEmail={customerEmail} salonId={salonId} onOpenVisits={onOpenVisits} />}
           {customerEmail && <button onClick={onOpenVisits} className="rounded-full border border-gold-400/40 bg-gold-400/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-400/20">{t('Your Visits')}</button>}
           {(isSalonMember || (!isStaffDashboard && !(view === 'dashboard' && canAccessDashboard))) && (isAuthenticated ? (
             isSalonMember ? <div className="relative">
