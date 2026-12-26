@@ -3,9 +3,10 @@ import { Check } from 'lucide-react';
 import { Drawer } from './Drawer';
 import { useStore } from '../store';
 import { useBrand } from '../brand';
+import { supabase } from '../lib/supabase';
 import { TIME_SLOTS, bookingTotal, formatDateLabel, formatPrice, formatTime, todayISO, toISODate } from '../data';
 
-export function WalkInDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function WalkInDrawer({ salonId, open, onClose }: { salonId: string; open: boolean; onClose: () => void }) {
   const { services, specialists, addBooking, isSlotTaken, toastApi } = useStore();
   const { toast } = toastApi;
   const { settings } = useBrand();
@@ -18,25 +19,36 @@ export function WalkInDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [payment, setPayment] = useState<'Paid' | 'Unpaid'>('Unpaid');
+  const [saving, setSaving] = useState(false);
 
   const total = bookingTotal({ serviceIds }, services);
 
-  const submit = () => {
-    if (!time) return;
+  const submit = async () => {
+    if (!time || !name.trim() || !phone.trim() || saving) return;
+    if (!supabase) { toast('Database is not configured.', 'error'); return; }
+    setSaving(true);
+    try {
+      const { error } = await supabase.rpc('save_walkin_customer', { p_salon_id: salonId, p_full_name: name.trim(), p_phone: phone.trim() });
+      if (error) throw error;
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Unable to save customer details.', 'error');
+      setSaving(false);
+      return;
+    }
     addBooking({
       serviceIds,
       specialistId,
       date,
       time,
-      customerName: name.trim() || 'Walk-in Guest',
-      customerPhone: phone.trim() || '—',
-      customerEmail: 'walkin@lumiere.local',
+      customerName: name.trim(),
+      customerPhone: phone.trim(),
+      customerEmail: '',
       paymentMethod: 'At Salon',
       payment,
       source: 'Walk-in',
       status: 'In Service',
     });
-    toast(`Walk-in for ${name.trim() || 'guest'} added`);
+    toast(`Walk-in for ${name.trim()} added`);
     setServiceIds([]);
     setSpecialistId('any');
     setDate(todayISO());
@@ -45,6 +57,7 @@ export function WalkInDrawer({ open, onClose }: { open: boolean; onClose: () => 
     setPhone('');
     setPayment('Unpaid');
     onClose();
+    setSaving(false);
   };
 
   const canSubmit = serviceIds.length > 0 && !!time;
@@ -56,7 +69,7 @@ export function WalkInDrawer({ open, onClose }: { open: boolean; onClose: () => 
       title="Add Walk-in Booking"
       subtitle="Front desk"
       footer={
-        <button onClick={submit} disabled={!canSubmit} className="btn-gold w-full py-3 text-sm">
+        <button onClick={submit} disabled={!canSubmit || saving} className="btn-gold w-full py-3 text-sm">
           Create Walk-in · {formatPrice(total, cur)}
         </button>
       }
@@ -142,12 +155,12 @@ export function WalkInDrawer({ open, onClose }: { open: boolean; onClose: () => 
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className="micro-label mb-2 block">Guest name</span>
-            <input className="field" placeholder="Walk-in Guest" value={name} onChange={(e) => setName(e.target.value)} />
+            <span className="micro-label mb-2 block">Guest name *</span>
+            <input required className="field" placeholder="Customer name" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="block">
-            <span className="micro-label mb-2 block">Phone</span>
-            <input className="field" placeholder="Optional" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <span className="micro-label mb-2 block">Mobile number *</span>
+            <input required type="tel" className="field" placeholder="+971…" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </label>
         </div>
 
