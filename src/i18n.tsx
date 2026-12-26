@@ -5,6 +5,12 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  'Notifications': 'الإشعارات',
+  'unread': 'غير مقروء',
+  'Mark all as read': 'تحديد الكل كمقروء',
+  'Loading notifications…': 'جارٍ تحميل الإشعارات…',
+  'No notifications yet.': 'لا توجد إشعارات حتى الآن.',
+
   'Customers': 'العملاء',
   'Customer database': 'قاعدة بيانات العملاء',
   'Search by name or mobile number…': 'ابحث بالاسم أو رقم الهاتف المحمول…',
