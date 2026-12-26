@@ -20,6 +20,7 @@ import { ActivityHistory } from './ActivityHistory';
 import { OwnerUserAccess } from './OwnerUserAccess';
 import { ReviewsModeration } from './ReviewsModeration';
 import { DailyClosing } from './DailyClosing';
+import { CustomerManager } from './CustomerManager';
 import { useI18n } from '../i18n';
 import { supabase } from '../lib/supabase';
 
@@ -38,7 +39,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
   const cur = settings.currency;
 
   const [view, setView] = useState<ViewMode>('list');
-  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity' | 'reviews' | 'sales' | 'closing' | 'gallery' | 'access'>(() => role === 'owner' || (role === 'manager' && permissions.schedule_manage === true) ? 'schedule' : 'bookings');
+  const [tab, setTab] = useState<'bookings' | 'services' | 'staff' | 'schedule' | 'settings' | 'activity' | 'reviews' | 'sales' | 'closing' | 'gallery' | 'access' | 'customers'>(() => role === 'owner' || (role === 'manager' && permissions.schedule_manage === true) ? 'schedule' : 'bookings');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [payFilter, setPayFilter] = useState<PayFilter>('All');
@@ -313,6 +314,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
             ...(role === 'owner' ? ['reviews' as const, 'activity' as const] : []),
             ...(can('services_manage') ? ['services' as const] : []),
             ...(can('staff_manage') ? ['staff' as const] : []),
+            ...(role === 'owner' ? ['customers' as const] : []),
             ...(role === 'owner' ? ['gallery' as const, 'access' as const, 'settings' as const] : []),
           ] as const).map((tabKey) => (
             <button
@@ -322,7 +324,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
                 tab === tabKey ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 bg-white/5 text-pearl-300 hover:text-gold-300'
               }`}
             >
-              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : tabKey === 'sales' ? t('Sales & Revenue') : tabKey === 'closing' ? t('Daily Closing') : tabKey === 'gallery' ? t('Salon Gallery') : tabKey === 'access' ? t('User Access') : t(tabKey)}
+              {tabKey === 'settings' ? t('Settings') : tabKey === 'schedule' ? t('Schedule') : tabKey === 'activity' ? t('Activity History') : tabKey === 'reviews' ? t('Reviews & Ratings') : tabKey === 'sales' ? t('Sales & Revenue') : tabKey === 'closing' ? t('Daily Closing') : tabKey === 'gallery' ? t('Salon Gallery') : tabKey === 'access' ? t('User Access') : tabKey === 'customers' ? t('Customers') : t(tabKey)}
             </button>
           ))}
         </nav>
@@ -336,6 +338,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
         {tab === 'closing' && can('daily_closing_manage') && <DailyClosing salonId={salonId} bookings={bookings} services={services} currency={cur} canClose={role === 'owner'} canOpenCash={can('daily_closing_manage') && (role === 'owner' || role === 'cashier' || role === 'reception')} canManageExpenses={can('expenses_manage')} />}
         {tab === 'activity' && role === 'owner' && <ActivityHistory salonId={salonId} />}
         {tab === 'access' && role === 'owner' && <OwnerUserAccess salonId={salonId} />}
+        {tab === 'customers' && role === 'owner' && <div className="mt-6"><CustomerManager salonId={salonId} /></div>}
 
         {tab === 'sales' && can('finance_view') && (
           <section className="mt-6 space-y-5">
@@ -643,7 +646,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
           </section>
         </div>
       )}
-      {can('bookings_manage') && <WalkInDrawer open={walkInOpen} onClose={() => setWalkInOpen(false)} />}
+      {can('bookings_manage') && <WalkInDrawer salonId={salonId} open={walkInOpen} onClose={() => setWalkInOpen(false)} />}
     </div>
   );
 }
