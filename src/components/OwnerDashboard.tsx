@@ -53,6 +53,8 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
   const [detail, setDetail] = useState<Booking | null>(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'Cash' | 'Card'>('Cash');
   const [paymentSaving, setPaymentSaving] = useState(false);
+  const [settleBooking, setSettleBooking] = useState<Booking | null>(null);
+  const [cashReceived, setCashReceived] = useState('');
   const [cashDrawerBalance, setCashDrawerBalance] = useState(0);
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [pendingPaymentsOpen, setPendingPaymentsOpen] = useState(false);
@@ -239,6 +241,33 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
       } else {
         toast(t('Unable to update payment status. Please try again.'), 'error');
       }
+    } finally {
+      setPaymentSaving(false);
+    }
+  };
+
+  const openSettlement = (booking: Booking) => {
+    setCashReceived(bookingTotal(booking, services).toFixed(2));
+    setSelectedPaymentMethod('Cash');
+    setSettleBooking(booking);
+  };
+
+  const settlePayment = async () => {
+    if (!settleBooking || paymentSaving || settleBooking.payment === 'Paid') return;
+    const due = bookingTotal(settleBooking, services);
+    const received = Number(cashReceived);
+    if (selectedPaymentMethod === 'Cash' && (!Number.isFinite(received) || received < due)) {
+      toast(t('Cash received must cover the amount due.'), 'error');
+      return;
+    }
+    setPaymentSaving(true);
+    try {
+      await setBookingPayment(settleBooking.id, 'Paid', selectedPaymentMethod);
+      setDetail((current) => current?.id === settleBooking.id ? { ...current, payment: 'Paid', paymentMethod: selectedPaymentMethod } : current);
+      setSettleBooking(null);
+      toast(t('Payment recorded successfully.'));
+    } catch {
+      toast(t('Unable to update payment status. Please try again.'), 'error');
     } finally {
       setPaymentSaving(false);
     }
@@ -501,6 +530,8 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
             }}
             isCashier={!can('bookings_manage')}
             onOpen={(b) => { setSelectedPaymentMethod('Cash'); setDetail(b); }}
+            onSettle={openSettlement}
+            canSettle={isCashier && can('payments_manage')}
           />
         ) : (
           <TimelineView bookings={filtered} specialists={specialists} onOpen={setDetail} />
@@ -579,7 +610,8 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
                 ))}
               </div>
             </div>}
-            {detail.payment === 'Unpaid' && detail.paymentMethod === 'At Salon' && (
+            {isCashier && can('payments_manage') && detail.payment === 'Unpaid' && detail.paymentMethod === 'At Salon' && <button type="button" onClick={() => openSettlement(detail)} className="btn-gold w-full py-3 text-sm">{t('Settle Payment')}</button>}
+            {!isCashier && detail.payment === 'Unpaid' && detail.paymentMethod === 'At Salon' && (
               <div>
                 <label className="micro-label mb-2 block" htmlFor="payment-method-collected">{t('Payment received by')}</label>
                 <select
@@ -593,7 +625,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
                 </select>
               </div>
             )}
-            {can('payments_manage') && (!isCashier || detail.payment !== 'Paid') && <button
+            {!isCashier && can('payments_manage') && (!isCashier || detail.payment !== 'Paid') && <button
               type="button"
               disabled={paymentSaving}
               onClick={() => { void handleTogglePayment(detail, selectedPaymentMethod); }}
@@ -604,6 +636,19 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
           </div>
         )}
       </Drawer>
+
+      {settleBooking && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget && !paymentSaving) setSettleBooking(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="settle-payment-title" className="glass-strong w-full max-w-md rounded-3xl border border-white/10 p-5 shadow-2xl sm:p-6">
+            <header className="mb-5 flex items-start justify-between gap-3"><div><p className="micro-label text-gold-300">{t('Point of sale')}</p><h2 id="settle-payment-title" className="mt-1 font-display text-2xl text-pearl-50">{t('Settle Payment')}</h2><p className="mt-1 text-sm text-pearl-400">{settleBooking.customerName}</p></div><button type="button" disabled={paymentSaving} onClick={() => setSettleBooking(null)} aria-label={t('Close')} className="rounded-full border border-white/10 p-2 text-pearl-300 hover:text-gold-300"><X size={18}/></button></header>
+            <div className="rounded-2xl border border-gold-400/20 bg-gold-400/10 p-4"><p className="micro-label">{t('Amount due')}</p><p className="mt-2 text-3xl font-semibold text-gold-300 tabular-nums">{formatPrice(bookingTotal(settleBooking, services), cur)}</p></div>
+            <div className="mt-5"><p className="micro-label mb-2">{t('Payment method')}</p><div className="grid grid-cols-2 gap-2">{(['Cash', 'Card'] as const).map((method) => <button key={method} type="button" onClick={() => setSelectedPaymentMethod(method)} className={selectedPaymentMethod === method ? 'rounded-xl border border-gold-400 bg-gold-400 px-4 py-3 text-sm font-medium text-obsidian-900' : 'rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-pearl-200'}>{method === 'Cash' ? <Wallet className="mr-2 inline" size={16}/> : <CreditCard className="mr-2 inline" size={16}/ >}{t(method === 'Cash' ? 'Cash' : 'Visa / Mastercard')}</button>)}</div></div>
+            {selectedPaymentMethod === 'Cash' && <div className="mt-5"><label htmlFor="cash-received" className="micro-label mb-2 block">{t('Cash received')}</label><input id="cash-received" type="number" inputMode="decimal" min={bookingTotal(settleBooking, services)} step="0.01" value={cashReceived} onChange={(event) => setCashReceived(event.target.value)} className="field text-xl font-semibold tabular-nums"/><div className="mt-3 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3"><span className="text-sm text-pearl-300">{t('Change to return')}</span><strong className={Number(cashReceived) >= bookingTotal(settleBooking, services) ? 'text-xl text-emerald-300 tabular-nums' : 'text-xl text-rose-300 tabular-nums'}>{formatPrice(Math.max(0, (Number(cashReceived) || 0) - bookingTotal(settleBooking, services)), cur)}</strong></div>{Number(cashReceived) < bookingTotal(settleBooking, services) && <p className="mt-2 text-xs text-rose-300">{t('Cash received must cover the amount due.')}</p>}</div>}
+            {selectedPaymentMethod === 'Card' && <p className="mt-5 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-pearl-300">{t('Confirm the card payment on your terminal, then record it here.')}</p>}
+            <button type="button" disabled={paymentSaving || (selectedPaymentMethod === 'Cash' && (!Number.isFinite(Number(cashReceived)) || Number(cashReceived) < bookingTotal(settleBooking, services)))} onClick={() => { void settlePayment(); }} className="btn-gold mt-5 w-full py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50">{paymentSaving ? t('Saving…') : t('Confirm Payment')}</button><p className="mt-3 text-center text-[11px] text-pearl-500">{t('This records the payment only. Booking status stays unchanged.')}</p>
+          </section>
+        </div>
+      )}
 
       {pendingPaymentsOpen && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setPendingPaymentsOpen(false); }}>
@@ -661,7 +706,7 @@ function Info({ label, value }: { label: string; value: string }) {
 }
 
 function ListView({
-  bookings, services, specialists, cur, onStatus, onOpen, isCashier,
+  bookings, services, specialists, cur, onStatus, onOpen, onSettle, canSettle, isCashier,
 }: {
   bookings: Booking[];
   services: Service[];
@@ -669,6 +714,8 @@ function ListView({
   cur: Settings['currency'];
   onStatus: (b: Booking, s: BookingStatus) => void;
   onOpen: (b: Booking) => void;
+  onSettle: (b: Booking) => void;
+  canSettle: boolean;
   isCashier: boolean;
 }) {
   const { t, dir } = useI18n();
@@ -724,11 +771,10 @@ function ListView({
                   {t(b.payment === 'Paid' ? 'Paid' : 'Unpaid')}
                 </button>
               </td>
-              <td className="px-5 py-4 text-right">
-                <button onClick={() => onOpen(b)} className="text-xs text-pearl-300 underline-offset-4 hover:text-gold-300 hover:underline">
-                  {t('Details')}
-                </button>
-              </td>
+              <td className="px-5 py-4 text-right"><div className="flex items-center justify-end gap-3">
+                {canSettle && b.payment === 'Unpaid' && b.status !== 'Cancelled' && b.status !== 'No-Show' && <button type="button" onClick={() => onSettle(b)} className="rounded-lg bg-gold-400 px-3 py-2 text-xs font-semibold text-obsidian-900 transition hover:bg-gold-300">{t('Settle')}</button>}
+                <button onClick={() => onOpen(b)} className="text-xs text-pearl-300 underline-offset-4 hover:text-gold-300 hover:underline">{t('Details')}</button>
+              </div></td>
             </tr>
           ))}
         </tbody>
