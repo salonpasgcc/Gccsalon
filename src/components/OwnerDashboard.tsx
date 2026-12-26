@@ -23,6 +23,7 @@ import { DailyClosing } from './DailyClosing';
 import { CustomerManager } from './CustomerManager';
 import { useI18n } from '../i18n';
 import { supabase } from '../lib/supabase';
+import { listViewedManagedBookingIds, markManagedBookingViewed } from '../lib/admin-data';
 
 type ViewMode = 'list' | 'timeline';
 type StatusFilter = 'All' | BookingStatus;
@@ -63,6 +64,8 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
   const [unreadBookingIds, setUnreadBookingIds] = useState<string[]>([]);
   const knownBookingIds = useRef<Set<string> | null>(null);
   const [notificationsReady, setNotificationsReady] = useState(false);
+  const [viewedBookingIds, setViewedBookingIds] = useState<Set<string>>(() => new Set());
+  const [badgeNow, setBadgeNow] = useState(() => Date.now());
   const isCashier = role === 'cashier' || role === 'reception';
   const can = (permission: string) => role === 'owner' || permissions[permission] === true;
 
@@ -79,6 +82,28 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
     return () => { active = false; };
   }, [salonId]);
+
+  useEffect(() => {
+    let active = true;
+    void listViewedManagedBookingIds(salonId).then((ids) => {
+      if (active) setViewedBookingIds((current) => new Set([...current, ...ids]));
+    }).catch((error: unknown) => console.error('Unable to load booking view receipts', error));
+    return () => { active = false; };
+  }, [salonId]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setBadgeNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!detail) return;
+    let active = true;
+    void markManagedBookingViewed(salonId, detail.id).then(() => {
+      if (active) setViewedBookingIds((current) => new Set(current).add(detail.id));
+    }).catch((error: unknown) => console.error('Unable to save booking view receipt', error));
+    return () => { active = false; };
+  }, [detail?.id, salonId]);
 
   useEffect(() => {
     if (!notificationsReady || !knownBookingIds.current) return;
@@ -219,6 +244,10 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
       })
       .sort((a, b) => a.time.localeCompare(b.time));
   }, [bookings, dateFilter, statusFilter, payFilter, paymentMethodFilter, staffFilter, query, services]);
+
+  const newBookingIds = useMemo(() => new Set(bookings
+    .filter((booking) => booking.createdAt > 0 && badgeNow - booking.createdAt < 60 * 60 * 1000 && !viewedBookingIds.has(booking.id))
+    .map((booking) => booking.id)), [bookings, badgeNow, viewedBookingIds]);
 
   const handleTogglePayment = async (b: Booking, method: 'Cash' | 'Card') => {
     const nextPayment = b.payment === 'Paid' ? 'Unpaid' : 'Paid';
@@ -520,6 +549,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
         {view === 'list' ? (
           <ListView
             bookings={filtered}
+            newBookingIds={newBookingIds}
             services={services}
             specialists={specialists}
             cur={cur}
@@ -534,7 +564,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
             canSettle={isCashier && can('payments_manage')}
           />
         ) : (
-          <TimelineView bookings={filtered} specialists={specialists} onOpen={setDetail} />
+          <TimelineView bookings={filtered} newBookingIds={newBookingIds} specialists={specialists} onOpen={setDetail} />
         )}
 
         {filtered.length === 0 && (
@@ -706,9 +736,10 @@ function Info({ label, value }: { label: string; value: string }) {
 }
 
 function ListView({
-  bookings, services, specialists, cur, onStatus, onOpen, onSettle, canSettle, isCashier,
+  bookings, newBookingIds, services, specialists, cur, onStatus, onOpen, onSettle, canSettle, isCashier,
 }: {
   bookings: Booking[];
+  newBookingIds: Set<string>;
   services: Service[];
   specialists: Specialist[];
   cur: Settings['currency'];
@@ -739,8 +770,9 @@ function ListView({
             <tr key={b.id} className="border-b border-white/5 transition-colors hover:bg-white/[0.03]">
               <td className="px-5 py-4 text-pearl-100">{formatTime(b.time)}</td>
               <td className="px-5 py-4">
-                <button onClick={() => onOpen(b)} className="font-medium text-pearl-50 transition-colors hover:text-gold-300">
-                  {b.customerName}
+                <button onClick={() => onOpen(b)} className="inline-flex flex-wrap items-center gap-2 text-start font-medium text-pearl-50 transition-colors hover:text-gold-300">
+                  <span>{b.customerName}</span>
+                  {newBookingIds.has(b.id) && <span className="rounded-full border border-rose-400/30 bg-rose-500/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-rose-300">{t('New')}</span>}
                 </button>
               </td>
               <td className="max-w-[220px] px-5 py-4 text-pearl-300">
@@ -784,9 +816,10 @@ function ListView({
 }
 
 function TimelineView({
-  bookings, specialists, onOpen,
+  bookings, newBookingIds, specialists, onOpen,
 }: {
   bookings: Booking[];
+  newBookingIds: Set<string>;
   specialists: { id: string; name: string; onDuty: boolean }[];
   onOpen: (b: Booking) => void;
 }) {
@@ -821,7 +854,7 @@ function TimelineView({
                       className="min-w-[220px] flex-1 rounded-xl border border-gold-400/30 bg-gold-400/10 px-3 py-3 text-start transition-all hover:border-gold-400/70 hover:bg-gold-400/15"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <p className="text-sm font-medium text-pearl-50">{booking.customerName}</p>
+                        <div className="flex flex-wrap items-center gap-2"><p className="text-sm font-medium text-pearl-50">{booking.customerName}</p>{newBookingIds.has(booking.id) && <span className="rounded-full border border-rose-400/30 bg-rose-500/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-rose-300">{t('New')}</span>}</div>
                         <span className="text-[10px] text-gold-300">{formatTime(booking.time)}</span>
                       </div>
                       <p className="mt-1 text-[11px] text-pearl-300">{staffName}</p>
