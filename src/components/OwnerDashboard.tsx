@@ -304,7 +304,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
 
         {tab === 'services' && can('services_manage') && <div className="mt-6"><SupabaseServicesManager salonId={salonId} /></div>}
         {tab === 'staff' && can('staff_manage') && <div className="mt-6"><SupabaseStaffManager salonId={salonId} canManageAccounts={role === 'owner'} /></div>}
-        {tab === 'schedule' && can('schedule_manage') && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} canManageAssignments={can('schedule_manage')} /></div>}
+        {tab === 'schedule' && can('schedule_manage') && <div className="mt-6"><SupabaseStaffOperations salonId={salonId} canManageAssignments={role === 'owner' || role === 'manager'} /></div>}
         {tab === 'gallery' && role === 'owner' && <div className="mt-6"><SalonGalleryManager salonId={salonId} /></div>}
         {tab === 'settings' && role === 'owner' && <div className="mt-6"><SettingsPanel salonId={salonId} isOwner /></div>}
         {tab === 'reviews' && role === 'owner' && <ReviewsModeration salonId={salonId} />}
