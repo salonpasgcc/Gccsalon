@@ -288,8 +288,9 @@ export async function listStaffTeamCalendar(salonId: string, day: string, timeZo
 export async function updateManagedBookingStatus(salonId: string, id: string, status: BookingStatus): Promise<void> {
   const dbStatus = status === 'In Service' ? 'in_service'
     : status === 'No-Show' ? 'no_show' : status.toLowerCase();
-  const { error } = await client().from('bookings').update({ status: dbStatus }).eq('id', id).eq('salon_id', salonId);
+  const { data, error } = await client().from('bookings').update({ status: dbStatus }).eq('id', id).eq('salon_id', salonId).select('id').maybeSingle();
   if (error) throw new Error(error.message);
+  if (!data?.id) throw new Error('Booking status was not updated. Check staff assignment and permissions.');
 }
 
 export async function updateManagedBookingPayment(
