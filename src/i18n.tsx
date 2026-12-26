@@ -23,6 +23,7 @@ const ar: Record<string, string> = {
   "Closing date": "تاريخ الإغلاق",
   "Cash expenses": "المصروفات النقدية",
   "Card / bank expenses": "مصروفات البطاقة والتحويل البنكي",
+  "Cash Payments": "مدفوعات نقدية",
   "Cash collected": "النقد المحصل",
   "Card collected": "مدفوعات البطاقة المحصلة",
   "Total expenses": "إجمالي المصروفات",
