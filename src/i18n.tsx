@@ -690,7 +690,18 @@ const ar: Record<string, string> = {
   "The first Owner is protected by the database. A second Owner cannot be registered through this setup.": "يحمي النظام حساب المالك الأول على مستوى قاعدة البيانات. ولا يمكن تسجيل مالك ثانٍ من خلال هذا الإعداد.",
   "New salon? Start first-time setup": "صالون جديد؟ ابدأ الإعداد لأول مرة",
   "Unable to check the salon setup status or team access. Please refresh and try again.": "تعذر التحقق من حالة إعداد الصالون أو صلاحية الفريق. يرجى تحديث الصفحة والمحاولة مرة أخرى.",
-  "Unable to complete the initial salon setup. Please try again.": "تعذر إكمال الإعداد الأولي للصالون. يرجى المحاولة مرة أخرى."
+  "Unable to complete the initial salon setup. Please try again.": "تعذر إكمال الإعداد الأولي للصالون. يرجى المحاولة مرة أخرى.",
+  'Point of sale': 'نقطة البيع',
+  'Settle Payment': 'تسوية الدفع',
+  'Settle': 'تسوية',
+  'Amount due': 'المبلغ المستحق',
+  'Cash received': 'المبلغ النقدي المستلم',
+  'Change to return': 'المبلغ المتبقي للعميل',
+  'Cash received must cover the amount due.': 'يجب أن يغطي المبلغ النقدي المستلم المبلغ المستحق.',
+  'Payment recorded successfully.': 'تم تسجيل الدفع بنجاح.',
+  'Confirm the card payment on your terminal, then record it here.': 'أكد دفع البطاقة على جهاز الدفع، ثم سجله هنا.',
+  'Confirm Payment': 'تأكيد الدفع',
+  'This records the payment only. Booking status stays unchanged.': 'يسجل هذا الدفع فقط. تظل حالة الحجز كما هي.'
 
 };
 
