@@ -108,6 +108,7 @@ const ar: Record<string, string> = {
   'New bookings': 'الحجوزات الجديدة',
   'No new booking notifications.': 'لا توجد إشعارات حجوزات جديدة.',
   'New booking': 'حجز جديد',
+  'New': 'جديد',
   'Your review was submitted and is pending owner approval.': 'تم إرسال مراجعتك وهي بانتظار موافقة مالك الصالون.',
   'Reviews & Ratings': 'التقييمات والمراجعات',
   'Only approved reviews appear publicly. Ratings are moderated separately from their score.': 'تظهر المراجعات المعتمدة فقط للعامة. تتم مراجعة التقييمات بشكل منفصل عن درجتها.',
