@@ -96,7 +96,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
     if (!client) return;
     const refresh = () => { void loadManagedBookings(salonId).catch(() => undefined); };
     const channel = client.channel(`owner-booking-alerts-${salonId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bookings', filter: `salon_id=eq.${salonId}` }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', filter: `salon_id=eq.${salonId}` }, refresh)
       .subscribe();
     // Poll as a fallback for sessions where Realtime is unavailable or disconnected.
     const poll = window.setInterval(refresh, 30000);
