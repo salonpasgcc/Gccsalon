@@ -60,33 +60,24 @@ export function DemoViewerDashboard({ salonId, salonName }: { salonId: string; s
   const load = useCallback(async () => {
     if (!supabase) { setError(t('Supabase is not configured.')); setLoading(false); return; }
     setLoading(true); setError('');
-    const results = await Promise.all([
-      supabase.from('demo_viewer_dashboard_settings').select('*').eq('salon_id', salonId).maybeSingle(),
-      supabase.from('demo_viewer_dashboard_bookings').select('*').eq('salon_id', salonId).order('starts_at', { ascending: false }).limit(300),
-      supabase.from('demo_viewer_dashboard_services').select('*').eq('salon_id', salonId).order('name'),
-      supabase.from('demo_viewer_dashboard_staff').select('*').eq('salon_id', salonId).order('display_name'),
-      supabase.from('demo_viewer_dashboard_finance').select('*').eq('salon_id', salonId).order('payment_date', { ascending: false }).limit(1000),
-      supabase.from('demo_viewer_dashboard_expenses').select('*').eq('salon_id', salonId).order('expense_date', { ascending: false }).limit(500),
-      supabase.from('demo_viewer_dashboard_closings').select('*').eq('salon_id', salonId).order('closing_date', { ascending: false }).limit(120),
-      supabase.from('demo_viewer_dashboard_reviews').select('*').eq('salon_id', salonId).order('created_at', { ascending: false }).limit(200),
-      supabase.from('demo_viewer_dashboard_activity').select('*').eq('salon_id', salonId).order('created_at', { ascending: false }).limit(100),
-      supabase.from('demo_viewer_dashboard_customer_summary').select('*').eq('salon_id', salonId).maybeSingle(),
-      supabase.from('demo_viewer_dashboard_gallery').select('*').eq('salon_id', salonId).order('sort_order'),
-    ]);
-    const failed = results.find(r => r.error);
-    if (failed?.error) setError(failed.error.message);
-    const rows = (index: number) => ((results[index] as { data: Row[] | Row | null }).data);
-    setSettings((rows(0) as Row | null) ?? null);
-    setBookings((rows(1) as Row[]) ?? []);
-    setServices((rows(2) as Row[]) ?? []);
-    setStaff((rows(3) as Row[]) ?? []);
-    setFinance((rows(4) as Row[]) ?? []);
-    setExpenses((rows(5) as Row[]) ?? []);
-    setClosings((rows(6) as Row[]) ?? []);
-    setReviews((rows(7) as Row[]) ?? []);
-    setActivity((rows(8) as Row[]) ?? []);
-    setCustomerCount(Number((rows(9) as Row | null)?.customer_count ?? 0));
-    setGallery((rows(10) as Row[]) ?? []);
+    const { data, error: loadError } = await supabase.rpc('get_demo_viewer_dashboard', { p_salon_id: salonId });
+    if (loadError) {
+      setError(loadError.message);
+      setLoading(false);
+      return;
+    }
+    const payload = (data ?? {}) as Record<string, unknown>;
+    setSettings((payload.settings as Row | null) ?? null);
+    setBookings((payload.bookings as Row[]) ?? []);
+    setServices((payload.services as Row[]) ?? []);
+    setStaff((payload.staff as Row[]) ?? []);
+    setFinance((payload.finance as Row[]) ?? []);
+    setExpenses((payload.expenses as Row[]) ?? []);
+    setClosings((payload.closings as Row[]) ?? []);
+    setReviews((payload.reviews as Row[]) ?? []);
+    setActivity((payload.activity as Row[]) ?? []);
+    setCustomerCount(Number(payload.customer_count ?? 0));
+    setGallery((payload.gallery as Row[]) ?? []);
     setLoading(false);
   }, [salonId, t]);
 
