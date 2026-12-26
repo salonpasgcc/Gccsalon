@@ -1,11 +1,12 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { LockKeyhole, LogIn, LogOut, UserPlus } from 'lucide-react';
 import { OwnerDashboard } from './OwnerDashboard';
+import { DemoViewerDashboard } from './DemoViewerDashboard';
 import { StaffDashboard } from './StaffDashboard';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
 
-type SalonRole = 'owner' | 'manager' | 'cashier' | 'reception' | 'staff';
+type SalonRole = 'owner' | 'manager' | 'cashier' | 'reception' | 'staff' | 'demo_viewer';
 type AccessMode = 'signin' | 'signup';
 type Props = { salonId: string; salonName: string };
 
@@ -31,7 +32,7 @@ async function resolveSalonRole(salonId: string, userId: string): Promise<SalonR
     if (error) throw error;
   }
 
-  if (!data?.is_active || !['owner', 'manager', 'cashier', 'reception', 'staff'].includes(data.role)) {
+  if (!data?.is_active || !['owner', 'manager', 'cashier', 'reception', 'staff', 'demo_viewer'].includes(data.role)) {
     throw new Error('This account does not have active access to this salon.');
   }
   return data.role as SalonRole;
@@ -343,6 +344,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   );
   if (checking) return <div className="mx-auto max-w-lg p-12 text-center text-pearl-300">{t('Checking secure team access…')}</div>;
   if (role === 'staff') return <StaffDashboard salonId={salonId}/>;
+  if (role === 'demo_viewer') return <DemoViewerDashboard salonId={salonId} salonName={salonName}/>;
   if (role === 'owner' || role === 'manager' || role === 'cashier' || role === 'reception') return <OwnerDashboard salonId={salonId} role={role} permissions={permissions ?? {}}/>;
 
   return (
