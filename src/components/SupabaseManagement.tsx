@@ -75,12 +75,15 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
   const [accountInfo,setAccountInfo]=useState<Record<string,StaffAccountInfo>>({});
   const [staffView,setStaffView]=useState<'active'|'deactivated'>('active');
   const reload=async()=>{setLoading(true);try{
-    const staff=await listManagedStaff(salonId); setItems(staff);
+    const staff=await listManagedStaff(salonId);
     if(canManageAccounts){
       const result=await runStaffAccountAction({action:'list',salon_id:salonId});
       const rows=(result.accounts??[]) as {staff_id:string;email:string;access_role:'staff'|'cashier'|'reception'|'manager';is_linked:boolean;is_enabled:boolean}[];
       setAccountInfo(Object.fromEntries(rows.map(row=>[row.staff_id,{email:row.email,access_role:row.access_role,is_linked:row.is_linked,is_enabled:row.is_enabled}])));
+    } else {
+      setAccountInfo({});
     }
+    setItems(staff);
     setError('');
   }catch(e){setError(e instanceof Error?e.message:t('Unable to load staff.'));}
   finally{setLoading(false);}};
@@ -148,7 +151,7 @@ export function SupabaseStaffManager({ salonId, canManageAccounts = false }: { s
     </div><div className="mt-4 flex gap-3"><button disabled={busy} className="btn-gold flex items-center gap-2 px-5 py-2.5 text-sm"><Save size={14}/>{t("Save to database")}</button><button type="button" onClick={()=>{setPhotoFile(null);setEditing(null)}} className="btn-ghost flex items-center gap-2 px-5 py-2.5 text-sm"><X size={14}/> Cancel</button></div></form>}
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.filter(s=>staffView==='active'?s.is_active:!s.is_active).map(s=><article key={s.id} className="glass flex items-center gap-4 rounded-2xl p-4"><img src={s.avatar_url||'https://placehold.co/96x96?text=Staff'} alt={s.display_name} className="h-16 w-16 rounded-xl bg-black/20 object-contain object-center" /><div className="min-w-0 flex-1"><p className="truncate font-medium text-pearl-50">{isArabic ? (s.display_name_ar || s.display_name) : s.display_name}</p><p className="text-xs text-pearl-300">{isArabic ? (s.role_title_ar || s.role_title || 'Specialist') : (s.role_title || 'Specialist')}</p><p className="mt-1 text-[11px] text-gold-300">★ {Number(s.rating).toFixed(1)}</p></div><div className="flex flex-col gap-2 items-start">
       {staffView==='active' ? <>
-        <button onClick={()=>{setPhotoFile(null);setEditEmail(accountInfo[s.id]?.email??'');setEditAccessRole((accountInfo[s.id]?.access_role??'staff') as 'staff'|'cashier'|'reception'|'manager');setEditing({...s})}} className="text-xs text-pearl-300 hover:text-gold-300">{t('Edit')}</button>
+        <button disabled={busy||loading} onClick={()=>{setPhotoFile(null);setEditEmail(accountInfo[s.id]?.email??'');setEditAccessRole((accountInfo[s.id]?.access_role??'staff') as 'staff'|'cashier'|'reception'|'manager');setEditing({...s})}} className="text-xs text-pearl-300 hover:text-gold-300 disabled:opacity-40">{t('Edit')}</button>
         {canManageAccounts && <button disabled={busy} onClick={()=>void resetStaffPassword(s)} className="flex items-center gap-1 text-xs text-pearl-300 hover:text-gold-300"><KeyRound size={12}/>{t('Reset Password')}</button>}
         <button disabled={busy} onClick={()=>void toggle(s)} className="text-xs text-pearl-300 hover:text-gold-300">{t('Deactivate')}</button>
       </> : <>
