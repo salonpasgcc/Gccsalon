@@ -144,7 +144,7 @@ export function OwnerUserAccess({ salonId }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-gold-300"><ShieldCheck size={18}/><p className="micro-label">{t('Owner controls')}</p></div>
-          <h2 className="mt-2 font-display text-2xl text-pearl-50">{t('User Access & Permissions')}</h2>
+          <h2 className="mt-2 font-display text-2xl text-pearl-50">{t('User Access')}</h2>
           <p className="mt-1 max-w-3xl text-xs leading-5 text-pearl-400">{t('Manage each team member’s access. Role defaults are applied automatically; individual changes override those defaults. Owner access is always full and locked.')}</p>
         </div>
         <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-pearl-300">
