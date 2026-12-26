@@ -103,13 +103,25 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
   const card=(b:StaffBooking,color:string,compact=false)=>(
     <article key={b.id} className="overflow-hidden rounded-lg border border-black/5 p-2.5 text-slate-900 shadow-sm" style={{backgroundColor:color}}>
       <div className="text-[11px] font-semibold tabular-nums">{b.time} – {b.endTime}</div>
-      <div className="mt-1 truncate text-sm font-bold">{b.customerName}</div>
-      <div className="mt-0.5 line-clamp-2 text-xs">{(isArabic?b.serviceNamesAr:b.serviceNames).join(', ')||t('Appointment')}</div>
-      {compact&&<div className="mt-1 text-[10px] font-semibold">{t(b.status)}{!b.isOwnBooking?' · '+t('Read only'):''}</div>}
-      {b.isOwnBooking&&<div className="mt-2 flex flex-wrap gap-1 border-t border-black/10 pt-2">
-        <span className="w-full text-[10px] font-semibold">{t('Update status')}</span>
-        {STATUS_OPTIONS.map(s=><button key={s} type="button" disabled={busyId===b.id||b.status===s} onClick={()=>void updateStatus(b,s)} className="rounded bg-white/65 px-1.5 py-1 text-[9px] font-semibold disabled:opacity-40">{t(s)}</button>)}
-      </div>}
+      {compact ? (
+        <div className="mt-1 flex min-w-0 items-center gap-1">
+          <div className="min-w-0 flex-1 truncate text-xs font-bold">{b.customerName}</div>
+          {b.isOwnBooking ? (
+            <select aria-label={t('Update status')} value={b.status} disabled={busyId===b.id} onChange={e=>void updateStatus(b,e.target.value as BookingStatus)} className="max-w-[112px] rounded border border-black/15 bg-white/85 px-1 py-0.5 text-[9px] font-semibold disabled:opacity-50">
+              {STATUS_OPTIONS.map(s=><option key={s} value={s}>{t(s)}</option>)}
+            </select>
+          ) : <span className="shrink-0 text-[9px] font-semibold">{t(b.status)} · {t('Read only')}</span>}
+        </div>
+      ) : (
+        <>
+          <div className="mt-1 truncate text-sm font-bold">{b.customerName}</div>
+          <div className="mt-0.5 line-clamp-2 text-xs">{(isArabic?b.serviceNamesAr:b.serviceNames).join(', ')||t('Appointment')}</div>
+          {b.isOwnBooking&&<div className="mt-2 flex flex-wrap gap-1 border-t border-black/10 pt-2">
+            <span className="w-full text-[10px] font-semibold">{t('Update status')}</span>
+            {STATUS_OPTIONS.map(s=><button key={s} type="button" disabled={busyId===b.id||b.status===s} onClick={()=>void updateStatus(b,s)} className="rounded bg-white/65 px-1.5 py-1 text-[9px] font-semibold disabled:opacity-40">{t(s)}</button>)}
+          </div>}
+        </>
+      )}
     </article>
   );
   const dayLabel=selectedDay ? new Intl.DateTimeFormat(isArabic?'ar-AE':'en-GB',{timeZone:salonTimezone,weekday:'long',day:'numeric',month:'short',year:'numeric'}).format(new Date(selectedDay+'T12:00:00')) : '';
