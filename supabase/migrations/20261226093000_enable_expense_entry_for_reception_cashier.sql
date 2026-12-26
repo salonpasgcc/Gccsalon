@@ -1,0 +1,10 @@
+create or replace function public.salon_role_default_permissions(p_role public.salon_role)
+returns jsonb language sql immutable set search_path = '' as $$
+  select case p_role
+    when 'owner' then jsonb_build_object('bookings_view',true,'bookings_manage',true,'payments_manage',true,'schedule_manage',true,'services_manage',true,'staff_manage',true,'customers_manage',true,'finance_view',true,'expenses_manage',true,'daily_closing_manage',true,'reviews_manage',true,'activity_view',true,'settings_manage',true,'gallery_manage',true)
+    when 'manager' then jsonb_build_object('bookings_view',true,'bookings_manage',true,'payments_manage',true,'schedule_manage',true,'services_manage',true,'staff_manage',true,'customers_manage',true,'finance_view',false,'expenses_manage',true,'daily_closing_manage',true,'reviews_manage',false,'activity_view',false,'settings_manage',false,'gallery_manage',false)
+    when 'reception' then jsonb_build_object('bookings_view',true,'bookings_manage',false,'payments_manage',true,'schedule_manage',true,'services_manage',false,'staff_manage',false,'customers_manage',false,'finance_view',false,'expenses_manage',true,'daily_closing_manage',true,'reviews_manage',false,'activity_view',false,'settings_manage',false,'gallery_manage',false)
+    when 'cashier' then jsonb_build_object('bookings_view',true,'bookings_manage',false,'payments_manage',true,'schedule_manage',false,'services_manage',false,'staff_manage',false,'customers_manage',false,'finance_view',false,'expenses_manage',true,'daily_closing_manage',true,'reviews_manage',false,'activity_view',false,'settings_manage',false,'gallery_manage',false)
+    else jsonb_build_object('bookings_view',false,'bookings_manage',false,'payments_manage',false,'schedule_manage',false,'services_manage',false,'staff_manage',false,'customers_manage',false,'finance_view',false,'expenses_manage',false,'daily_closing_manage',false,'reviews_manage',false,'activity_view',false,'settings_manage',false,'gallery_manage',false)
+  end;
+$$;
