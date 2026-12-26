@@ -5,18 +5,13 @@ import { formatDateLabel } from '../data';
 import { listStaffTeamCalendar, updateManagedBookingStatus, type StaffBooking } from '../lib/admin-data';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
+import { todayInSalonTime } from '../lib/timezone';
 
 const STATUS_OPTIONS: BookingStatus[] = ['Confirmed', 'In Service', 'Completed', 'Cancelled', 'No-Show'];
-const ZONE = 'Asia/Dubai';
 const START_HOUR = 7;
 const END_HOUR = 22;
 const HOUR_HEIGHT = 76;
 const COLORS = ['#62cfc0', '#8bcff0', '#f3b45f', '#ed91b4', '#a99be9', '#e6c96f'];
-function todayInSalon() {
-  const p = new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
-  const v = Object.fromEntries(p.map(x => [x.type, x.value]));
-  return v.year + '-' + v.month + '-' + v.day;
-}
 function shiftDay(day: string, amount: number) {
   const [y,m,d] = day.split('-').map(Number);
   return new Date(Date.UTC(y,m-1,d+amount)).toISOString().slice(0,10);
@@ -27,7 +22,8 @@ function clock(value: number) { const h=Math.floor(value/60), m=value%60; return
 export function StaffDashboard({ salonId }: { salonId: string }) {
   const { t, isArabic } = useI18n();
   const [bookings,setBookings]=useState<StaffBooking[]>([]);
-  const [selectedDay,setSelectedDay]=useState(todayInSalon);
+  const [selectedDay,setSelectedDay]=useState('');
+  const [salonTimezone,setSalonTimezone]=useState('UTC');
   const [view,setView]=useState<'list'|'timeline'>('timeline');
   const [loading,setLoading]=useState(true);
   const [busyId,setBusyId]=useState<string|null>(null);
@@ -41,12 +37,26 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
   const [profile,setProfile]=useState<{name:string;nameAr:string;title:string;titleAr:string;avatar:string|null;email:string}>({name:'',nameAr:'',title:'',titleAr:'',avatar:null,email:''});
 
   const reload=async()=>{
+    if (!selectedDay) return;
     setLoading(true); setError('');
-    try { setBookings(await listStaffTeamCalendar(salonId,selectedDay)); }
+    try { setBookings(await listStaffTeamCalendar(salonId,selectedDay,salonTimezone)); }
     catch { setError(t('Unable to load your appointments.')); }
     finally { setLoading(false); }
   };
-  useEffect(()=>{ void reload(); },[salonId,selectedDay,t]);
+  useEffect(()=>{
+    let active=true;
+    const loadSalonTimezone=async()=>{
+      if(!supabase)return;
+      const {data,error:timezoneError}=await supabase.from('salons').select('timezone').eq('id',salonId).single();
+      if(!active)return;
+      if(timezoneError||!data?.timezone){setError(t('Unable to load your appointments.'));setLoading(false);return;}
+      setSalonTimezone(data.timezone);
+      setSelectedDay(todayInSalonTime(data.timezone));
+    };
+    void loadSalonTimezone();
+    return ()=>{active=false;};
+  },[salonId,t]);
+  useEffect(()=>{ if(selectedDay) void reload(); },[salonId,selectedDay,salonTimezone,t]);
   useEffect(()=>{
     let active=true;
     const loadProfile=async()=>{
