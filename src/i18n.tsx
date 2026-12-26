@@ -10,8 +10,6 @@ const ar: Record<string, string> = {
   'Search by name or mobile number…': 'ابحث بالاسم أو رقم الهاتف المحمول…',
   'Export Excel CSV': 'تصدير ملف Excel CSV',
   'Customer name': 'اسم العميل',
-  'Mobile number': 'رقم الهاتف المحمول',
-  'Email': 'البريد الإلكتروني',
   'Total bookings': 'إجمالي الحجوزات',
   'Last visit': 'آخر زيارة',
   'Registered': 'تاريخ التسجيل',
