@@ -274,6 +274,26 @@ function Shell() {
               <button type="button" onClick={() => { setCustomerAuthMode('team'); setCustomerAuthMessage(''); setCustomerAccountExists(false); setCustomerVerificationPending(false); }} className={`rounded-lg px-3 py-2 text-xs ${customerAuthMode === 'team' ? 'bg-gold-400/15 text-gold-300' : 'text-pearl-400'}`}>{t('Team Access')}</button>
             </div>
             <p className="mt-3 text-sm leading-6 text-pearl-300">{t(customerAuthMode === 'signup' ? 'Create a customer account to manage your appointments.' : customerAuthMode === 'team' ? 'Sign in with your assigned team email and password. Your role determines which dashboard opens.' : 'Sign in with your email and password to manage your appointments.')}</p>
+            {customerAuthMode !== 'team' && <>
+              <button type="button" disabled={customerAuthBusy} onClick={async () => {
+                if (!supabase || customerAuthBusy) return;
+                setCustomerAuthBusy(true);
+                setCustomerAuthMessage('');
+                try {
+                  const { error } = await supabase.auth.signInWithOAuth({
+                    provider: 'google',
+                    options: { redirectTo: window.location.origin },
+                  });
+                  if (error) throw error;
+                } catch {
+                  setCustomerAuthMessage(t('Unable to continue with Google. Please try again.'));
+                  setCustomerAuthBusy(false);
+                }
+              }} className="mt-5 flex w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-white px-4 py-3 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-100 disabled:opacity-50">
+                <span aria-hidden="true" className="text-base font-bold">G</span>{t('Continue with Google')}
+              </button>
+              <div className="my-4 flex items-center gap-3 text-[10px] uppercase tracking-wider text-pearl-400"><span className="h-px flex-1 bg-white/10"/>{t('Or continue with email')}<span className="h-px flex-1 bg-white/10"/></div>
+            </>}
             {customerAuthMode === 'team' && <button type="button" onClick={() => { setCustomerAuthOpen(false); setView('dashboard'); }} className="mt-4 w-full rounded-xl border border-gold-400/30 bg-gold-400/5 px-4 py-3 text-xs font-semibold text-gold-300 hover:bg-gold-400/10">{t('New salon? Start first-time setup')}</button>}
             <form className="mt-6 space-y-4" onSubmit={async (event) => {
               event.preventDefault(); if (!supabase) { setCustomerAuthMessage(t('Authentication is not configured yet.')); return; }
