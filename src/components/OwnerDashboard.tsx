@@ -745,81 +745,53 @@ function TimelineView({
   onOpen: (b: Booking) => void;
 }) {
   const { t, dir } = useI18n();
-  // Keep the normal salon hours visible, and add any out-of-range booking hours.
+  // A single chronological lane keeps every staff member's bookings visible
+  // without hiding columns beyond the horizontal viewport.
   const hours = [...new Set([
     ...Array.from({ length: 10 }, (_, index) => String(index + 9).padStart(2, '0')),
     ...bookings.map((booking) => booking.time.slice(0, 2)),
   ])].sort((a, b) => Number(a) - Number(b));
-  const unassignedBookings = bookings.filter(
-    (booking) => booking.specialistId === 'any' || !specialists.some((specialist) => specialist.id === booking.specialistId),
-  );
-  const columns = [
-    ...specialists.map((specialist) => ({
-      id: specialist.id,
-      name: specialist.name,
-      onDuty: specialist.onDuty,
-      items: bookings.filter((booking) => booking.specialistId === specialist.id),
-    })),
-    ...(unassignedBookings.length > 0 ? [{
-      id: 'any',
-      name: t('Any Available'),
-      onDuty: false,
-      items: unassignedBookings,
-    }] : []),
-  ];
 
   return (
-    <div className="glass mt-6 overflow-x-auto rounded-2xl p-4" dir={dir}>
-      <table className="w-full min-w-[900px] border-collapse">
-        <thead>
-          <tr>
-            <th className="w-20 px-3 py-3 text-left text-[10px] uppercase tracking-[0.18em] text-pearl-400">{t('Time')}</th>
-            {columns.map((column) => (
-              <th key={column.id} className="px-3 py-3 text-left">
-                <div className="flex items-center gap-2 text-sm font-medium text-pearl-50">
-                  <span className={`h-2 w-2 rounded-full ${column.onDuty ? 'bg-emerald-400 animate-pulse-soft' : 'bg-zinc-500'}`} />
-                  {column.name}
-                </div>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {hours.map((hour) => (
-            <tr key={hour} className="border-t border-white/5 align-top">
-              <td className="whitespace-nowrap px-3 py-3 text-xs text-pearl-400">{formatTime(`${hour}:00`)}</td>
-              {columns.map((column) => {
-                const slotBookings = column.items
-                  .filter((booking) => booking.time.slice(0, 2) === hour)
-                  .sort((a, b) => a.time.localeCompare(b.time));
-                return (
-                  <td key={column.id} className="min-w-[150px] px-2 py-1.5">
-                    {slotBookings.length > 0 ? (
-                      <div className="space-y-2">
-                        {slotBookings.map((booking) => (
-                          <button
-                            key={booking.id}
-                            type="button"
-                            onClick={() => onOpen(booking)}
-                            className="w-full rounded-xl border border-gold-400/30 bg-gold-400/10 px-3 py-2 text-start text-xs transition-all hover:border-gold-400/70"
-                          >
-                            <p className="font-medium text-pearl-50">{booking.customerName}</p>
-                            <p className="mt-0.5 text-[10px] text-pearl-300">
-                              {formatTime(booking.time)} · {booking.serviceIds.length} {t('services')} · {t(booking.payment)}
-                            </p>
-                          </button>
-                        ))}
+    <div className="glass mt-6 rounded-2xl p-4 sm:p-5" dir={dir}>
+      <div className="space-y-3">
+        {hours.map((hour) => {
+          const slotBookings = bookings
+            .filter((booking) => booking.time.slice(0, 2) === hour)
+            .sort((a, b) => a.time.localeCompare(b.time));
+          return (
+            <div key={hour} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 border-b border-white/5 pb-3 last:border-0">
+              <div className="pt-2 text-xs font-medium text-pearl-400">{formatTime(`${hour}:00`)}</div>
+              <div className="flex min-w-0 flex-wrap gap-2">
+                {slotBookings.length > 0 ? slotBookings.map((booking) => {
+                  const staffName = booking.specialistName
+                    ?? specialists.find((specialist) => specialist.id === booking.specialistId)?.name
+                    ?? t('Any Available');
+                  return (
+                    <button
+                      key={booking.id}
+                      type="button"
+                      onClick={() => onOpen(booking)}
+                      className="min-w-[220px] flex-1 rounded-xl border border-gold-400/30 bg-gold-400/10 px-3 py-3 text-start transition-all hover:border-gold-400/70 hover:bg-gold-400/15"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <p className="text-sm font-medium text-pearl-50">{booking.customerName}</p>
+                        <span className="text-[10px] text-gold-300">{formatTime(booking.time)}</span>
                       </div>
-                    ) : (
-                      <div className="h-10 rounded-xl border border-dashed border-white/5" />
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                      <p className="mt-1 text-[11px] text-pearl-300">{staffName}</p>
+                      <p className="mt-1 text-[10px] text-pearl-400">
+                        {booking.serviceIds.length} {t('services')} · {t(booking.status)} · {t(booking.payment)}
+                      </p>
+                    </button>
+                  );
+                }) : (
+                  <div className="h-10 flex-1 rounded-xl border border-dashed border-white/5" />
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
