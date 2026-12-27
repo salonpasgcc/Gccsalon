@@ -12,6 +12,8 @@ type Props = { salonId: string; salonName: string };
 
 // Keep staff verification emails on the public production domain, never a protected preview URL.
 const AUTH_REDIRECT_URL = 'https://gccsalon.vercel.app/?view=team';
+const DEMO_VIEWER_EMAIL = 'pantestinglang@outlook.com';
+const isDemoViewerEmail = (value: string | null | undefined) => value?.trim().toLowerCase() === DEMO_VIEWER_EMAIL;
 
 async function resolveSalonRole(salonId: string, userId: string): Promise<SalonRole> {
   if (!supabase) throw new Error('Supabase is not configured.');
@@ -101,8 +103,8 @@ export function OwnerAccess({ salonId, salonName }: Props) {
         }
         if (!id) { setRole(null); setPermissions(null); setNeedsPassword(false); setError(''); setChecking(false); return; }
         const { data: currentUser } = await client.auth.getUser();
-        if (currentUser.user?.user_metadata?.must_change_password === true ||
-            (currentUser.user?.invited_at && currentUser.user.user_metadata?.staff_password_set !== true)) {
+        if (!isDemoViewerEmail(currentUser.user?.email) && (currentUser.user?.user_metadata?.must_change_password === true ||
+            (currentUser.user?.invited_at && currentUser.user.user_metadata?.staff_password_set !== true))) {
           if (alive) { setNeedsPassword(true); setRole(null); setPermissions(null); setError(''); setChecking(false); }
           return;
         }
@@ -239,6 +241,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   };
 
   const sendPasswordReset = async () => {
+    if (isDemoViewerEmail(email)) { setError(t('Buyer demo credentials are fixed. Contact the salon owner if access is needed.')); return; }
     if (!supabase || !email.trim()) { setError(t('Enter a valid email address.')); return; }
     setBusy(true);
     setError('');
@@ -360,7 +363,8 @@ export function OwnerAccess({ salonId, salonName }: Props) {
           {error && <p role="status" className="rounded-xl border border-gold-400/30 bg-gold-400/10 p-3 text-xs text-pearl-200">{error}</p>}
           <button disabled={busy} className="btn-gold flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50">{mode === 'signup' ? <UserPlus size={15}/> : <LogIn size={15}/>} {busy ? t('Please wait…') : mode === 'signup' ? t('Create staff login') : t('Sign In')}</button>
         </form>
-        {mode === 'signin' && <button type="button" disabled={busy || !email.trim()} onClick={() => void sendPasswordReset()} className="mt-3 w-full text-center text-xs text-gold-300 hover:text-gold-200 disabled:opacity-50">{t('Forgot password? Send reset link')}</button>}
+        {mode === 'signin' && !isDemoViewerEmail(email) && <button type="button" disabled={busy || !email.trim()} onClick={() => void sendPasswordReset()} className="mt-3 w-full text-center text-xs text-gold-300 hover:text-gold-200 disabled:opacity-50">{t('Forgot password? Send reset link')}</button>}
+        {mode === 'signin' && isDemoViewerEmail(email) && <p className="mt-3 text-center text-[11px] leading-relaxed text-pearl-500">{t('Buyer demo credentials are fixed. Password reset is disabled for this account.')}</p>}
         <button type="button" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setPassword(''); setError(''); }} className="mt-4 w-full text-center text-xs text-gold-300 hover:text-gold-200">
           {mode === 'signin' ? t('Staff member? Create your login') : t('Already have a staff login? Sign in')}
         </button>
