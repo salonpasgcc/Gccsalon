@@ -76,14 +76,15 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
         client.from('staff_notifications').select('id,event_type,created_at,read_at').eq('salon_id',salonId).order('created_at',{ascending:false}).limit(30)
       ]);
       if(!active)return;
-      if(!loadError&&rows)setAlerts(rows.map((row)=>({id:row.id,kind:row.event_type==='new_booking'?'new':'updated',createdAt:row.created_at,read:!!row.read_at})));
+      if(!loadError&&rows)setAlerts(rows.map((row):StaffAlert=>({id:row.id,kind:row.event_type==='new_booking'?'new':'updated',createdAt:row.created_at,read:!!row.read_at})));
       const userId=authData.user?.id;
       if(!userId)return;
       channel=client.channel(`staff-notifications-${salonId}-${userId}`)
         .on('postgres_changes',{event:'INSERT',schema:'public',table:'staff_notifications',filter:`user_id=eq.${userId}`},(payload)=>{
           const row=payload.new as {id:string;event_type:string;created_at:string;salon_id:string};
           if(row.salon_id!==salonId)return;
-          setAlerts((items)=>[{id:row.id,kind:row.event_type==='new_booking'?'new':'updated',createdAt:row.created_at,read:false},...items].slice(0,30));
+          const alert:StaffAlert={id:row.id,kind:row.event_type==='new_booking'?'new':'updated',createdAt:row.created_at,read:false};
+          setAlerts((items)=>[alert,...items].slice(0,30));
           void reload();
         })
         .subscribe();
