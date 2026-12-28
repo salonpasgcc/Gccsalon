@@ -6,6 +6,8 @@ const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
   'Notifications': 'الإشعارات',
+  'New booking received': 'تم استلام حجز جديد',
+  'Appointment updated': 'تم تحديث الموعد',
   'unread': 'غير مقروء',
   'Mark all as read': 'تحديد الكل كمقروء',
   'Loading notifications…': 'جارٍ تحميل الإشعارات…',
