@@ -31,6 +31,18 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
   const [notificationsOpen,setNotificationsOpen]=useState(false);
   const [alerts,setAlerts]=useState<StaffAlert[]>([]);
   const unreadAlerts=alerts.filter((alert)=>!alert.read).length;
+  const markAlertRead=async(id:string)=>{
+    if(!supabase)return;
+    const readAt=new Date().toISOString();
+    const {error:readError}=await supabase.from('staff_notifications').update({read_at:readAt}).eq('id',id);
+    if(!readError)setAlerts((items)=>items.map((item)=>item.id===id?{...item,read:true}:item));
+  };
+  const markAllAlertsRead=async()=>{
+    if(!supabase)return;
+    const readAt=new Date().toISOString();
+    const {error:readError}=await supabase.from('staff_notifications').update({read_at:readAt}).eq('salon_id',salonId).is('read_at',null);
+    if(!readError)setAlerts((items)=>items.map((item)=>({...item,read:true})));
+  };
 
   const reload=async()=>{
     if (!selectedDay) return;
@@ -54,16 +66,30 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
   },[salonId,t]);
   useEffect(()=>{ if(selectedDay) void reload(); },[salonId,selectedDay,salonTimezone,t]);
   useEffect(()=>{
-    if(!supabase||!selectedDay)return;
+    if(!supabase)return;
     const client=supabase;
-    const channel=client.channel(`staff-booking-updates-${salonId}-${selectedDay}`)
-      .on('postgres_changes',{event:'*',schema:'public',table:'bookings',filter:`salon_id=eq.${salonId}`},(payload)=>{
-        const row=(payload.new&&Object.keys(payload.new).length?payload.new:payload.old) as {id?:string};
-        if(row?.id){const id=`${row.id}-${payload.commit_timestamp??Date.now()}`;const kind:StaffAlert['kind']=payload.eventType==='INSERT'?'new':'updated';setAlerts((current)=>[{id,kind,createdAt:new Date().toISOString(),read:false},...current].slice(0,30));}
-        void reload();
-      })
-      .subscribe();
-    return ()=>{void client.removeChannel(channel);};
+    let channel: ReturnType<typeof client.channel> | null = null;
+    let active=true;
+    const setupNotifications=async()=>{
+      const [{data:authData},{data:rows,error:loadError}]=await Promise.all([
+        client.auth.getUser(),
+        client.from('staff_notifications').select('id,event_type,created_at,read_at').eq('salon_id',salonId).order('created_at',{ascending:false}).limit(30)
+      ]);
+      if(!active)return;
+      if(!loadError&&rows)setAlerts(rows.map((row)=>({id:row.id,kind:row.event_type==='new_booking'?'new':'updated',createdAt:row.created_at,read:!!row.read_at})));
+      const userId=authData.user?.id;
+      if(!userId)return;
+      channel=client.channel(`staff-notifications-${salonId}-${userId}`)
+        .on('postgres_changes',{event:'INSERT',schema:'public',table:'staff_notifications',filter:`user_id=eq.${userId}`},(payload)=>{
+          const row=payload.new as {id:string;event_type:string;created_at:string;salon_id:string};
+          if(row.salon_id!==salonId)return;
+          setAlerts((items)=>[{id:row.id,kind:row.event_type==='new_booking'?'new':'updated',createdAt:row.created_at,read:false},...items].slice(0,30));
+          void reload();
+        })
+        .subscribe();
+    };
+    void setupNotifications();
+    return ()=>{active=false;if(channel)void client.removeChannel(channel);};
     // reload reads the current selected day and salon timezone.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[salonId,selectedDay,salonTimezone]);
@@ -116,10 +142,10 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
           {notificationsOpen&&<div dir={isArabic?'rtl':'ltr'} className="absolute end-12 top-0 z-40 w-[min(88vw,340px)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-3 py-3">
               <div><p className="text-sm font-semibold text-slate-800">{t('Notifications')}</p><p className="text-[11px] text-slate-500">{unreadAlerts} {t('unread')}</p></div>
-              {unreadAlerts>0&&<button type="button" onClick={()=>setAlerts((items)=>items.map((item)=>({...item,read:true})))} className="flex items-center gap-1 text-[11px] font-semibold text-amber-700"><CheckCheck size={13}/>{t('Mark all as read')}</button>}
+              {unreadAlerts>0&&<button type="button" onClick={()=>void markAllAlertsRead()} className="flex items-center gap-1 text-[11px] font-semibold text-amber-700"><CheckCheck size={13}/>{t('Mark all as read')}</button>}
             </div>
             <div className="max-h-72 overflow-y-auto">
-              {alerts.length===0?<p className="px-4 py-7 text-center text-xs text-slate-500">{t('No notifications yet.')}</p>:alerts.map((alert)=><button key={alert.id} type="button" onClick={()=>setAlerts((items)=>items.map((item)=>item.id===alert.id?{...item,read:true}:item))} className={`flex w-full items-start gap-2 border-b border-slate-100 px-3 py-3 text-start hover:bg-slate-50 ${alert.read?'opacity-65':'bg-amber-50/70'}`}>
+              {alerts.length===0?<p className="px-4 py-7 text-center text-xs text-slate-500">{t('No notifications yet.')}</p>:alerts.map((alert)=><button key={alert.id} type="button" onClick={()=>void markAlertRead(alert.id)} className={`flex w-full items-start gap-2 border-b border-slate-100 px-3 py-3 text-start hover:bg-slate-50 ${alert.read?'opacity-65':'bg-amber-50/70'}`}>
                 <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${alert.read?'bg-transparent':'bg-rose-600'}`}/>
                 <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-800">{t(alert.kind==='new'?'New booking received':'Appointment updated')}</span><span className="mt-1 block text-[10px] text-slate-500">{new Intl.DateTimeFormat(isArabic?'ar-AE':'en-AE',{dateStyle:'medium',timeStyle:'short'}).format(new Date(alert.createdAt))}</span></span>
               </button>)}
