@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, LayoutList, RefreshCw, Columns3 } from 'lucide-react';
+import { Bell, CalendarDays, ChevronLeft, ChevronRight, LayoutList, RefreshCw, Columns3, CheckCheck } from 'lucide-react';
 import type { BookingStatus } from '../data';
 import { listStaffTeamCalendar, updateManagedBookingStatus, type StaffBooking } from '../lib/admin-data';
 import { supabase } from '../lib/supabase';
@@ -11,6 +11,7 @@ const START_HOUR = 7;
 const END_HOUR = 22;
 const HOUR_HEIGHT = 76;
 const COLORS = ['#62cfc0', '#8bcff0', '#f3b45f', '#ed91b4', '#a99be9', '#e6c96f'];
+type StaffAlert = { id: string; kind: 'new' | 'updated'; createdAt: string; read: boolean };
 function shiftDay(day: string, amount: number) {
   const [y,m,d] = day.split('-').map(Number);
   return new Date(Date.UTC(y,m-1,d+amount)).toISOString().slice(0,10);
@@ -27,6 +28,9 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
   const [loading,setLoading]=useState(true);
   const [busyId,setBusyId]=useState<string|null>(null);
   const [error,setError]=useState('');
+  const [notificationsOpen,setNotificationsOpen]=useState(false);
+  const [alerts,setAlerts]=useState<StaffAlert[]>([]);
+  const unreadAlerts=alerts.filter((alert)=>!alert.read).length;
 
   const reload=async()=>{
     if (!selectedDay) return;
@@ -53,7 +57,7 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     if(!supabase||!selectedDay)return;
     const client=supabase;
     const channel=client.channel(`staff-booking-updates-${salonId}-${selectedDay}`)
-      .on('postgres_changes',{event:'*',schema:'public',table:'bookings',filter:`salon_id=eq.${salonId}`},()=>{void reload();})
+      .on('postgres_changes',{event:'*',schema:'public',table:'bookings',filter:`salon_id=eq.${salonId}`},(payload)=>{\n        const row=(payload.new&&Object.keys(payload.new).length?payload.new:payload.old) as {id?:string};\n        if(row?.id){const id=`${row.id}-${payload.commit_timestamp??Date.now()}`;setAlerts((current)=>[{id,kind:payload.eventType==='INSERT'?'new':'updated',createdAt:new Date().toISOString(),read:false},...current].slice(0,30));}\n        void reload();\n      })
       .subscribe();
     return ()=>{void client.removeChannel(channel);};
     // reload reads the current selected day and salon timezone.
@@ -100,7 +104,25 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     <div className="mx-auto max-w-[1600px] px-3 py-5 sm:px-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="text-xs font-semibold uppercase tracking-[.18em] text-slate-500">{t('Team workspace')}</p><h1 className="mt-1 text-2xl font-bold">{t('Team Calendar')}</h1><p className="mt-1 text-xs text-slate-500">{t('View the team schedule. Other specialists’ appointments are read-only.')}</p></div>
-        <div className="flex items-center gap-2"><button onClick={()=>void reload()} disabled={loading} aria-label={t('Refresh')} className="rounded-full border border-slate-200 bg-white p-2.5 text-xs"><RefreshCw size={15}/></button></div>
+        <div className="relative flex items-center gap-2">
+          <button type="button" onClick={()=>setNotificationsOpen((value)=>!value)} aria-label={t('Notifications')} aria-expanded={notificationsOpen} className="relative rounded-full border border-slate-200 bg-white p-2.5 text-slate-700 hover:border-amber-400 hover:text-amber-700">
+            <Bell size={16}/>
+            {unreadAlerts>0&&<span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-rose-600 px-1 text-[10px] font-bold leading-none text-white">{unreadAlerts>99?'99+':unreadAlerts}</span>}
+          </button>
+          {notificationsOpen&&<div dir={isArabic?'rtl':'ltr'} className="absolute end-12 top-0 z-40 w-[min(88vw,340px)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-3 py-3">
+              <div><p className="text-sm font-semibold text-slate-800">{t('Notifications')}</p><p className="text-[11px] text-slate-500">{unreadAlerts} {t('unread')}</p></div>
+              {unreadAlerts>0&&<button type="button" onClick={()=>setAlerts((items)=>items.map((item)=>({...item,read:true})))} className="flex items-center gap-1 text-[11px] font-semibold text-amber-700"><CheckCheck size={13}/>{t('Mark all as read')}</button>}
+            </div>
+            <div className="max-h-72 overflow-y-auto">
+              {alerts.length===0?<p className="px-4 py-7 text-center text-xs text-slate-500">{t('No notifications yet.')}</p>:alerts.map((alert)=><button key={alert.id} type="button" onClick={()=>setAlerts((items)=>items.map((item)=>item.id===alert.id?{...item,read:true}:item))} className={`flex w-full items-start gap-2 border-b border-slate-100 px-3 py-3 text-start hover:bg-slate-50 ${alert.read?'opacity-65':'bg-amber-50/70'}`}>
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${alert.read?'bg-transparent':'bg-rose-600'}`}/>
+                <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-800">{t(alert.kind==='new'?'New booking received':'Appointment updated')}</span><span className="mt-1 block text-[10px] text-slate-500">{new Intl.DateTimeFormat(isArabic?'ar-AE':'en-AE',{dateStyle:'medium',timeStyle:'short'}).format(new Date(alert.createdAt))}</span></span>
+              </button>)}
+            </div>
+          </div>}
+          <button onClick={()=>void reload()} disabled={loading} aria-label={t('Refresh')} className="rounded-full border border-slate-200 bg-white p-2.5 text-xs"><RefreshCw size={15}/></button>
+        </div>
       </header>
       {error&&<p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       <section className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
