@@ -57,7 +57,11 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
     if(!supabase||!selectedDay)return;
     const client=supabase;
     const channel=client.channel(`staff-booking-updates-${salonId}-${selectedDay}`)
-      .on('postgres_changes',{event:'*',schema:'public',table:'bookings',filter:`salon_id=eq.${salonId}`},(payload)=>{\n        const row=(payload.new&&Object.keys(payload.new).length?payload.new:payload.old) as {id?:string};\n        if(row?.id){const id=`${row.id}-${payload.commit_timestamp??Date.now()}`;setAlerts((current)=>[{id,kind:payload.eventType==='INSERT'?'new':'updated',createdAt:new Date().toISOString(),read:false},...current].slice(0,30));}\n        void reload();\n      })
+      .on('postgres_changes',{event:'*',schema:'public',table:'bookings',filter:`salon_id=eq.${salonId}`},(payload)=>{
+        const row=(payload.new&&Object.keys(payload.new).length?payload.new:payload.old) as {id?:string};
+        if(row?.id){const id=`${row.id}-${payload.commit_timestamp??Date.now()}`;setAlerts((current)=>[{id,kind:payload.eventType==='INSERT'?'new':'updated',createdAt:new Date().toISOString(),read:false},...current].slice(0,30));}
+        void reload();
+      })
       .subscribe();
     return ()=>{void client.removeChannel(channel);};
     // reload reads the current selected day and salon timezone.
