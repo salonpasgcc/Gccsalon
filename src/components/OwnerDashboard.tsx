@@ -485,19 +485,13 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
-            <select className="field w-auto" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)}>
-              {Array.from({ length: 7 }, (_, i) => {
-                const iso = new Date(Date.now() + i * 86400_000);
-                const y = iso.getFullYear();
-                const m = String(iso.getMonth() + 1).padStart(2, '0');
-                const d = String(iso.getDate()).padStart(2, '0');
-                return `${y}-${m}-${d}`;
-              }).map((iso) => (
-                <option key={iso} value={iso} className="bg-obsidian-800">
-                  {formatDateLabel(iso)}
-                </option>
-              ))}
-            </select>
+            <input
+              type="date"
+              className="field w-auto min-w-[170px]"
+              aria-label={t('Booking date')}
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+            />
             <select className="field w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}>
               <option value="All" className="bg-obsidian-800">{t('All Statuses')}</option>
               {STATUS_OPTIONS.map((s) => (
