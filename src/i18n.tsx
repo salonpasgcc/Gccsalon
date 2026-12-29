@@ -366,7 +366,6 @@ const ar: Record<string, string> = {
   "Walk-in": "عميل دون موعد",
   "Confirmed": "مؤكد",
   "My Appointments": "مواعيدي",
-  "Upcoming": "القادمة",
   "History": "السجل السابق",
   "Booking categories": "أقسام الحجوزات",
   "No upcoming appointments.": "لا توجد مواعيد قادمة.",
