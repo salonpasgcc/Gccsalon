@@ -252,7 +252,7 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose, 
           {previousAppointmentPayments.map((booking) => <div key={booking.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <div className="min-w-0">
               <p className="text-sm font-medium text-pearl-50">{booking.customerName || t('Customer')}</p>
-              <p className="mt-1 text-xs text-pearl-400">{t('Payment for appointment')}: {formatDateLabel(booking.date)}</p>
+              <p className="mt-1 text-xs text-pearl-400">{t('Payment for appointment')}: {new Date(`${booking.date}T12:00:00`).toLocaleDateString()}</p>
               <p className="mt-1 text-xs text-pearl-400">{t('Payment method')}: {t(booking.paymentMethod === 'Cash' ? 'Cash' : booking.paymentMethod === 'Online' ? 'Online' : 'Card')}</p>
             </div>
             <p className="shrink-0 text-sm font-semibold text-gold-300">{formatPrice(bookingTotal(booking, services), currency)}</p>
