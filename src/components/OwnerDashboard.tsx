@@ -353,7 +353,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
               </button>
               {notificationsOpen && <div className="absolute end-0 z-40 mt-2 w-[min(22rem,calc(100vw-3rem))] overflow-hidden rounded-2xl border border-white/10 bg-obsidian-900 shadow-2xl">
                 <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><p className="text-sm font-semibold text-pearl-50">{t('New bookings')}</p><span className="text-xs text-pearl-400">{unreadBookingIds.length}</span></div>
-                {unreadBookingIds.length === 0 ? <p className="px-4 py-6 text-center text-sm text-pearl-400">{t('No new booking notifications.')}</p> : <div className="max-h-80 overflow-y-auto">{newBookings.filter((booking) => unreadBookingIds.includes(booking.id)).slice(0, 20).map((booking) => <button key={booking.id} type="button" onClick={() => { setTab('bookings'); setDateFilter(booking.date); setStatusFilter('All'); setDetail(booking); setNotificationsOpen(false); }} className="block w-full border-b border-white/5 px-4 py-3 text-start transition hover:bg-white/5"><span className="block text-sm font-medium text-pearl-50">{booking.customerName || t('New booking')}</span><span className="mt-1 block text-xs text-pearl-400">{formatDateLabel(booking.date)} · {formatTime(booking.time)}</span></button>)}</div>}
+                {unreadBookingIds.length === 0 ? <p className="px-4 py-6 text-center text-sm text-pearl-400">{t('No new booking notifications.')}</p> : <div className="max-h-80 overflow-y-auto">{newBookings.filter((booking) => unreadBookingIds.includes(booking.id)).slice(0, 20).map((booking) => <button key={booking.id} type="button" onClick={() => { setTab('bookings'); setDateFilter(booking.date); setDateEndFilter(booking.date); setStatusFilter('All'); setDetail(booking); setNotificationsOpen(false); }} className="block w-full border-b border-white/5 px-4 py-3 text-start transition hover:bg-white/5"><span className="block text-sm font-medium text-pearl-50">{booking.customerName || t('New booking')}</span><span className="mt-1 block text-xs text-pearl-400">{formatDateLabel(booking.date)} · {formatTime(booking.time)}</span></button>)}</div>}
               </div>}
             </div>
             {can('bookings_manage') && <button onClick={() => setWalkInOpen(true)} className="btn-gold flex items-center gap-2 px-5 py-3 text-sm"><Plus size={15} /> {t('Add Walk-in')}</button>}
@@ -567,8 +567,8 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
           </div>
           <div className="glass rounded-xl px-4 py-3">
             <p className="micro-label">{t('Cash in Drawer')}</p>
-            <p className="mt-1 text-xl font-semibold text-emerald-300">{formatPrice(cashDrawerBalance, cur)}</p>
-            <p className="mt-1 text-[11px] text-pearl-400">{t('Opening cash + cash payments − cash expenses')}</p>
+            <p className="mt-1 text-xl font-semibold text-emerald-300">{dateFilter === dateEndFilter ? formatPrice(cashDrawerBalance, cur) : '—'}</p>
+            <p className="mt-1 text-[11px] text-pearl-400">{dateFilter === dateEndFilter ? t('Opening cash + cash payments − cash expenses') : t('Available for a single date only.')}</p>
           </div>
         </div>
 
@@ -724,7 +724,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
               ) : (
                 <div className="space-y-3">
                   {pendingPayments.slice().sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)).map((booking) => (
-                    <button key={booking.id} type="button" onClick={() => { setPendingPaymentsOpen(false); setTab('bookings'); setDateFilter(booking.date); setStatusFilter('All'); setPayFilter('All'); setDetail(booking); }} className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-start transition hover:border-gold-400/40 hover:bg-white/[0.06]">
+                    <button key={booking.id} type="button" onClick={() => { setPendingPaymentsOpen(false); setTab('bookings'); setDateFilter(booking.date); setDateEndFilter(booking.date); setStatusFilter('All'); setPayFilter('All'); setDetail(booking); }} className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-start transition hover:border-gold-400/40 hover:bg-white/[0.06]">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="font-semibold text-pearl-50">{booking.customerName || t('Customer')}</p>
