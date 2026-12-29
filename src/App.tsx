@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, KeyRound, LogIn, LogOut, Mail, Moon, Sun, UserRound, X } from 'lucide-react';
 import { supabase } from './lib/supabase';
@@ -25,6 +25,7 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, 
   const displaySalonName = language === 'ar' && settings.salonNameAr ? settings.salonNameAr : settings.salonName;
   const words = displaySalonName.trim().split(/\s+/);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
   // Never carry an open account menu across login, logout, or role/view transitions.
   useEffect(() => { setProfileMenuOpen(false); }, [isAuthenticated, isSalonMember, view]);
   useEffect(() => {
@@ -32,6 +33,15 @@ function TopBar({ view, setView, customerEmail, isAuthenticated, isSalonMember, 
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setProfileMenuOpen(false); };
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [profileMenuOpen]);
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !profileMenuRef.current?.contains(target)) setProfileMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOnOutsidePointer);
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer);
   }, [profileMenuOpen]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
