@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, CalendarDays, ChevronLeft, ChevronRight, LayoutList, RefreshCw, Columns3, CheckCheck } from 'lucide-react';
 import type { BookingStatus } from '../data';
 import { listStaffTeamCalendar, updateManagedBookingStatus, type StaffBooking } from '../lib/admin-data';
@@ -29,8 +29,21 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
   const [busyId,setBusyId]=useState<string|null>(null);
   const [error,setError]=useState('');
   const [notificationsOpen,setNotificationsOpen]=useState(false);
+  const notificationBellRef=useRef<HTMLButtonElement>(null);
+  const notificationDropdownRef=useRef<HTMLDivElement>(null);
   const [alerts,setAlerts]=useState<StaffAlert[]>([]);
   const unreadAlerts=alerts.filter((alert)=>!alert.read).length;
+  useEffect(()=>{
+    if(!notificationsOpen)return;
+    const handleOutsidePointer=(event:PointerEvent)=>{
+      const target=event.target;
+      if(target instanceof Node&&!notificationBellRef.current?.contains(target)&&!notificationDropdownRef.current?.contains(target))setNotificationsOpen(false);
+    };
+    const handleEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setNotificationsOpen(false);};
+    document.addEventListener('pointerdown',handleOutsidePointer);
+    document.addEventListener('keydown',handleEscape);
+    return ()=>{document.removeEventListener('pointerdown',handleOutsidePointer);document.removeEventListener('keydown',handleEscape);};
+  },[notificationsOpen]);
   const markAlertRead=async(id:string)=>{
     if(!supabase)return;
     const readAt=new Date().toISOString();
@@ -136,11 +149,11 @@ export function StaffDashboard({ salonId }: { salonId: string }) {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="text-xs font-semibold uppercase tracking-[.18em] text-slate-500">{t('Team workspace')}</p><h1 className="mt-1 text-2xl font-bold">{t('Team Calendar')}</h1><p className="mt-1 text-xs text-slate-500">{t('View the team schedule. Other specialists’ appointments are read-only.')}</p></div>
         <div className="relative flex items-center gap-2">
-          <button type="button" onClick={()=>setNotificationsOpen((value)=>!value)} aria-label={t('Notifications')} aria-expanded={notificationsOpen} className="relative rounded-full border border-slate-200 bg-white p-2.5 text-slate-700 hover:border-amber-400 hover:text-amber-700">
+          <button ref={notificationBellRef} type="button" onClick={()=>setNotificationsOpen((value)=>!value)} aria-label={t('Notifications')} aria-expanded={notificationsOpen} className="relative rounded-full border border-slate-200 bg-white p-2.5 text-slate-700 hover:border-amber-400 hover:text-amber-700">
             <Bell size={16}/>
             {unreadAlerts>0&&<span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-rose-600 px-1 text-[10px] font-bold leading-none text-white">{unreadAlerts>99?'99+':unreadAlerts}</span>}
           </button>
-          {notificationsOpen&&<div dir={isArabic?'rtl':'ltr'} className="absolute end-12 top-0 z-40 w-[min(88vw,340px)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+          {notificationsOpen&&<div ref={notificationDropdownRef} dir={isArabic?'rtl':'ltr'} className="absolute end-12 top-0 z-40 w-[min(88vw,340px)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-3 py-3">
               <div><p className="text-sm font-semibold text-slate-800">{t('Notifications')}</p><p className="text-[11px] text-slate-500">{unreadAlerts} {t('unread')}</p></div>
               {unreadAlerts>0&&<button type="button" onClick={()=>void markAllAlertsRead()} className="flex items-center gap-1 text-[11px] font-semibold text-amber-700"><CheckCheck size={13}/>{t('Mark all as read')}</button>}
