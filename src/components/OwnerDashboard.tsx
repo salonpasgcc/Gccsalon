@@ -47,6 +47,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<PaymentMethodFilter>('All');
   const [staffFilter, setStaffFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState(todayISO());
+  const [dateEndFilter, setDateEndFilter] = useState(todayISO());
   const monthStart = `${todayISO().slice(0, 7)}-01`;
   const [salesStart, setSalesStart] = useState(monthStart);
   const [salesEnd, setSalesEnd] = useState(todayISO());
@@ -158,7 +159,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
   const revenueUnpaid = pendingPayments.reduce((sum, b) => sum + bookingTotal(b, services), 0);
 
   const selectedDatePayments = useMemo(() => {
-    const paidOnDate = bookings.filter((booking) => booking.payment === 'Paid' && (booking.paymentDate ?? booking.date) === dateFilter);
+    const paidOnDate = bookings.filter((booking) => booking.payment === 'Paid' && (booking.paymentDate ?? booking.date) >= dateFilter && (booking.paymentDate ?? booking.date) <= dateEndFilter);
     return {
       cash: paidOnDate.filter((booking) => booking.paymentMethod === 'Cash')
         .reduce((sum, booking) => sum + bookingTotal(booking, services), 0),
@@ -166,7 +167,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
         .reduce((sum, booking) => sum + bookingTotal(booking, services), 0),
       count: paidOnDate.length,
     };
-  }, [bookings, dateFilter, services]);
+  }, [bookings, dateFilter, dateEndFilter, services]);
 
 
   useEffect(() => {
@@ -174,8 +175,8 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
     async function loadCashDrawerBalance() {
       if (!supabase) { setCashDrawerBalance(selectedDatePayments.cash); return; }
       const [openingResult, expensesResult] = await Promise.all([
-        supabase.from('salon_opening_cash').select('amount').eq('salon_id', salonId).eq('opening_date', dateFilter).maybeSingle(),
-        supabase.from('salon_expenses').select('amount,payment_method').eq('salon_id', salonId).eq('expense_date', dateFilter),
+        supabase.from('salon_opening_cash').select('amount').eq('salon_id', salonId).gte('opening_date', dateFilter).lte('opening_date', dateEndFilter),
+        supabase.from('salon_expenses').select('amount,payment_method').eq('salon_id', salonId).gte('expense_date', dateFilter).lte('expense_date', dateEndFilter),
       ]);
       if (!active) return;
       if (openingResult.error || expensesResult.error) {
@@ -183,7 +184,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
         setCashDrawerBalance(0);
         return;
       }
-      const opening = Number(openingResult.data?.amount ?? 0);
+      const opening = (openingResult.data ?? []).reduce((sum, row) => sum + Number(row.amount || 0), 0);
       const cashExpenses = (expensesResult.data ?? [])
         .filter((expense) => expense.payment_method === 'cash')
         .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
@@ -191,7 +192,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
     }
     void loadCashDrawerBalance();
     return () => { active = false; };
-  }, [salonId, dateFilter, selectedDatePayments.cash]);
+  }, [salonId, dateFilter, dateEndFilter, selectedDatePayments.cash]);
 
   const salesBookings = useMemo(
     () => bookings.filter((booking) => booking.payment === 'Paid' && (booking.paymentDate ?? booking.date) >= salesStart && (booking.paymentDate ?? booking.date) <= salesEnd),
@@ -228,6 +229,20 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
     return () => { active = false; };
   }, [salonId, salesStart, salesEnd]);
 
+  const setBookingsPreset = (preset: 'today' | 'yesterday' | '7days' | '30days' | 'month' | 'lastMonth') => {
+    const todayDate = todayISO();
+    const today = new Date(`${todayDate}T12:00:00`);
+    const toISO = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    let start = todayDate;
+    let end = todayDate;
+    if (preset === 'yesterday') { const day = new Date(today); day.setDate(day.getDate() - 1); start = end = toISO(day); }
+    if (preset === '7days' || preset === '30days') { const day = new Date(today); day.setDate(day.getDate() - (preset === '7days' ? 6 : 29)); start = toISO(day); }
+    if (preset === 'month') start = `${todayDate.slice(0, 7)}-01`;
+    if (preset === 'lastMonth') { const first = new Date(today.getFullYear(), today.getMonth() - 1, 1); const last = new Date(today.getFullYear(), today.getMonth(), 0); start = toISO(first); end = toISO(last); }
+    setDateFilter(start);
+    setDateEndFilter(end);
+  };
+
   const setSalesPreset = (preset: 'today' | 'month') => {
     const todayDate = todayISO();
     setSalesStart(preset === 'today' ? todayDate : `${todayDate.slice(0, 7)}-01`);
@@ -238,7 +253,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
     const q = query.trim().toLowerCase();
     return bookings
       .filter((b) => {
-        if (b.date !== dateFilter) return false;
+        if (b.date < dateFilter || b.date > dateEndFilter) return false;
         if (statusFilter !== 'All' && b.status !== statusFilter) return false;
         if (payFilter !== 'All' && b.payment !== payFilter) return false;
         if (paymentMethodFilter === 'Cash' && !(b.payment === 'Paid' && b.paymentMethod === 'Cash')) return false;
@@ -256,7 +271,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
         return true;
       })
       .sort((a, b) => a.time.localeCompare(b.time));
-  }, [bookings, dateFilter, statusFilter, payFilter, paymentMethodFilter, staffFilter, query, services]);
+  }, [bookings, dateFilter, dateEndFilter, statusFilter, payFilter, paymentMethodFilter, staffFilter, query, services]);
 
   const newBookingIds = useMemo(() => new Set(bookings
     .filter((booking) => booking.createdAt > 0 && badgeNow - booking.createdAt < 60 * 60 * 1000 && !viewedBookingIds.has(booking.id))
@@ -485,13 +500,18 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
-            <input
-              type="date"
-              className="field w-auto min-w-[170px]"
-              aria-label={t('Booking date')}
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <input type="date" className="field w-auto min-w-[150px]" aria-label={t('From date')} value={dateFilter} max={dateEndFilter} onChange={(e) => setDateFilter(e.target.value)} />
+              <span className="text-xs text-pearl-400">{t('to')}</span>
+              <input type="date" className="field w-auto min-w-[150px]" aria-label={t('To date')} value={dateEndFilter} min={dateFilter} max={todayISO()} onChange={(e) => setDateEndFilter(e.target.value)} />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(['today', 'yesterday', '7days', '30days', 'month', 'lastMonth'] as const).map((preset) => (
+                <button key={preset} type="button" onClick={() => setBookingsPreset(preset)} className="rounded-full border border-white/10 px-2.5 py-2 text-[11px] text-pearl-200 transition hover:border-gold-400/60 hover:text-gold-300">
+                  {t(({ today: 'Today', yesterday: 'Yesterday', '7days': 'Last 7 Days', '30days': 'Last 30 Days', month: 'This Month', lastMonth: 'Last Month' })[preset])}
+                </button>
+              ))}
+            </div>
             <select className="field w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}>
               <option value="All" className="bg-obsidian-800">{t('All Statuses')}</option>
               {STATUS_OPTIONS.map((s) => (
