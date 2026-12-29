@@ -482,6 +482,34 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
                 </div>
               )}
             </div>
+            <div className="glass overflow-hidden rounded-2xl">
+              <div className="border-b border-white/10 px-5 py-4">
+                <h3 className="text-sm font-semibold text-pearl-50">{t('Paid booking details')}</h3>
+                <p className="mt-1 text-xs text-pearl-400">{t('Compare appointment dates with the dates payments were collected.')}</p>
+              </div>
+              {salesBookings.length === 0 ? <p className="px-5 py-8 text-center text-sm text-pearl-400">{t('No paid bookings in this date range.')}</p> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[680px] text-start text-sm">
+                    <thead><tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-pearl-400">
+                      <th className="px-5 py-3 font-medium">{t('Customer')}</th>
+                      <th className="px-5 py-3 font-medium">{t('Appointment Date')}</th>
+                      <th className="px-5 py-3 font-medium">{t('Payment Date')}</th>
+                      <th className="px-5 py-3 font-medium">{t('Payment method')}</th>
+                      <th className="px-5 py-3 text-end font-medium">{t('Amount')}</th>
+                    </tr></thead>
+                    <tbody>{salesBookings.slice().sort((a, b) => (b.paymentDate ?? b.date).localeCompare(a.paymentDate ?? a.date) || b.time.localeCompare(a.time)).map((booking) => (
+                      <tr key={booking.id} className="border-b border-white/5">
+                        <td className="px-5 py-3 text-pearl-100">{booking.customerName}</td>
+                        <td className="px-5 py-3 text-pearl-300">{formatDateLabel(booking.date)}</td>
+                        <td className="px-5 py-3 text-pearl-300">{formatDateLabel(booking.paymentDate ?? booking.date)}</td>
+                        <td className="px-5 py-3 text-pearl-300">{t(booking.paymentMethod)}</td>
+                        <td className="px-5 py-3 text-end font-medium text-gold-300">{formatPrice(bookingTotal(booking, services), cur)}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+              )}
+            </div>
             <p className="text-xs text-pearl-500">{t('Older payments without a recorded payment date are grouped by appointment date.')}</p>
           </section>
         )}
@@ -614,7 +642,8 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
               </span>
             </div>
             <div className="grid grid-cols-2 gap-4 text-sm">
-              <Info label={t('Date')} value={formatDateLabel(detail.date)} />
+              <Info label={t('Appointment Date')} value={formatDateLabel(detail.date)} />
+              <Info label={t('Payment Date')} value={detail.payment === 'Paid' ? formatDateLabel(detail.paymentDate ?? detail.date) : t('Not paid yet')} />
               <Info label={t('Time')} value={formatTime(detail.time)} />
               <Info label={t('Phone')} value={detail.customerPhone} />
               <Info label={t('Email')} value={detail.customerEmail} />
