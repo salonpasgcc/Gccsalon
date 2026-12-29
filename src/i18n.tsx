@@ -106,6 +106,7 @@ const ar: Record<string, string> = {
   'Last 7 Days': 'آخر 7 أيام',
   'Last 30 Days': 'آخر 30 يوماً',
   'Last Month': 'الشهر الماضي',
+  'Upcoming': 'القادمة',
   'to': 'إلى',
   'Available for a single date only.': 'متاح لتاريخ واحد فقط.',
   'From date': 'من تاريخ',
