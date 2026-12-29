@@ -738,8 +738,6 @@ const ar: Record<string, string> = {
   'Not paid yet': 'لم يتم الدفع بعد',
   'Paid booking details': 'تفاصيل الحجوزات المدفوعة',
   'Compare appointment dates with the dates payments were collected.': 'قارن بين تواريخ المواعيد وتواريخ تحصيل المدفوعات.',
-  'Customer': 'العميل',
-  'Amount': 'المبلغ',
   'Payment Method': 'طريقة الدفع',
   'No sales records to display.': 'لا توجد سجلات مبيعات للعرض.',
   'Closing Records': 'سجلات الإغلاق',
