@@ -132,6 +132,11 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose, 
     return { cash, card, total: cash + card, count: paid.length };
   }, [bookings, date, services]);
 
+  const previousAppointmentPayments = useMemo(
+    () => bookings.filter((booking) => booking.payment === 'Paid' && !!booking.paymentDate && booking.paymentDate === date && booking.date < date),
+    [bookings, date],
+  );
+
   const expenseTotals = useMemo(() => expenses.reduce((totals, expense) => {
     const value = Number(expense.amount);
     totals.total += value;
@@ -237,6 +242,23 @@ export function DailyClosing({ salonId, bookings, services, currency, canClose, 
         <div className="glass rounded-xl p-4"><p className="micro-label">{t('Total expenses')}</p><p className="mt-2 text-xl font-semibold text-rose-300">{formatPrice(summary ? Number(summary.total_expenses) : expenseTotals.total, currency)}</p></div>
         <div className="glass rounded-xl p-4"><p className="micro-label">{t('Net sales after expenses')}</p><p className="mt-2 text-xl font-semibold text-gold-300">{formatPrice(summary ? Number(summary.net_sales) : netSales, currency)}</p></div>
       </div>
+
+      {previousAppointmentPayments.length > 0 && <div className="glass rounded-2xl p-5">
+        <div className="mb-3">
+          <h3 className="font-semibold text-pearl-50">{t('Payments for Previous Appointments')}</h3>
+          <p className="mt-1 text-xs text-pearl-400">{t('These payments were collected today for appointments on earlier dates.')}</p>
+        </div>
+        <div className="space-y-2">
+          {previousAppointmentPayments.map((booking) => <div key={booking.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-pearl-50">{booking.customerName || t('Customer')}</p>
+              <p className="mt-1 text-xs text-pearl-400">{t('Payment for appointment')}: {formatDateLabel(booking.date)}</p>
+              <p className="mt-1 text-xs text-pearl-400">{t('Payment method')}: {t(booking.paymentMethod === 'Cash' ? 'Cash' : booking.paymentMethod === 'Online' ? 'Online' : 'Card')}</p>
+            </div>
+            <p className="shrink-0 text-sm font-semibold text-gold-300">{formatPrice(bookingTotal(booking, services), currency)}</p>
+          </div>)}
+        </div>
+      </div>}
 
       {error && <p role="alert" className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200">{error}</p>}
 
