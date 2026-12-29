@@ -48,6 +48,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
   const [staffFilter, setStaffFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState(todayISO());
   const [dateEndFilter, setDateEndFilter] = useState(todayISO());
+  const [bookingsDateMode, setBookingsDateMode] = useState<'range' | 'upcoming'>('range');
   const monthStart = `${todayISO().slice(0, 7)}-01`;
   const [salesStart, setSalesStart] = useState(monthStart);
   const [salesEnd, setSalesEnd] = useState(todayISO());
@@ -241,6 +242,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
     if (preset === 'lastMonth') { const first = new Date(today.getFullYear(), today.getMonth() - 1, 1); const last = new Date(today.getFullYear(), today.getMonth(), 0); start = toISO(first); end = toISO(last); }
     setDateFilter(start);
     setDateEndFilter(end);
+    setBookingsDateMode('range');
   };
 
   const setSalesPreset = (preset: 'today' | 'month') => {
@@ -253,7 +255,7 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
     const q = query.trim().toLowerCase();
     return bookings
       .filter((b) => {
-        if (b.date < dateFilter || b.date > dateEndFilter) return false;
+        if (bookingsDateMode === 'upcoming' ? b.date < today : (b.date < dateFilter || b.date > dateEndFilter)) return false;
         if (statusFilter !== 'All' && b.status !== statusFilter) return false;
         if (payFilter !== 'All' && b.payment !== payFilter) return false;
         if (paymentMethodFilter === 'Cash' && !(b.payment === 'Paid' && b.paymentMethod === 'Cash')) return false;
@@ -270,8 +272,8 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
         }
         return true;
       })
-      .sort((a, b) => a.time.localeCompare(b.time));
-  }, [bookings, dateFilter, dateEndFilter, statusFilter, payFilter, paymentMethodFilter, staffFilter, query, services]);
+      .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+  }, [bookings, bookingsDateMode, dateFilter, dateEndFilter, today, statusFilter, payFilter, paymentMethodFilter, staffFilter, query, services]);
 
   const newBookingIds = useMemo(() => new Set(bookings
     .filter((booking) => booking.createdAt > 0 && badgeNow - booking.createdAt < 60 * 60 * 1000 && !viewedBookingIds.has(booking.id))
@@ -529,11 +531,12 @@ export function OwnerDashboard({ salonId, role, permissions }: { salonId: string
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <input type="date" className="field w-auto min-w-[150px]" aria-label={t('From date')} value={dateFilter} max={dateEndFilter} onChange={(e) => setDateFilter(e.target.value)} />
+              <input type="date" className="field w-auto min-w-[150px]" aria-label={t('From date')} value={dateFilter} max={dateEndFilter} disabled={bookingsDateMode === 'upcoming'} onChange={(e) => { setBookingsDateMode('range'); setDateFilter(e.target.value); }} />
               <span className="text-xs text-pearl-400">{t('to')}</span>
-              <input type="date" className="field w-auto min-w-[150px]" aria-label={t('To date')} value={dateEndFilter} min={dateFilter} max={todayISO()} onChange={(e) => setDateEndFilter(e.target.value)} />
+              <input type="date" className="field w-auto min-w-[150px]" aria-label={t('To date')} value={dateEndFilter} min={dateFilter} max={todayISO()} disabled={bookingsDateMode === 'upcoming'} onChange={(e) => { setBookingsDateMode('range'); setDateEndFilter(e.target.value); }} />
             </div>
             <div className="flex flex-wrap gap-1.5">
+              <button type="button" onClick={() => setBookingsDateMode('upcoming')} aria-pressed={bookingsDateMode === 'upcoming'} className={`rounded-full border px-2.5 py-2 text-[11px] transition ${bookingsDateMode === 'upcoming' ? 'border-gold-400 bg-gold-400 text-obsidian-900' : 'border-white/10 text-pearl-200 hover:border-gold-400/60 hover:text-gold-300'}`}>{t('Upcoming')}</button>
               {(['today', 'yesterday', '7days', '30days', 'month', 'lastMonth'] as const).map((preset) => (
                 <button key={preset} type="button" onClick={() => setBookingsPreset(preset)} className="rounded-full border border-white/10 px-2.5 py-2 text-[11px] text-pearl-200 transition hover:border-gold-400/60 hover:text-gold-300">
                   {t(({ today: 'Today', yesterday: 'Yesterday', '7days': 'Last 7 Days', '30days': 'Last 30 Days', month: 'This Month', lastMonth: 'Last Month' })[preset])}
