@@ -787,6 +787,27 @@ const ar: Record<string, string> = {
   'Yes': 'نعم',
   'No': 'لا',
 
+  "Owner Password Recovery Question": "سؤال استعادة كلمة مرور المالك",
+  "Create your own question and answer. If you forget your password, you must answer this question before a reset email is sent. The answer is stored as a secure hash and is never shown again.": "أنشئ سؤالك وإجابتك الخاصين. إذا نسيت كلمة المرور، يجب الإجابة عن هذا السؤال قبل إرسال رسالة إعادة التعيين. تُخزّن الإجابة بصيغة مشفرة آمنة ولا تُعرض مرة أخرى.",
+  "Your recovery question": "سؤال الاستعادة الخاص بك",
+  "Example: What was the name of my first school?": "مثال: ما اسم مدرستي الأولى؟",
+  "Recovery answer": "إجابة الاستعادة",
+  "Enter an answer (not displayed after saving)": "أدخل الإجابة (لن تُعرض بعد الحفظ)",
+  "Save Recovery Question": "حفظ سؤال الاستعادة",
+  "Owner recovery question saved. Your answer is stored securely and cannot be viewed here.": "تم حفظ سؤال استعادة المالك. تُخزّن إجابتك بأمان ولا يمكن عرضها هنا.",
+  "Unable to save the owner recovery question.": "تعذر حفظ سؤال استعادة المالك.",
+  "Unable to load the recovery question.": "تعذر تحميل سؤال الاستعادة.",
+  "Enter a question of at least 8 characters and an answer of at least 3 characters.": "أدخل سؤالاً لا يقل عن 8 أحرف وإجابة لا تقل عن 3 أحرف.",
+  "Owner password recovery": "استعادة كلمة مرور المالك",
+  "Answer your owner recovery question": "أجب عن سؤال استعادة كلمة مرور المالك",
+  "Your answer": "إجابتك",
+  "Verify answer & send reset link": "تحقق من الإجابة وأرسل رابط إعادة التعيين",
+  "No owner recovery question is configured for this email. Contact your system administrator.": "لم يتم إعداد سؤال استعادة لهذا البريد الإلكتروني. يرجى التواصل مع مسؤول النظام.",
+  "Unable to load the owner recovery question. Please try again.": "تعذر تحميل سؤال استعادة المالك. يرجى المحاولة مرة أخرى.",
+  "The answer is incorrect or recovery is temporarily locked. Please check your answer and try again later.": "الإجابة غير صحيحة أو تم قفل الاستعادة مؤقتاً. تحقق من إجابتك وحاول مرة أخرى لاحقاً.",
+  "Answer verified. A secure password reset link has been sent to the owner email.": "تم التحقق من الإجابة. تم إرسال رابط آمن لإعادة تعيين كلمة المرور إلى بريد المالك.",
+  "Unable to complete owner password recovery. Please try again.": "تعذر إكمال استعادة كلمة مرور المالك. يرجى المحاولة مرة أخرى.",
+  "Cancel": "إلغاء",
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
