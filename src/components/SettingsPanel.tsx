@@ -157,7 +157,7 @@ export function SettingsPanel({ salonId, isOwner = false }: { salonId: string; i
           {passwordResetMessage && <p role="status" className="mt-3 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-5 text-pearl-200">{passwordResetMessage}</p>}
           <div className="mt-5 border-t border-white/10 pt-5">
             <h3 className="mb-2 text-sm font-semibold text-pearl-100">{t('Owner Password Recovery Question')}</h3>
-            <p className="mb-3 text-xs leading-5 text-pearl-400">{t('Create your own question and answer. If you forget your password, you must answer this question before a reset email is sent. The answer is stored as a secure hash and is never shown again.')}</p>
+            <p className="mb-3 text-xs leading-5 text-pearl-400">{t('Create your own question and answer. If you forget your password, you must answer this question before setting a new password directly. The answer is stored as a secure hash and is never shown again.')}</p>
             <label className="mb-3 block">
               <Lbl>{t('Your recovery question')}</Lbl>
               <input className="field" value={recoveryQuestion} onChange={e => setRecoveryQuestion(e.target.value)} maxLength={200} placeholder={t('Example: What was the name of my first school?')} />
