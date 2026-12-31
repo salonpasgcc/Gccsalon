@@ -301,6 +301,16 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     setBusy(true);
     setError('');
     try {
+      const { data: ownerQuestion, error: ownerQuestionError } = await supabase.rpc('get_owner_recovery_question', {
+        p_salon_id: salonId, p_email: email.trim(),
+      });
+      if (ownerQuestionError) throw ownerQuestionError;
+      if (typeof ownerQuestion === 'string' && ownerQuestion) {
+        setRecoveryQuestion(ownerQuestion);
+        setRecoveryAnswer('');
+        setRecoveryMode(true);
+        return;
+      }
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: AUTH_REDIRECT_URL,
       });
