@@ -143,7 +143,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
         accentCustom: tenant.accent_color,
         useCustomAccent: !preset,
         address: tenant.address ?? '',
-        cityCountry: [tenant.city, tenant.country].filter(Boolean).join(', '),
+        cityCountry: tenant.city ?? '',
         phone: tenant.phone ?? '',
         whatsapp: tenant.whatsapp ?? '',
         email: tenant.email ?? '',
