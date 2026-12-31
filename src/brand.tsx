@@ -148,6 +148,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
         whatsapp: tenant.whatsapp ?? '',
         email: tenant.email ?? '',
         instagram: tenant.instagram_handle ?? '',
+        countryCode: (tenant.country ?? 'AE') as Settings['countryCode'],
         currency: tenant.currency,
         taxEnabled: tenant.vat_enabled,
         taxPercent: Number(tenant.vat_percent),
