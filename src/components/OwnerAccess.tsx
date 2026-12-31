@@ -54,6 +54,8 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [recoveryQuestion, setRecoveryQuestion] = useState('');
   const [recoveryAnswer, setRecoveryAnswer] = useState('');
+  const [recoveryNewPassword, setRecoveryNewPassword] = useState('');
+  const [recoveryConfirmPassword, setRecoveryConfirmPassword] = useState('');
   const [mode, setMode] = useState<AccessMode>('signin');
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -270,26 +272,35 @@ export function OwnerAccess({ salonId, salonName }: Props) {
 
   const verifyOwnerRecovery = async () => {
     if (!supabase || !email.trim() || !recoveryAnswer.trim() || busy) return;
+    if (recoveryNewPassword.length < 10) {
+      setError(t('New password must be at least 10 characters.'));
+      return;
+    }
+    if (recoveryNewPassword !== recoveryConfirmPassword) {
+      setError(t('Passwords do not match.'));
+      return;
+    }
     setBusy(true);
     setError('');
     try {
-      const { data, error: verifyError } = await supabase.rpc('verify_owner_recovery_answer', {
-        p_salon_id: salonId, p_email: email.trim(), p_answer: recoveryAnswer.trim(),
+      const { data, error: recoveryError } = await supabase.functions.invoke('owner-password-recovery', {
+        body: {
+          salon_id: salonId,
+          email: email.trim(),
+          answer: recoveryAnswer.trim(),
+          new_password: recoveryNewPassword,
+        },
       });
-      if (verifyError) throw verifyError;
-      if (data !== true) {
-        setError(t('The answer is incorrect or recovery is temporarily locked. Please check your answer and try again later.'));
-        return;
-      }
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: AUTH_REDIRECT_URL,
-      });
-      if (resetError) throw resetError;
-      setError(t('Answer verified. A secure password reset link has been sent to the owner email.'));
+      if (recoveryError) throw recoveryError;
+      if (data?.success !== true) throw new Error(data?.error || t('Unable to complete owner password recovery.'));
+      setError(t('Owner password updated successfully. You can now sign in with your new password.'));
+      setPassword('');
       setRecoveryAnswer('');
+      setRecoveryNewPassword('');
+      setRecoveryConfirmPassword('');
       setRecoveryMode(false);
-    } catch {
-      setError(t('Unable to complete owner password recovery. Please try again.'));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('The answer is incorrect or recovery is temporarily locked. Please check your answer and try again later.'));
     } finally {
       setBusy(false);
     }
@@ -441,7 +452,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
                 <p className="mt-2 text-sm text-pearl-200">{recoveryQuestion}</p>
                 <input className="field mt-3" type="password" value={recoveryAnswer} onChange={e => setRecoveryAnswer(e.target.value)} autoComplete="off" placeholder={t('Your answer')} />
                 <button type="button" disabled={busy || recoveryAnswer.trim().length < 3} onClick={() => void verifyOwnerRecovery()} className="btn-gold mt-3 w-full py-2.5 text-xs disabled:opacity-50">{busy ? t('Please wait…') : t('Verify answer & send reset link')}</button>
-                <button type="button" disabled={busy} onClick={() => { setRecoveryMode(false); setRecoveryAnswer(''); setRecoveryQuestion(''); setError(''); }} className="mt-3 w-full text-center text-xs text-pearl-400">{t('Cancel')}</button>
+                <button type="button" disabled={busy} onClick={() => { setRecoveryMode(false); setRecoveryAnswer(''); setRecoveryQuestion(''); setRecoveryNewPassword(''); setRecoveryConfirmPassword(''); setError(''); }} className="mt-3 w-full text-center text-xs text-pearl-400">{t('Cancel')}</button>
               </div>
             )}
           </div>
