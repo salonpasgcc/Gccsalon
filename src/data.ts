@@ -145,7 +145,7 @@ export function serviceById(id: string, services: Service[]): Service | undefine
   return services.find((s) => s.id === id);
 }
 
-export type CurrencyCode = 'AED' | 'SAR' | 'QAR' | 'KWD' | 'BHD' | 'OMR' | 'USD';
+export type CurrencyCode = 'AED' | 'SAR' | 'QAR' | 'KWD' | 'BHD' | 'OMR' | 'PHP' | 'USD';
 
 export function formatPrice(n: number, currency: CurrencyCode = 'USD'): string {
   const info = CURRENCY_INFO[currency];
