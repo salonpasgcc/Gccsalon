@@ -52,6 +52,7 @@ export function OwnerAccess({ salonId, salonName }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [recoveryMode, setRecoveryMode] = useState(false);
+  const [recoveryOptionsOpen, setRecoveryOptionsOpen] = useState(false);
   const [recoveryQuestion, setRecoveryQuestion] = useState('');
   const [recoveryAnswer, setRecoveryAnswer] = useState('');
   const [recoveryNewPassword, setRecoveryNewPassword] = useState('');
@@ -306,29 +307,48 @@ export function OwnerAccess({ salonId, salonName }: Props) {
     }
   };
 
+  const checkOwnerRecoveryAccess = async () => {
+    if (!supabase || !email.trim() || busy) return;
+    setBusy(true);
+    setError('');
+    setRecoveryMode(false);
+    setRecoveryOptionsOpen(false);
+    try {
+      const { data, error: accessError } = await supabase.rpc('is_active_owner_email', {
+        p_salon_id: salonId, p_email: email.trim(),
+      });
+      if (accessError) throw accessError;
+      if (data !== true) {
+        setError(t('Staff password recovery is managed by the salon owner. Please contact your owner or manager.'));
+        return;
+      }
+      setRecoveryOptionsOpen(true);
+    } catch {
+      setError(t('Unable to verify owner recovery access. Please try again.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const sendPasswordReset = async () => {
     if (isDemoViewerEmail(email)) { setError(t('Buyer demo credentials are fixed. Contact the salon owner if access is needed.')); return; }
-    if (!supabase || !email.trim()) { setError(t('Enter a valid email address.')); return; }
+    if (!supabase || !email.trim() || busy) return;
     setBusy(true);
     setError('');
     try {
-      const { data: ownerQuestion, error: ownerQuestionError } = await supabase.rpc('get_owner_recovery_question', {
+      const { data, error: accessError } = await supabase.rpc('is_active_owner_email', {
         p_salon_id: salonId, p_email: email.trim(),
       });
-      if (ownerQuestionError) throw ownerQuestionError;
-      if (typeof ownerQuestion === 'string' && ownerQuestion) {
-        setRecoveryQuestion(ownerQuestion);
-        setRecoveryAnswer('');
-        setRecoveryMode(true);
-        return;
-      }
+      if (accessError) throw accessError;
+      if (data !== true) throw new Error(t('Staff password recovery is managed by the salon owner. Please contact your owner or manager.'));
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: AUTH_REDIRECT_URL,
       });
       if (resetError) throw resetError;
       setError(t('If an account exists for this email, a password reset link has been sent.'));
+      setRecoveryOptionsOpen(false);
     } catch (cause) {
-      setError(cause instanceof Error ? t('Unable to send the password reset email. Please try again.') : t('Unable to send the password reset email. Please try again.'));
+      setError(cause instanceof Error ? cause.message : t('Unable to send the password reset email. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -441,18 +461,26 @@ export function OwnerAccess({ salonId, salonName }: Props) {
         </form>
         {mode === 'signin' && !isDemoViewerEmail(email) && (
           <div className="mt-3 space-y-3">
-            {!recoveryMode ? (
-              <>
-                <button type="button" disabled={busy || !email.trim()} onClick={() => void startOwnerRecovery()} className="w-full text-center text-xs text-gold-300 hover:text-gold-200 disabled:opacity-50">{t('Owner password recovery')}</button>
-                <button type="button" disabled={busy || !email.trim()} onClick={() => void sendPasswordReset()} className="w-full text-center text-xs text-pearl-400 hover:text-pearl-200 disabled:opacity-50">{t('Forgot password? Send reset link')}</button>
-              </>
-            ) : (
+            {!recoveryMode && !recoveryOptionsOpen && (
+              <button type="button" disabled={busy || !email.trim()} onClick={() => void checkOwnerRecoveryAccess()} className="w-full text-center text-xs text-gold-300 hover:text-gold-200 disabled:opacity-50">{t('Forgot password? Owner only')}</button>
+            )}
+            {recoveryOptionsOpen && (
+              <div className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-4 text-start">
+                <p className="text-xs font-semibold text-pearl-100">{t('Choose an owner password recovery method')}</p>
+                <button type="button" disabled={busy} onClick={() => void sendPasswordReset()} className="btn-gold mt-3 w-full py-2.5 text-xs disabled:opacity-50">{t('Recover via Email')}</button>
+                <button type="button" disabled={busy} onClick={() => void startOwnerRecovery()} className="mt-2 w-full rounded-xl border border-white/15 px-3 py-2.5 text-xs text-pearl-200 hover:bg-white/5 disabled:opacity-50">{t('Recover via Security Question')}</button>
+                <button type="button" disabled={busy} onClick={() => { setRecoveryOptionsOpen(false); setError(''); }} className="mt-3 w-full text-center text-xs text-pearl-400">{t('Cancel')}</button>
+              </div>
+            )}
+            {recoveryMode && (
               <div className="rounded-xl border border-gold-400/20 bg-gold-400/5 p-4 text-start">
                 <p className="text-xs font-semibold text-pearl-100">{t('Answer your owner recovery question')}</p>
                 <p className="mt-2 text-sm text-pearl-200">{recoveryQuestion}</p>
                 <input className="field mt-3" type="password" value={recoveryAnswer} onChange={e => setRecoveryAnswer(e.target.value)} autoComplete="off" placeholder={t('Your answer')} />
-                <button type="button" disabled={busy || recoveryAnswer.trim().length < 3} onClick={() => void verifyOwnerRecovery()} className="btn-gold mt-3 w-full py-2.5 text-xs disabled:opacity-50">{busy ? t('Please wait…') : t('Verify answer & send reset link')}</button>
-                <button type="button" disabled={busy} onClick={() => { setRecoveryMode(false); setRecoveryAnswer(''); setRecoveryQuestion(''); setRecoveryNewPassword(''); setRecoveryConfirmPassword(''); setError(''); }} className="mt-3 w-full text-center text-xs text-pearl-400">{t('Cancel')}</button>
+                <label className="mt-3 block"><span className="micro-label mb-2 block">{t('New password')}</span><input className="field" type="password" minLength={10} value={recoveryNewPassword} onChange={e=>setRecoveryNewPassword(e.target.value)} autoComplete="new-password"/></label>
+                <label className="mt-3 block"><span className="micro-label mb-2 block">{t('Confirm new password')}</span><input className="field" type="password" minLength={10} value={recoveryConfirmPassword} onChange={e=>setRecoveryConfirmPassword(e.target.value)} autoComplete="new-password"/></label>
+                <button type="button" disabled={busy || recoveryAnswer.trim().length < 3 || recoveryNewPassword.length < 10 || recoveryConfirmPassword.length < 10} onClick={() => void verifyOwnerRecovery()} className="btn-gold mt-3 w-full py-2.5 text-xs disabled:opacity-50">{busy ? t('Please wait…') : t('Verify answer & set new password')}</button>
+                <button type="button" disabled={busy} onClick={() => { setRecoveryMode(false); setRecoveryOptionsOpen(true); setRecoveryAnswer(''); setRecoveryQuestion(''); setRecoveryNewPassword(''); setRecoveryConfirmPassword(''); setError(''); }} className="mt-3 w-full text-center text-xs text-pearl-400">{t('Cancel')}</button>
               </div>
             )}
           </div>
