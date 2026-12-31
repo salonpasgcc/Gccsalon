@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { saveSalonSettings } from '../lib/admin-data';
 import {
   Image as ImageIcon, Link2, RotateCcw, Save, Trash2, Upload,
@@ -43,6 +43,46 @@ export function SettingsPanel({ salonId, isOwner = false }: { salonId: string; i
   const [saving, setSaving] = useState(false);
   const [passwordResetBusy, setPasswordResetBusy] = useState(false);
   const [passwordResetMessage, setPasswordResetMessage] = useState('');
+  const [recoveryQuestion, setRecoveryQuestion] = useState('');
+  const [recoveryAnswer, setRecoveryAnswer] = useState('');
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [recoveryMessage, setRecoveryMessage] = useState('');
+
+  useEffect(() => {
+    if (!isOwner || !supabase) return;
+    let active = true;
+    void supabase.rpc('get_my_owner_recovery_question', { p_salon_id: salonId })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) setRecoveryMessage(t('Unable to load the recovery question.'));
+        else setRecoveryQuestion(typeof data === 'string' ? data : '');
+      });
+    return () => { active = false; };
+  }, [isOwner, salonId, t]);
+
+  const saveRecoveryQuestion = async () => {
+    if (!supabase || recoveryBusy) return;
+    if (recoveryQuestion.trim().length < 8 || recoveryAnswer.trim().length < 3) {
+      setRecoveryMessage(t('Enter a question of at least 8 characters and an answer of at least 3 characters.'));
+      return;
+    }
+    setRecoveryBusy(true);
+    setRecoveryMessage('');
+    try {
+      const { error } = await supabase.rpc('save_owner_recovery_question', {
+        p_salon_id: salonId,
+        p_question: recoveryQuestion.trim(),
+        p_answer: recoveryAnswer.trim(),
+      });
+      if (error) throw error;
+      setRecoveryAnswer('');
+      setRecoveryMessage(t('Owner recovery question saved. Your answer is stored securely and cannot be viewed here.'));
+    } catch {
+      setRecoveryMessage(t('Unable to save the owner recovery question.'));
+    } finally {
+      setRecoveryBusy(false);
+    }
+  };
 
   const save = async () => {
     if (!isOwner || saving) return;
@@ -115,6 +155,22 @@ export function SettingsPanel({ salonId, isOwner = false }: { salonId: string; i
             <KeyRound size={15} /> {passwordResetBusy ? t('Sending reset link…') : t('Reset Owner Password')}
           </button>
           {passwordResetMessage && <p role="status" className="mt-3 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-5 text-pearl-200">{passwordResetMessage}</p>}
+          <div className="mt-5 border-t border-white/10 pt-5">
+            <h3 className="mb-2 text-sm font-semibold text-pearl-100">{t('Owner Password Recovery Question')}</h3>
+            <p className="mb-3 text-xs leading-5 text-pearl-400">{t('Create your own question and answer. If you forget your password, you must answer this question before a reset email is sent. The answer is stored as a secure hash and is never shown again.')}</p>
+            <label className="mb-3 block">
+              <Lbl>{t('Your recovery question')}</Lbl>
+              <input className="field" value={recoveryQuestion} onChange={e => setRecoveryQuestion(e.target.value)} maxLength={200} placeholder={t('Example: What was the name of my first school?')} />
+            </label>
+            <label className="mb-3 block">
+              <Lbl>{t('Recovery answer')}</Lbl>
+              <input className="field" type="password" value={recoveryAnswer} onChange={e => setRecoveryAnswer(e.target.value)} maxLength={200} autoComplete="new-password" placeholder={t('Enter an answer (not displayed after saving)')} />
+            </label>
+            <button type="button" onClick={() => void saveRecoveryQuestion()} disabled={recoveryBusy || !supabase} className="btn-ghost px-5 py-3 text-sm disabled:opacity-50">
+              {recoveryBusy ? t('Saving…') : t('Save Recovery Question')}
+            </button>
+            {recoveryMessage && <p role="status" className="mt-3 rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-5 text-pearl-200">{recoveryMessage}</p>}
+          </div>
         </Section>
       )}
 
