@@ -11,7 +11,15 @@ import { useI18n } from '../i18n';
 import { supabase } from '../lib/supabase';
 import { KeyRound } from 'lucide-react';
 
-const CURRENCIES = ['AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'USD'] as const;
+const COUNTRY_CURRENCIES = [
+  { code: 'AE', country: 'United Arab Emirates', currency: 'AED' },
+  { code: 'SA', country: 'Saudi Arabia', currency: 'SAR' },
+  { code: 'QA', country: 'Qatar', currency: 'QAR' },
+  { code: 'KW', country: 'Kuwait', currency: 'KWD' },
+  { code: 'BH', country: 'Bahrain', currency: 'BHD' },
+  { code: 'OM', country: 'Oman', currency: 'OMR' },
+  { code: 'PH', country: 'Philippines', currency: 'PHP' },
+] as const;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -258,21 +266,35 @@ export function SettingsPanel({ salonId, isOwner = false }: { salonId: string; i
         </div>
       </Section>
 
-      {/* CURRENCY & TAX */}
-      <Section title={t('Multi-Currency & VAT / Tax')}>
+      {/* COUNTRY & CURRENCY: OWNER ONLY */}
+      {isOwner && <Section title={t('Country & Currency')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
-            <Lbl>{t('Default currency')}</Lbl>
+            <Lbl>{t('Operating country')}</Lbl>
             <select
               className="field"
-              value={settings.currency}
-              onChange={(e) => update({ currency: e.target.value as Settings['currency'] })}
+              value={settings.countryCode}
+              onChange={(e) => {
+                const selected = COUNTRY_CURRENCIES.find((item) => item.code === e.target.value);
+                if (selected) update({ countryCode: selected.code, currency: selected.currency });
+              }}
             >
-              {CURRENCIES.map((c) => (
-                <option key={c} value={c} className="bg-obsidian-800">{c}</option>
+              {COUNTRY_CURRENCIES.map((item) => (
+                <option key={item.code} value={item.code} className="bg-obsidian-800">{t(item.country)}</option>
               ))}
             </select>
           </label>
+          <label>
+            <Lbl>{t('Salon currency')}</Lbl>
+            <input className="field" value={settings.currency} readOnly aria-readonly="true" />
+          </label>
+        </div>
+        <p className="mt-3 text-xs text-pearl-400">{t('Currency is automatically selected from the operating country and applies across the salon.')}</p>
+      </Section>}
+
+      {/* TAX */}
+      <Section title={t('VAT / Tax')}>
+        <div className="grid gap-4 sm:grid-cols-2">
           <label>
             <Lbl>{t('Tax / VAT percent (0 to disable)')}</Lbl>
             <div className="flex items-center gap-3">
