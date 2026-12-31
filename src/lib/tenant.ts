@@ -8,7 +8,7 @@ export type SalonTenant = {
   logo_url: string | null;
   accent_color: string;
   default_locale: 'en' | 'ar';
-  currency: 'AED' | 'SAR' | 'QAR' | 'KWD' | 'BHD' | 'OMR' | 'USD';
+  currency: 'AED' | 'SAR' | 'QAR' | 'KWD' | 'BHD' | 'OMR' | 'PHP' | 'USD';
   timezone: string;
   tagline: string | null;
   tagline_ar: string | null;
