@@ -802,19 +802,15 @@ const ar: Record<string, string> = {
   "Answer your owner recovery question": "أجب عن سؤال استعادة كلمة مرور المالك",
   "Your answer": "إجابتك",
   "Verify answer & set new password": "تحقق من الإجابة وعيّن كلمة مرور جديدة",
-  "New password": "كلمة المرور الجديدة",
-  "Confirm new password": "تأكيد كلمة المرور الجديدة",
   "At least 10 characters": "10 أحرف على الأقل",
   "Re-enter new password": "أعد إدخال كلمة المرور الجديدة",
   "New password must be at least 10 characters.": "يجب أن تتكون كلمة المرور الجديدة من 10 أحرف على الأقل.",
-  "Passwords do not match.": "كلمتا المرور غير متطابقتين.",
   "Owner password updated successfully. You can now sign in with your new password.": "تم تحديث كلمة مرور المالك بنجاح. يمكنك الآن تسجيل الدخول باستخدام كلمة المرور الجديدة.",
   "No owner recovery question is configured for this email. Contact your system administrator.": "لم يتم إعداد سؤال استعادة لهذا البريد الإلكتروني. يرجى التواصل مع مسؤول النظام.",
   "Unable to load the owner recovery question. Please try again.": "تعذر تحميل سؤال استعادة المالك. يرجى المحاولة مرة أخرى.",
   "The answer is incorrect or recovery is temporarily locked. Please check your answer and try again later.": "الإجابة غير صحيحة أو تم قفل الاستعادة مؤقتاً. تحقق من إجابتك وحاول مرة أخرى لاحقاً.",
   
   "Unable to complete owner password recovery. Please try again.": "تعذر إكمال استعادة كلمة مرور المالك. يرجى المحاولة مرة أخرى.",
-  "Cancel": "إلغاء",
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
