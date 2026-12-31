@@ -77,7 +77,8 @@ export const CURRENCY_INFO: Record<Settings['currency'], { symbol: string; decim
   BHD: { symbol: 'BHD', decimals: 3 },
   OMR: { symbol: 'OMR', decimals: 3 },
   PHP: { symbol: '₱', decimals: 2 },
-  USD: { symbol: '
+  USD: { symbol: '$', decimals: 2 },
+};
 
 export function formatMoney(amount: number, currency: Settings['currency']): string {
   const { symbol, decimals } = CURRENCY_INFO[currency];
