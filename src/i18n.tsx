@@ -811,6 +811,13 @@ const ar: Record<string, string> = {
   "The answer is incorrect or recovery is temporarily locked. Please check your answer and try again later.": "الإجابة غير صحيحة أو تم قفل الاستعادة مؤقتاً. تحقق من إجابتك وحاول مرة أخرى لاحقاً.",
   
   "Unable to complete owner password recovery. Please try again.": "تعذر إكمال استعادة كلمة مرور المالك. يرجى المحاولة مرة أخرى.",
+  "Forgot password? Owner only": "هل نسيت كلمة المرور؟ للمالك فقط",
+  "Choose an owner password recovery method": "اختر طريقة استعادة كلمة مرور المالك",
+  "Recover via Email": "الاستعادة عبر البريد الإلكتروني",
+  "Recover via Security Question": "الاستعادة عبر سؤال الأمان",
+  "Staff password recovery is managed by the salon owner. Please contact your owner or manager.": "يتولى مالك الصالون استعادة كلمات مرور الموظفين. يرجى التواصل مع المالك أو المدير.",
+  "Unable to verify owner recovery access. Please try again.": "تعذر التحقق من صلاحية استعادة كلمة مرور المالك. يرجى المحاولة مرة أخرى.",
+
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
