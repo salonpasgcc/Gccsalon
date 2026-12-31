@@ -5,6 +5,18 @@ type I18n = { language: Language; isArabic: boolean; dir: 'ltr' | 'rtl'; setLang
 const Context = createContext<I18n | null>(null);
 
 const ar: Record<string, string> = {
+  'Country & Currency': 'البلد والعملة',
+  'Operating country': 'بلد التشغيل',
+  'Salon currency': 'عملة الصالون',
+  'Currency is automatically selected from the operating country and applies across the salon.': 'يتم تحديد العملة تلقائياً حسب بلد التشغيل وتُطبق في جميع أنحاء الصالون.',
+  'United Arab Emirates': 'الإمارات العربية المتحدة',
+  'Saudi Arabia': 'المملكة العربية السعودية',
+  'Qatar': 'قطر',
+  'Kuwait': 'الكويت',
+  'Bahrain': 'البحرين',
+  'Oman': 'عُمان',
+  'Philippines': 'الفلبين',
+  'VAT / Tax': 'ضريبة القيمة المضافة / الضريبة',
   'Notifications': 'الإشعارات',
   'New booking received': 'تم استلام حجز جديد',
   'Appointment updated': 'تم تحديث الموعد',
