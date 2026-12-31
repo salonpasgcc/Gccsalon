@@ -355,8 +355,8 @@ export async function saveSalonSettings(salonId: string, settings: Settings): Pr
   }
 
   const cityParts = settings.cityCountry.split(',').map((part) => part.trim()).filter(Boolean);
-  const countryCandidate = cityParts.length > 1 ? cityParts[cityParts.length - 1].toUpperCase() : '';
-  const allowedCountries = ['AE', 'SA', 'QA', 'KW', 'BH', 'OM'];
+  const countryCandidate = settings.countryCode;
+  const allowedCountries = ['AE', 'SA', 'QA', 'KW', 'BH', 'OM', 'PH'];
   const accentColor = settings.useCustomAccent ? settings.accentCustom : ACCENT_HEX[settings.accentPreset];
   const payload: Record<string, unknown> = {
     name: settings.salonName.trim(),
@@ -372,7 +372,7 @@ export async function saveSalonSettings(salonId: string, settings: Settings): Pr
     whatsapp: settings.whatsapp.trim() || null,
     email: settings.email.trim() || null,
     address: settings.address.trim() || null,
-    city: (countryCandidate && allowedCountries.includes(countryCandidate) ? cityParts.slice(0, -1) : cityParts).join(', ') || null,
+    city: cityParts.join(', ') || null,
     instagram_handle: settings.instagram.trim() || null,
     currency: settings.currency,
     vat_enabled: settings.taxEnabled,
